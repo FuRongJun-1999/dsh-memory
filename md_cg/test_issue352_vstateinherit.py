@@ -58,6 +58,8 @@ _RUN = [0]
 _EXPECT = {
     "B1": "doubted",     # 无 verify 权限 + 正文变了
     "B2": "verified",    # 无 verify 权限 + 正文没变（只改元数据）
+    "B2b": "verified",   # 普通元数据变更继承原依据
+    "B2c": "doubted",    # 正文相同、验证依据改变也须复核
     "B3": "verified",    # 有 verify 权限 + 正文变了
     "B4": "verified",    # 未传 principal ⇒ 缺省 Principal()，ops 未声明 + 正文变了
     "B5": "verified",    # 无 principal 属性的裸库 + 正文变了
@@ -125,6 +127,12 @@ def g_b():
     cg.add("n1", _BODY_8080, layer="knowledge", verification_basis="test",
            tags=["probe"])
     _check("B2", _vstate(cg))
+    cg.add("n1", _BODY_8080, layer="knowledge", tags=["same-source"])
+    _check("B2b", _vstate(cg))
+    assert cg.index["nodes"]["n1"].get("verification_basis") == "test"
+    cg.add("n1", _BODY_8080, layer="knowledge", verification_basis="measurement")
+    _check("B2c", _vstate(cg))
+    assert cg.get("n1")["frontmatter"]["verification_basis"] == "measurement"
     cg.close()
 
     # ③ 有 verify 权限的写方 + 正文变了 ⇒ 照旧继承
