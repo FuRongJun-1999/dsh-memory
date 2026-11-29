@@ -324,6 +324,9 @@ function hasLoneSurrogate(s) {
         return response._state;
       };
       assert.equal(JSON.parse((await history()).body).history[0].text, 'hello');
+      const desktopPeer = { id: 'desktop-provider', principal: { kind: 'owner' } };
+      hostConn = { browserPeer, admit: () => ({ peer: desktopPeer }) };
+      assert.equal(JSON.parse((await history()).body).history[0].text, 'hello');
       const account = { accountId: 'A', issuer: 'test' };
       hostConn = { admit: () => ({ peer: { principal: account } }) };
       assert.deepEqual(JSON.parse((await history()).body).history, []);

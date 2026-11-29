@@ -766,9 +766,8 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             if (accountId !== undefined || issuer !== undefined) {
                 return { subject: valid(issuer) && valid(accountId) ? ['account', issuer, accountId] : null };
             }
-            // DSH 的浏览器代表本机唯一 owner。Peer.id 随进程重建，不能用作持久身份。
-            const localOwner = principal?.kind === 'owner' && peer === conn.browserPeer;
-            return { subject: localOwner ? ['local-owner'] : null };
+            // DSH 的 owner 是本机唯一所有者。桌面和令牌认证可分别创建代表它的 Peer。
+            return { subject: principal?.kind === 'owner' ? ['local-owner'] : null };
         };
         const sameOrigin = (req) => {
             const headers = (req && req.headers) || {};
