@@ -291,17 +291,7 @@ def _is_expired(node, now=None):
             return False
         if not math.isfinite(t):
             return False
-    # 过滤掉 bool 伪时间戳后再委托 trust.is_expired
-    clean_fm = {k: v for k, v in fm.items()
-                if not (isinstance(v, bool) and (k in _trust.UNTIL_ALIASES or k in _trust.FROM_ALIASES))}
-    if _trust.is_expired(clean_fm, now=t):
-        return True
-    camel = fm.get("validUntil")
-    if camel is not None and not isinstance(camel, bool):
-        end = _trust.parse_time(camel)
-        if end is not None and t > end:
-            return True
-    return False
+    return _trust.is_expired(fm, now=t)
 
 
 def _recency_key(node):

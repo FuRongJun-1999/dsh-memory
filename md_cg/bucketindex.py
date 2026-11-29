@@ -10,9 +10,8 @@
   · **日桶** `day:YYYY-MM-DD`：由 `created_at` 确定性派生（不新增写入代价）；
   · **会话桶** `session:<sid>`：由 `frontmatter.session` 派生，`unattributed` 单独成桶不与他人合并。
 
-索引文件（落库根目录，按需重建）：
-  · `_days.json`     {day: [node_id, ...]}
-  · `_sessions.json` {session: [node_id, ...]}
+索引文件记录 format_version、sensitivity、data。日桶和会话桶的 data 分别
+以日期和会话为键、以节点列表为值。公共读权限的重建单独存放，互不覆盖。
 
 为什么用索引：查询期扫 34k 节点按日期过滤实测 **2–17 秒**（见 timeboost.scoped_recall 注释），
 索引后是字典查找 + O(命中数) 取节点。
@@ -24,17 +23,21 @@ import math
 import os
 import threading
 import time
+from contextlib import nullcontext
 
 from . import crypto as _crypto
 from . import fsutil as _fsutil
 from . import lifecycle as _lifecycle
+from . import security as _security
 from .readcache import direct_read
 from .bm25 import tokenize as _bm25_tokenize
 
 DAYS_FILE = "_days.json"
-SESSIONS_FILE = "_sessions.json"
+# _sessions.json 也是 sustain 的持久进度账本，升级时不能覆盖它。
+SESSIONS_FILE = "_bucket_sessions.json"
 TERMS_FILE = "_bucketterms.json"
 SKEL_FILE = "_bucketskel.json"
+FORMAT_VERSION = 2
 UNATTRIBUTED = "unattributed"
 #: 桶骨架：每节点/每桶保留的字符数（供子串共现，bench 口径）
 SKEL_CHARS_PER_NODE = 600
@@ -101,6 +104,13 @@ def _fm(rec):
     return fm if isinstance(fm, dict) and fm else rec
 
 
+def index_root(store):
+    root = getattr(store, "root", None)
+    if root and not _security.visible_to(store, {"sensitivity": "internal"}):
+        return os.path.join(root, "_public_buckets")
+    return root
+
+
 def build(store, write=True, with_content=False, content_limit=400):
     """从索引面重建桶。返回 {days, sessions, purposes, projects, nodes, unattributed}。
 
@@ -117,11 +127,14 @@ def build(store, write=True, with_content=False, content_limit=400):
     unattributed = 0
     terms = {}
     skel = {}
+    read_level = "public"
+    included = 0
     for nid, rec in list(nodes.items()):
         if not isinstance(rec, dict):
             continue
         indexed = _fm(rec)
-        if _is_sensitive_or_private(rec, indexed) or _is_non_recallable(rec, indexed):
+        if (not _security.visible_to(store, rec) or _is_sensitive_or_private(rec, indexed)
+                or _is_non_recallable(rec, indexed)):
             continue
         try:
             fm, body = direct_read(store, rec)
@@ -131,6 +144,13 @@ def build(store, write=True, with_content=False, content_limit=400):
                 or _is_sensitive_or_private(fm) or _is_non_recallable(fm)
                 or body.lstrip().startswith(_crypto.ENC_PREFIX)):
             continue
+        # 按与正文同次直读的密级复核；旧文件漏写密级时沿用 Secure.get 的 internal 缺省。
+        sensitivity = fm.get("sensitivity") or _security.DEFAULT_SENSITIVITY
+        if not _security.visible_to(store, {**fm, "sensitivity": sensitivity}):
+            continue
+        if sensitivity != "public" or indexed.get("sensitivity", sensitivity) != "public":
+            read_level = "internal"
+        included += 1
         d = day_of(fm.get("created_at"))
         if d:
             days.setdefault(d, []).append(nid)
@@ -183,21 +203,22 @@ def build(store, write=True, with_content=False, content_limit=400):
            # 用途副键计数（goal-caf158e5）：纯增量，只多一个读数，不改既有键与词表
            "purposes": len(purposes),
            "projects": len(projects),
-           "nodes": len(nodes), "unattributed": unattributed}
+           "nodes": included, "unattributed": unattributed}
     if write:
-        root = getattr(store, "root", None)
+        root = index_root(store)
         if root:
             for name, data in ((DAYS_FILE, days), (SESSIONS_FILE, sessions),
                               (TERMS_FILE, terms), (SKEL_FILE, skel)):
                 path = os.path.join(root, name)
-                _fsutil.atomic_write(path, json.dumps(data, ensure_ascii=False))
+                payload = {"format_version": FORMAT_VERSION, "sensitivity": read_level, "data": data}
+                _fsutil.atomic_write(path, json.dumps(payload, ensure_ascii=False))
             # 构建统计落盘（含 purposes / projects 副键计数）：读面 info 由此取，零重算。
-            _write_meta(store, out, time.time())
+            _write_meta(store, out, time.time(), read_level)
     return out
 
 
 def _load(store, name):
-    root = getattr(store, "root", None)
+    root = index_root(store)
     if not root:
         return {}
     path = os.path.join(root, name)
@@ -205,9 +226,18 @@ def _load(store, name):
         return {}
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, json.JSONDecodeError):
+            payload = json.load(fh)
+        if not _current_format(store, payload) or not isinstance(payload.get("data"), dict):
+            return {}
+        return payload["data"]
+    except (OSError, ValueError):
         return {}
+
+
+def _current_format(store, payload):
+    return (isinstance(payload, dict) and payload.get("format_version") == FORMAT_VERSION
+            and payload.get("sensitivity") in ("public", "internal")
+            and _security.visible_to(store, {"sensitivity": payload["sensitivity"]}))
 
 
 def day_ids(store, day):
@@ -237,7 +267,7 @@ _RUNNING_ROOTS = set()
 
 
 def _meta_path(store):
-    root = getattr(store, "root", None)
+    root = index_root(store)
     return os.path.join(root, META_FILE) if root else None
 
 
@@ -254,29 +284,26 @@ def last_stats(store):
     try:
         with open(p, encoding="utf-8") as fh:
             d = json.load(fh)
-        return d if isinstance(d, dict) else {}
-    except (OSError, json.JSONDecodeError, TypeError):
+        return d if _current_format(store, d) else {}
+    except (OSError, ValueError):
         return {}
 
 
 def last_build_ts(store):
-    p = _meta_path(store)
-    if not p or not os.path.exists(p):
-        return 0.0
     try:
-        with open(p, encoding="utf-8") as fh:
-            return float(json.load(fh).get("ts") or 0.0)
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        ts = float(last_stats(store).get("ts") or 0)
+        return ts if math.isfinite(ts) else 0.0
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
-def _write_meta(store, stats, ts):
+def _write_meta(store, stats, ts, read_level):
     p = _meta_path(store)
     if not p:
         return
     try:
         payload = dict(stats)
-        payload["ts"] = ts
+        payload.update(ts=ts, format_version=FORMAT_VERSION, sensitivity=read_level)
         _fsutil.atomic_write(p, json.dumps(payload, ensure_ascii=False))
     except OSError:
         pass
@@ -326,7 +353,7 @@ def maybe_auto_rebuild(store, interval_h=None, background=True):
     age_h = None if last_ts <= 0 else (time.time() - last_ts) / 3600.0
     if last_ts > 0 and age_h < interval:
         return {"rebuilt": False, "reason": "fresh", "age_h": _age_round(age_h)}
-    root_raw = getattr(store, "root", None)
+    root_raw = index_root(store)
     root_key = os.path.abspath(str(root_raw)) if root_raw else f"mem:{id(store)}"
     with _RUNNING_LOCK:
         if root_key in _RUNNING_ROOTS:
@@ -334,10 +361,16 @@ def maybe_auto_rebuild(store, interval_h=None, background=True):
         _RUNNING_ROOTS.add(root_key)
         _RUNNING["on"] = True
 
+    # 请求身份是线程局部的。后台建表必须继续使用发起方的权限和会话。
+    scope = getattr(store, "scoped_scope", None)
+    caller = getattr(store, "principal", None)
+    session = getattr(store, "session", None)
+
     def _job():
         try:
-            stats = build(store, write=True)
-            _write_meta(store, stats, time.time())
+            context = scope(principal=caller, session=session) if callable(scope) else nullcontext()
+            with context:
+                build(store, write=True)
         except Exception:          # noqa: BLE001 —— 后台失败不得影响主流程
             pass
         finally:

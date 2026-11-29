@@ -77,11 +77,11 @@ _SKEL_CACHE = {"key": None, "table": None}
 
 
 def _load_cached(cache, store, filename):
-    root = getattr(store, "root", None) or ""
+    root = _bi.index_root(store) or ""
     path = os.path.abspath(os.path.join(str(root), filename)) if root else ""
     try:
         st = os.stat(path)
-        key = (path, st.st_mtime_ns, st.st_size, st.st_ino)
+        key = (path, st.st_mtime_ns, st.st_size, st.st_ino, _bi.FORMAT_VERSION)
     except OSError:
         key = None
     with _CACHE_LOCK:

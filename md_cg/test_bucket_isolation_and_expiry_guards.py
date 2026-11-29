@@ -25,6 +25,7 @@ from md_cg import bucketscope as BS
 from md_cg import crypto
 from md_cg import lifecycle
 from md_cg import scopeselect as SS
+from md_cg import trust
 from md_cg.mdcos import MdCGSecure
 from md_cg.security import Principal
 
@@ -247,6 +248,79 @@ class TestBucketIsolationAndExpiryGuards(unittest.TestCase):
             time.sleep(0.05)
             BI.build = orig_build
         self.assertEqual(len(calls), 1)
+
+    def test_scoped_build_preserves_public_and_internal_indices_independently(self):
+        for name, level in (("handbook", "public"), ("minutes", "internal")):
+            self.cg.add(name, name + " project notes", tags=[name], layer="contextual",
+                        sensitivity=level, session="common", created_at=1760000000)
+        BI.build(self.cg, with_content=True)
+        self.assertIn("minutes", str(SS._skel_table(self.cg)))
+        guest = MdCGSecure(self.store_dir, principal=Principal(
+            actor="viewer", clearance="public", session="common"), master_key=self.mk)
+        self.assertIsNone(guest.get("minutes"))
+        self.assertEqual(SS._skel_table(guest), {})
+        for with_content in (False, True):
+            stats = BI.build(guest, with_content=with_content)
+            self.assertEqual(stats["nodes"], 1)
+            self.assertEqual(BI.session_ids(guest, "common"), ["handbook"])
+            self.assertNotIn("minutes", str(SS._skel_table(guest)))
+            self.assertNotIn("minutes", str(BI._load(guest, BI.TERMS_FILE)))
+            self.assertIn("handbook", str(SS._skel_table(guest)))
+        self.assertIn("minutes", str(SS._skel_table(self.cg)))
+
+    def test_fresh_legacy_indices_are_ignored_until_rebuilt(self):
+        self.cg.add("current", "new record", tags=["presentday"], layer="contextual",
+                    session="current-session", created_at=1760000000)
+        root = self.store_dir
+        ledger_path = os.path.join(root, "_sessions.json")
+        with open(ledger_path, "w", encoding="utf-8") as fh:
+            fh.write('{"running":{"last_seq":8,"events":2}}')
+        for filename, data in (
+            (BI.META_FILE, {"ts": time.time()}),
+            (BI.TERMS_FILE, {"session:legacy": {"oldword": 1}}),
+            (BI.SKEL_FILE, {"session:legacy": "oldword"}),
+            (BI.SESSIONS_FILE, {"legacy": ["previous"]}),
+        ):
+            with open(os.path.join(root, filename), "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+        self.assertEqual(BI.last_build_ts(self.cg), 0)
+        self.assertEqual(SS.score_buckets(self.cg, "oldword"), [])
+        self.assertEqual(SS.cooc_bucket_scores(self.cg, "oldword"), [])
+        self.assertEqual(BI.session_ids(self.cg, "legacy"), [])
+        rebuilt = BI.maybe_auto_rebuild(self.cg, background=False)
+        self.assertTrue(rebuilt["rebuilt"])
+        self.assertEqual(BI.last_stats(self.cg)["format_version"], BI.FORMAT_VERSION)
+        self.assertEqual(BI.session_ids(self.cg, "current-session"), ["current"])
+        self.assertTrue(SS.score_buckets(self.cg, "presentday"))
+        self.assertFalse(BI.maybe_auto_rebuild(self.cg, background=False)["rebuilt"])
+        with open(ledger_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"running":{"last_seq":8,"events":2}}')
+
+    def test_background_build_keeps_the_callers_clearance(self):
+        viewer = Principal(actor="viewer", clearance="public", session="plain")
+        self.cg.add("lobby", "public notice", layer="contextual", sensitivity="public", session="plain")
+        self.cg.add("handovers", "internal handover", layer="contextual", sensitivity="internal", session="plain")
+        with self.cg.scoped_scope(principal=viewer, session="plain"):
+            launched = BI.maybe_auto_rebuild(self.cg, interval_h=0, background=True)
+            self.assertTrue(launched["rebuilt"])
+            deadline = time.monotonic() + 5
+            while not BI.last_build_ts(self.cg) and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertGreater(BI.last_build_ts(self.cg), 0)
+            self.assertEqual(BI.session_ids(self.cg, "plain"), ["lobby"])
+        self.assertEqual(BI.last_build_ts(self.cg), 0)
+
+    def test_primary_and_legacy_expiry_follow_the_same_priority(self):
+        fixtures = (
+            ({"valid_until": 120, "validUntil": 80}, False),
+            ({"effective_until": 80, "validUntil": 120}, True),
+            ({"valid_until": "invalid", "validUntil": 80}, True),
+            ({"valid_until": True, "validUntil": 120}, False),
+        )
+        for fm, expected in fixtures:
+            with self.subTest(fm=fm):
+                self.assertEqual(trust.is_expired(fm, now=100), expected)
+                self.assertEqual(BS._is_expired({"frontmatter": fm}, now=100), expected)
 
 
 if __name__ == "__main__":
