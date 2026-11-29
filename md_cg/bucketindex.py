@@ -10,9 +10,8 @@
   · **日桶** `day:YYYY-MM-DD`：由 `created_at` 确定性派生（不新增写入代价）；
   · **会话桶** `session:<sid>`：由 `frontmatter.session` 派生，`unattributed` 单独成桶不与他人合并。
 
-索引文件（落库根目录，按需重建）：
-  · `_days.json`     {day: [node_id, ...]}
-  · `_sessions.json` {session: [node_id, ...]}
+索引文件记录 format_version、sensitivity、data。日桶和会话桶的 data 分别
+以日期和会话为键、以节点列表为值。公共读权限的重建单独存放，互不覆盖。
 
 为什么用索引：查询期扫 34k 节点按日期过滤实测 **2–17 秒**（见 timeboost.scoped_recall 注释），
 索引后是字典查找 + O(命中数) 取节点。
@@ -20,26 +19,81 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import threading
 import time
+from contextlib import nullcontext
 
+from . import crypto as _crypto
+from . import fsutil as _fsutil
+from . import lifecycle as _lifecycle
+from . import security as _security
+from .readcache import direct_read
 from .bm25 import tokenize as _bm25_tokenize
 
 DAYS_FILE = "_days.json"
-SESSIONS_FILE = "_sessions.json"
+# _sessions.json 也是 sustain 的持久进度账本，升级时不能覆盖它。
+SESSIONS_FILE = "_bucket_sessions.json"
 TERMS_FILE = "_bucketterms.json"
 SKEL_FILE = "_bucketskel.json"
+FORMAT_VERSION = 2
 UNATTRIBUTED = "unattributed"
 #: 桶骨架：每节点/每桶保留的字符数（供子串共现，bench 口径）
 SKEL_CHARS_PER_NODE = 600
 SKEL_CHARS_PER_BUCKET = 20000
 
 
+_ISOLATED_LAYERS = ("rejected", "unresolved", "goals")
+_PRIVATE_DOMAIN_TAG = "域:私密"
+
+
+def _is_sensitive_or_private(rec, fm=None):
+    """节点是否属密级加密/受限/私密域（明文与词项不得写入明文桶索引）。"""
+    for src in (rec, fm):
+        if not isinstance(src, dict):
+            continue
+        if src.get("encrypted"):
+            return True
+        sens = src.get("sensitivity")
+        if sens:
+            s = str(sens).strip().lower()
+            if s not in ("public", "internal"):
+                return True
+        tags = src.get("tags") or ()
+        if isinstance(tags, str):
+            if tags.strip() == _PRIVATE_DOMAIN_TAG:
+                return True
+        elif isinstance(tags, (list, tuple, set)):
+            for t in tags:
+                if str(t).strip() == _PRIVATE_DOMAIN_TAG:
+                    return True
+    return False
+
+
+def _is_non_recallable(rec, fm=None):
+    """退役（archived/superseded）或隔离层（rejected/unresolved/goals）节点。"""
+    for src in (rec, fm):
+        if not isinstance(src, dict):
+            continue
+        if _lifecycle.is_retired(src):
+            return True
+        layer = src.get("layer")
+        if layer and str(layer).strip().lower() in _ISOLATED_LAYERS:
+            return True
+    return False
+
+
 def day_of(ts):
-    """epoch 秒 → 本地日期字符串；不可解析返回 None。"""
+    """epoch 秒 → 本地日期字符串；不可解析/bool/非有限返回 None。"""
+    if isinstance(ts, bool):
+        return None
     try:
-        return time.strftime("%Y-%m-%d", time.localtime(float(ts)))
-    except (TypeError, ValueError, OSError):
+        v = float(ts)
+        if not math.isfinite(v):
+            return None
+        return time.strftime("%Y-%m-%d", time.localtime(v))
+    except (TypeError, ValueError, OSError, OverflowError):
         return None
 
 
@@ -48,6 +102,13 @@ def _fm(rec):
         return {}
     fm = rec.get("frontmatter")
     return fm if isinstance(fm, dict) and fm else rec
+
+
+def index_root(store):
+    root = getattr(store, "root", None)
+    if root and not _security.visible_to(store, {"sensitivity": "internal"}):
+        return os.path.join(root, "_public_buckets")
+    return root
 
 
 def build(store, write=True, with_content=False, content_limit=400):
@@ -64,8 +125,32 @@ def build(store, write=True, with_content=False, content_limit=400):
     purposes = {}
     projects = {}
     unattributed = 0
-    for nid, rec in nodes.items():
-        fm = _fm(rec)
+    terms = {}
+    skel = {}
+    read_level = "public"
+    included = 0
+    for nid, rec in list(nodes.items()):
+        if not isinstance(rec, dict):
+            continue
+        indexed = _fm(rec)
+        if (not _security.visible_to(store, rec) or _is_sensitive_or_private(rec, indexed)
+                or _is_non_recallable(rec, indexed)):
+            continue
+        try:
+            fm, body = direct_read(store, rec)
+        except (AttributeError, OSError, ValueError, TypeError):
+            continue
+        if (not isinstance(fm, dict) or not fm or not isinstance(body, str)
+                or _is_sensitive_or_private(fm) or _is_non_recallable(fm)
+                or body.lstrip().startswith(_crypto.ENC_PREFIX)):
+            continue
+        # 按与正文同次直读的密级复核；旧文件漏写密级时沿用 Secure.get 的 internal 缺省。
+        sensitivity = fm.get("sensitivity") or _security.DEFAULT_SENSITIVITY
+        if not _security.visible_to(store, {**fm, "sensitivity": sensitivity}):
+            continue
+        if sensitivity != "public" or indexed.get("sensitivity", sensitivity) != "public":
+            read_level = "internal"
+        included += 1
         d = day_of(fm.get("created_at"))
         if d:
             days.setdefault(d, []).append(nid)
@@ -84,18 +169,12 @@ def build(store, write=True, with_content=False, content_limit=400):
                 # 项目副键（goal-caf158e5）：**主归属**用项目（工作区）——实测节点无 workspace 字段、
                 # 会话归属也不落盘，故只能从写时标签「项目:xx」取；同样纯增量，不进词表。
                 projects.setdefault(_ts, []).append(nid)
-    # 桶词表：{bucket_key: {term: 次数}} —— 供 scopeselect 打分（查询期只做字典运算）
-    terms = {}
-    skel = {}
-    for nid, rec in nodes.items():
-        fm = _fm(rec)
-        d0 = day_of(fm.get("created_at"))
-        sid0 = str(fm.get("session") or "") or UNATTRIBUTED
+        # 同一份已复核的节点同时供成员表和词表使用。
         names = []
-        if d0:
-            names.append("day:" + d0)
-        if sid0 != UNATTRIBUTED:
-            names.append("session:" + sid0)
+        if d:
+            names.append("day:" + d)
+        if sid != UNATTRIBUTED:
+            names.append("session:" + sid)
         if not names:
             continue
         blob = []
@@ -109,14 +188,12 @@ def build(store, write=True, with_content=False, content_limit=400):
         # 早期版本按标点切整句，查询里的短词（「商人」「蒙德城广场」）整词匹配不上，
         # 生产共现实测只有 34%；换成 n-gram 粒度后才可能与 bench 的「子串语义」对齐。
         text = " ".join(blob).lower()
-        if with_content:
-            node = store.get(nid)
-            body = str((node or {}).get("content") or "")[:content_limit * 8].lower()
-            if body:
-                text = text + " " + body
-                content_terms += 1
+        body = body[:content_limit * 8].lower() if with_content else ""
+        if body:
+            text += " " + body
+            content_terms += 1
         toks = list(_bm25_tokenize(text))
-        skel_part = (body if with_content else text)[:SKEL_CHARS_PER_NODE]
+        skel_part = (body if (with_content and body) else text)[:SKEL_CHARS_PER_NODE]
         for bucket in names:
             skel[bucket] = (skel.get(bucket, "") + "　" + skel_part)[:SKEL_CHARS_PER_BUCKET]
             bag = terms.setdefault(bucket, {})
@@ -126,24 +203,22 @@ def build(store, write=True, with_content=False, content_limit=400):
            # 用途副键计数（goal-caf158e5）：纯增量，只多一个读数，不改既有键与词表
            "purposes": len(purposes),
            "projects": len(projects),
-           "nodes": len(nodes), "unattributed": unattributed}
+           "nodes": included, "unattributed": unattributed}
     if write:
-        root = getattr(store, "root", None)
+        root = index_root(store)
         if root:
             for name, data in ((DAYS_FILE, days), (SESSIONS_FILE, sessions),
                               (TERMS_FILE, terms), (SKEL_FILE, skel)):
                 path = os.path.join(root, name)
-                tmp = path + ".tmp"
-                with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-                    json.dump(data, fh, ensure_ascii=False)
-                os.replace(tmp, path)
+                payload = {"format_version": FORMAT_VERSION, "sensitivity": read_level, "data": data}
+                _fsutil.atomic_write(path, json.dumps(payload, ensure_ascii=False))
             # 构建统计落盘（含 purposes / projects 副键计数）：读面 info 由此取，零重算。
-            _write_meta(store, out, time.time())
+            _write_meta(store, out, time.time(), read_level)
     return out
 
 
 def _load(store, name):
-    root = getattr(store, "root", None)
+    root = index_root(store)
     if not root:
         return {}
     path = os.path.join(root, name)
@@ -151,9 +226,18 @@ def _load(store, name):
         return {}
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, json.JSONDecodeError):
+            payload = json.load(fh)
+        if not _current_format(store, payload) or not isinstance(payload.get("data"), dict):
+            return {}
+        return payload["data"]
+    except (OSError, ValueError):
         return {}
+
+
+def _current_format(store, payload):
+    return (isinstance(payload, dict) and payload.get("format_version") == FORMAT_VERSION
+            and payload.get("sensitivity") in ("public", "internal")
+            and _security.visible_to(store, {"sensitivity": payload["sensitivity"]}))
 
 
 def day_ids(store, day):
@@ -178,10 +262,12 @@ AUTO_ENV = "MDCG_BUCKET_AUTO"
 INTERVAL_ENV = "MDCG_BUCKET_INTERVAL_H"
 
 _RUNNING = {"on": False}
+_RUNNING_LOCK = threading.Lock()
+_RUNNING_ROOTS = set()
 
 
 def _meta_path(store):
-    root = getattr(store, "root", None)
+    root = index_root(store)
     return os.path.join(root, META_FILE) if root else None
 
 
@@ -198,33 +284,27 @@ def last_stats(store):
     try:
         with open(p, encoding="utf-8") as fh:
             d = json.load(fh)
-        return d if isinstance(d, dict) else {}
-    except (OSError, json.JSONDecodeError, TypeError):
+        return d if _current_format(store, d) else {}
+    except (OSError, ValueError):
         return {}
 
 
 def last_build_ts(store):
-    p = _meta_path(store)
-    if not p or not os.path.exists(p):
-        return 0.0
     try:
-        with open(p, encoding="utf-8") as fh:
-            return float(json.load(fh).get("ts") or 0.0)
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        ts = float(last_stats(store).get("ts") or 0)
+        return ts if math.isfinite(ts) else 0.0
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
-def _write_meta(store, stats, ts):
+def _write_meta(store, stats, ts, read_level):
     p = _meta_path(store)
     if not p:
         return
     try:
         payload = dict(stats)
-        payload["ts"] = ts
-        tmp = p + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(payload, fh, ensure_ascii=False)
-        os.replace(tmp, p)
+        payload.update(ts=ts, format_version=FORMAT_VERSION, sensitivity=read_level)
+        _fsutil.atomic_write(p, json.dumps(payload, ensure_ascii=False))
     except OSError:
         pass
 
@@ -246,11 +326,21 @@ def maybe_auto_rebuild(store, interval_h=None, background=True):
     if os.environ.get("MDCG_BUCKET_AUTO", "1") == "0":
         return {"rebuilt": False, "reason": "disabled"}
     if interval_h is not None:          # 显式参数优先（0 = 强制重建）
-        interval = float(interval_h)
+        if isinstance(interval_h, bool):
+            interval = DEFAULT_INTERVAL_H
+        else:
+            try:
+                interval = float(interval_h)
+            except (TypeError, ValueError):
+                interval = DEFAULT_INTERVAL_H
+            if not math.isfinite(interval) or interval < 0.0:
+                interval = DEFAULT_INTERVAL_H
     else:
         try:
             interval = float(os.environ.get("MDCG_BUCKET_INTERVAL_H", "20"))
         except ValueError:
+            interval = DEFAULT_INTERVAL_H
+        if not math.isfinite(interval) or interval < 0.0:
             interval = DEFAULT_INTERVAL_H
     # Single read of ts: the original read last_build_ts twice here, so a rebuild
     # thread writing the meta between the two reads made age_h disagree with the
@@ -263,22 +353,39 @@ def maybe_auto_rebuild(store, interval_h=None, background=True):
     age_h = None if last_ts <= 0 else (time.time() - last_ts) / 3600.0
     if last_ts > 0 and age_h < interval:
         return {"rebuilt": False, "reason": "fresh", "age_h": _age_round(age_h)}
-    if _RUNNING["on"]:
-        return {"rebuilt": False, "reason": "running", "age_h": _age_round(age_h)}
+    root_raw = index_root(store)
+    root_key = os.path.abspath(str(root_raw)) if root_raw else f"mem:{id(store)}"
+    with _RUNNING_LOCK:
+        if root_key in _RUNNING_ROOTS:
+            return {"rebuilt": False, "reason": "running", "age_h": _age_round(age_h)}
+        _RUNNING_ROOTS.add(root_key)
+        _RUNNING["on"] = True
+
+    # 请求身份是线程局部的。后台建表必须继续使用发起方的权限和会话。
+    scope = getattr(store, "scoped_scope", None)
+    caller = getattr(store, "principal", None)
+    session = getattr(store, "session", None)
 
     def _job():
-        _RUNNING["on"] = True
         try:
-            stats = build(store, write=True)
-            _write_meta(store, stats, time.time())
+            context = scope(principal=caller, session=session) if callable(scope) else nullcontext()
+            with context:
+                build(store, write=True)
         except Exception:          # noqa: BLE001 —— 后台失败不得影响主流程
             pass
         finally:
-            _RUNNING["on"] = False
+            with _RUNNING_LOCK:
+                _RUNNING_ROOTS.discard(root_key)
+                _RUNNING["on"] = bool(_RUNNING_ROOTS)
 
     if background:
-        import threading
-        threading.Thread(target=_job, daemon=True).start()
+        try:
+            threading.Thread(target=_job, daemon=True).start()
+        except Exception:          # noqa: BLE001 —— 启动线程失败必须释放占锁
+            with _RUNNING_LOCK:
+                _RUNNING_ROOTS.discard(root_key)
+                _RUNNING["on"] = bool(_RUNNING_ROOTS)
+            return {"rebuilt": False, "reason": "spawn_failed", "age_h": _age_round(age_h)}
         return {"rebuilt": True, "reason": "stale", "age_h": _age_round(age_h), "async": True}
     _job()
     return {"rebuilt": True, "reason": "stale", "age_h": _age_round(age_h), "async": False}

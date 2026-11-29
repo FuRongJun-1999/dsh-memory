@@ -82,7 +82,7 @@ EXPIRED_FIELD = "expired_at"
 #: 任一侧新增键须同步另一侧（交叉守卫测试 test_validity_filter 守住）。
 FROM_ALIASES = (EFFECTIVE_FROM_FIELD, FROM_FIELD, "valid_since", "starts_at")
 UNTIL_ALIASES = (EFFECTIVE_UNTIL_FIELD, UNTIL_FIELD,
-                 "expires_at", "expire_at", "expiry", "deadline")
+                 "expires_at", "expire_at", "expiry", "deadline", "validUntil")
 #: 验证态迁移审计（append-only，与 _lifecycle.jsonl / _maintain.jsonl 同风格）
 AUDIT_FILE = "_trust.jsonl"
 
@@ -284,7 +284,7 @@ def epoch_seconds(value, *, _allow_nonfinite=False):
     非时间的数值；全时窗哨兵判定（`nodefile.is_full_time_window` 按「两侧极值
     恰好覆盖」判，不做单位换算）。
     """
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     try:
         v = float(value)

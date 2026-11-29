@@ -45,8 +45,7 @@ def main():
     root = cg.root
     p = os.path.join(root, bucketindex.SESSIONS_FILE)
     if os.path.exists(p):
-        import json
-        data = json.load(open(p, encoding="utf-8"))
+        data = bucketindex._load(cg, bucketindex.SESSIONS_FILE)
         keys = list(data)
         ok(any(k.startswith("session-") for k in keys) and any(k.startswith("s5.") for k in keys),
            "K6 落盘桶键里新旧形态并存", keys[:5])
