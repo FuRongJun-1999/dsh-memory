@@ -16,18 +16,18 @@ function onFrameRef(node) {
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d || typeof d !== 'object' || d.__lingshu !== 'req') return;
-    if (!BRIDGE.frame || !BRIDGE.frame.contentWindow || ev.source !== BRIDGE.frame.contentWindow) return;
+    const frame = BRIDGE.frame;
+    const source = ev.source;
+    const baseOrigin = window.location.origin;
+    if (!frame || !source || source !== frame.contentWindow || !baseOrigin || baseOrigin === 'null' || ev.origin !== baseOrigin) return;
+    const document = frame.contentDocument;
+    if (!document) return;
     const reply = (payload) => {
       try {
-        if (!BRIDGE.frame || !BRIDGE.frame.contentWindow) return;
-        BRIDGE.frame.contentWindow.postMessage(Object.assign({ __lingshu: 'res', id: d.id }, payload), '*');
+        if (BRIDGE.frame !== frame || frame.contentWindow !== source || frame.contentDocument !== document) return;
+        source.postMessage(Object.assign({ __lingshu: 'res', id: d.id }, payload), baseOrigin);
       } catch (e) { /* frame 已卸载 */ }
     };
-    const baseOrigin = window.location && window.location.origin;
-    if (!baseOrigin || baseOrigin === 'null') {
-      reply({ error: 'invalid_origin' });
-      return;
-    }
     let targetUrl;
     try {
       targetUrl = new URL(String(d.url || ''), baseOrigin);

@@ -114,7 +114,7 @@ def test_static_and_integrity() -> None:
     )
     web_text = web_bytes.decode("utf-8")
     lib_text = lib_bytes.decode("utf-8")
-    fail_closed_line = "if (!BRIDGE.frame || !BRIDGE.frame.contentWindow || ev.source !== BRIDGE.frame.contentWindow) return;"
+    fail_closed_line = "source !== frame.contentWindow"
     check(
         "S07-2 web/client.js and compiled lib/client.js both have fail-closed source & prefix guard",
         fail_closed_line in web_text
@@ -220,6 +220,12 @@ function hasLoneSurrogate(s) {
   try {
     const metaDir = join(dir, 'roleplay_data', 'roleplay');
     mkdirSync(metaDir, { recursive: true });
+    const transcripts = join(dir, 'roleplay_data', 'transcripts');
+    mkdirSync(transcripts, { recursive: true });
+    writeFileSync(join(transcripts, 'protocol-guide__tablet.jsonl'), JSON.stringify({ role: 'user', text: 'old note' }) + '\n');
+    writeFileSync(join(dir, 'roleplay_data', 'legacy-session-owners.json'), JSON.stringify([
+      { roleId: 'protocol-guide', deviceId: 'tablet', subject: ['local-owner'] },
+    ]));
     writeFileSync(join(metaDir, '_roles.json'), JSON.stringify({
       'protocol-guide': { name: 'Guide', scenario: 'test scenario', first_mes: 'hello' },
     }), 'utf8');
@@ -346,6 +352,23 @@ function hasLoneSurrogate(s) {
       assert.equal(capCalls.length, 2);
       hostConn = { browserPeer, admit: () => ({ peer: browserPeer }) };
       assert.equal(JSON.parse((await history()).body).history.length, 2);
+      const deviceHeaders = { ...key, 'x-client-id': 'tablet', 'content-type': 'application/json' };
+      const deviceHistory = async () => {
+        const response = makeRes();
+        await handler(makeReq('GET', '/roleplay/api/history?role_id=protocol-guide', deviceHeaders), response);
+        assert.equal(response._state.status, 200);
+        return JSON.parse(response._state.body).history;
+      };
+      assert.deepEqual((await deviceHistory()).map(x => x.text), ['old note']);
+      const continued = makeRes();
+      await handler(makeReq('POST', '/roleplay/api/chat', deviceHeaders,
+        JSON.stringify({ role_id: 'protocol-guide', message: 'continued' })), continued);
+      assert.equal(continued._state.status, 200);
+      assert.equal(capCalls.at(-1).args.session_id, 'web-tablet:protocol-guide');
+      assert.deepEqual((await deviceHistory()).map(x => x.text), ['old note', 'continued', 'ok']);
+      hostConn = { admit: () => ({ peer: { principal: account } }) };
+      assert.deepEqual(await deviceHistory(), []);
+      hostConn = { browserPeer, admit: () => ({ peer: browserPeer }) };
     }
 
     // 4. sameOrigin blocks Origin: file:// + empty Host ("" === "" bypass) and non-HTTP schemes
@@ -450,7 +473,9 @@ console.log('SEC_A2_06_OK');
   const winMock = {
     __ModuleLoader__: { load(r) { registration = r; } },
     location: { origin: 'http://127.0.0.1:3000' },
-    addEventListener(type, fn) { if (type === 'message') messageListener = fn; },
+    addEventListener(type, fn) {
+      if (type === 'message') messageListener = ev => fn({ origin: this.location.origin, ...ev });
+    },
   };
   const fetchMock = async (url, init) => {
     fetchCalls.push({ url, init });
@@ -489,9 +514,9 @@ console.log('SEC_A2_06_OK');
   assert.ok(capturedRef, 'onFrameRef captured');
 
   const frameReplies = [];
-  const frameWin = { postMessage(msg) { frameReplies.push(msg); } };
+  const frameWin = { postMessage(msg, origin) { assert.equal(origin, winMock.location.origin); frameReplies.push(msg); } };
   const attackerWin = { postMessage() {} };
-  const frameEl = { contentWindow: frameWin };
+  const frameEl = { contentWindow: frameWin, contentDocument: {} };
 
   // Mount panel -> binds message listener
   capturedRef(frameEl);
@@ -560,6 +585,15 @@ console.log('SEC_A2_06_OK');
   assert.ok(frameReplies.length === blockedUrls.length + 5, `expected error replies for all blocked calls, got ${frameReplies.length}`);
   assert.ok(frameReplies.slice(0, blockedUrls.length).every((r) => r.error === 'url_not_allowed' || r.error === 'invalid_url'));
   assert.ok(frameReplies.slice(blockedUrls.length).every((r) => r.error === 'method_not_allowed'));
+  const previousReplies = frameReplies.length;
+  messageListener({ source: frameWin, data: { __lingshu: 'req', id: 300, url: '/plugins/lingshu/meta' } });
+  frameEl.contentDocument = {};
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(frameReplies.length, previousReplies, 'document replacement cancels the pending response');
+  messageListener({ source: frameWin, data: { __lingshu: 'req', id: 301, url: '/plugins/lingshu/meta' } });
+  capturedRef({ contentWindow: { postMessage() { throw new Error('unexpected response'); } }, contentDocument: {} });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(frameReplies.length, previousReplies, 'unmounted frame gets no pending response');
 }
 console.log('SEC_A2_07_OK');
 

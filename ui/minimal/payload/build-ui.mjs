@@ -13,14 +13,14 @@ const SHIM = `(function(){
 var R=history.replaceState.bind(history),PU=history.pushState.bind(history);
 history.replaceState=function(s,t,u){try{R(s,t,u)}catch(e){try{R(s,t)}catch(e2){}}};
 history.pushState=function(s,t,u){try{PU(s,t,u)}catch(e){try{PU(s,t)}catch(e2){}}};
-var P=window.parent,seq=0,waits={};
+var P=window.parent,origin=P.location.origin,seq=0,waits={};
 window.addEventListener('message',function(e){var d=e.data||{};
-if(d.__lingshu!=='res')return;var w=waits[d.id];if(!w)return;delete waits[d.id];w(d);});
+if(e.source!==P||e.origin!==origin||d.__lingshu!=='res')return;var w=waits[d.id];if(!w)return;delete waits[d.id];w(d);});
 window.fetch=function(u,o){o=o||{};var id=++seq;return new Promise(function(res,rej){
 waits[id]=function(d){if(d.error){rej(new Error(d.error));return}
 res({ok:d.ok,status:d.status,text:function(){return Promise.resolve(d.text)}});};
 try{P.postMessage({__lingshu:'req',id:id,url:String(u),method:o.method||'GET',
-body:(o.body==null?null:o.body),headers:o.headers||{}},'*');}catch(err){rej(err);}});};})();`;
+body:(o.body==null?null:o.body),headers:o.headers||{}},origin);}catch(err){delete waits[id];rej(err);}});};})();`;
 const css = ESC(read('./web/style.css'));
 const appJs = ESC(read('./web/app.js'));
 const LINK = '<link rel="stylesheet" href="/plugins/lingshu/style.css">';

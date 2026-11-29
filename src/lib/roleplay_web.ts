@@ -591,10 +591,35 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             catch { /* 忽略 */ }
         };
         // 宿主身份划分会话和转录，浏览器标识只在该身份内区分设备。
-        const clientIdOf = (req, subject) => {
-            const h = (req.headers && req.headers['x-client-id']) || '';
-            const device = typeof h === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(h) ? h : '';
-            return 'authv2-' + createHash('sha256').update(JSON.stringify([subject, device])).digest('hex');
+        const legacyOwners = new Map();
+        const legacyKey = (role, device) => JSON.stringify([role.toLowerCase(), (device || 'shared').toLowerCase()]);
+        // 老转录没有主体字段，只有本机管理员确认的角色/设备才能关联到已认证身份。
+        const ownershipFile = join(roleDataDir, 'legacy-session-owners.json');
+        if (existsSync(ownershipFile)) {
+            try {
+                const bindings = JSON.parse(readFileSync(ownershipFile, 'utf8'));
+                for (const binding of bindings) {
+                    const { roleId, deviceId, subject } = binding;
+                    if (typeof roleId !== 'string' || typeof deviceId !== 'string'
+                        || (deviceId && !/^[A-Za-z0-9_-]{1,64}$/.test(deviceId))) continue;
+                    const key = legacyKey(roleId, deviceId);
+                    legacyOwners.set(key, legacyOwners.has(key) ? null : { roleId, deviceId, subject: JSON.stringify(subject) });
+                }
+            } catch {
+                legacyOwners.clear();
+                ctx.logger?.warn?.('角色扮演旧会话归属文件无法读取');
+            }
+        }
+        const sessionIds = (req, role, subject) => {
+            const header = req.headers?.['x-client-id'];
+            const validDevice = typeof header === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(header);
+            const device = validDevice ? header : '';
+            const current = 'authv2-' + createHash('sha256').update(JSON.stringify([subject, device])).digest('hex');
+            const legacyId = device || 'shared';
+            const owner = legacyOwners.get(legacyKey(role, device));
+            const legacy = (header === undefined || validDevice) && owner?.roleId === role && owner.deviceId === device
+                && owner.subject === JSON.stringify(subject) ? legacyId : null;
+            return { current, legacy };
         };
         const sessionFor = (roleId, clientId) => `web-${clientId}:${roleId}`;
         // —— 自定义翻译（现实词 ↔ 扮演词）——
@@ -1012,7 +1037,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                     }
                     // P1 完善（会话隔离）：按客户端实例隔离 session 与转录
                     if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
-                    const cid = clientIdOf(req, hostAuth.subject);
+                    const { current: cid, legacy } = sessionIds(req, role, hostAuth.subject);
                     // —— 服务端内容分级硬拦截（不依赖前端，法律与协议保护）——
                     // 未成年 + 性 = 一律拒绝（国家法律 + 未成年人保护）；NSFW 词提示年龄确认
                     const NSFW_WORDS = ['做爱', '性交', '性行为', '口交', '肛交', '高潮', '自慰', '射精', '色情', '裸体', '脱光', '爱抚', '挑逗', '性器官', '插入', '内射', '强暴'];
@@ -1036,7 +1061,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                     appendTranscript(role, { time: Date.now(), role: 'user', text: p.message }, cid);
                     void toGraph('user-turn', (g) => g.writeTranscript(role, cid, 'user', p.message));
                     const r = await capability.callTool('roleplay_chat', {
-                        message: p.message, role_id: role, session_id: sessionFor(role, cid), data_dir: roleDataDir,
+                        message: p.message, role_id: role, session_id: sessionFor(role, legacy || cid), data_dir: roleDataDir,
                     });
                     const text = typeof r === 'string' ? r : (r?.content?.[0]?.text ?? JSON.stringify(r));
                     let parsed;
@@ -1130,8 +1155,12 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
+                    const { current, legacy } = sessionIds(req, role, hostAuth.subject);
+                    const recent = readTranscript(role, current);
+                    const history = legacy && recent.length < TRANSCRIPT_TAIL_MAX
+                        ? readTranscript(role, legacy).concat(recent).slice(-TRANSCRIPT_TAIL_MAX) : recent;
                     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-                    res.end(JSON.stringify({ history: readTranscript(role, clientIdOf(req, hostAuth.subject)) }));
+                    res.end(JSON.stringify({ history }));
                     return;
                 }
                 if (req.method === 'POST' && url.pathname === '/roleplay/api/roles') {
