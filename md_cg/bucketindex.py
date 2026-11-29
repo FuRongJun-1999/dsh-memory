@@ -28,6 +28,7 @@ import time
 from . import crypto as _crypto
 from . import fsutil as _fsutil
 from . import lifecycle as _lifecycle
+from .readcache import direct_read
 from .bm25 import tokenize as _bm25_tokenize
 
 DAYS_FILE = "_days.json"
@@ -49,10 +50,12 @@ def _is_sensitive_or_private(rec, fm=None):
     for src in (rec, fm):
         if not isinstance(src, dict):
             continue
+        if src.get("encrypted"):
+            return True
         sens = src.get("sensitivity")
         if sens:
             s = str(sens).strip().lower()
-            if s == "restricted" or _crypto.is_encrypted_level(s):
+            if s not in ("public", "internal"):
                 return True
         tags = src.get("tags") or ()
         if isinstance(tags, str):
@@ -112,8 +115,22 @@ def build(store, write=True, with_content=False, content_limit=400):
     purposes = {}
     projects = {}
     unattributed = 0
-    for nid, rec in nodes.items():
-        fm = _fm(rec)
+    terms = {}
+    skel = {}
+    for nid, rec in list(nodes.items()):
+        if not isinstance(rec, dict):
+            continue
+        indexed = _fm(rec)
+        if _is_sensitive_or_private(rec, indexed) or _is_non_recallable(rec, indexed):
+            continue
+        try:
+            fm, body = direct_read(store, rec)
+        except (AttributeError, OSError, ValueError, TypeError):
+            continue
+        if (not isinstance(fm, dict) or not fm or not isinstance(body, str)
+                or _is_sensitive_or_private(fm) or _is_non_recallable(fm)
+                or body.lstrip().startswith(_crypto.ENC_PREFIX)):
+            continue
         d = day_of(fm.get("created_at"))
         if d:
             days.setdefault(d, []).append(nid)
@@ -132,18 +149,12 @@ def build(store, write=True, with_content=False, content_limit=400):
                 # 项目副键（goal-caf158e5）：**主归属**用项目（工作区）——实测节点无 workspace 字段、
                 # 会话归属也不落盘，故只能从写时标签「项目:xx」取；同样纯增量，不进词表。
                 projects.setdefault(_ts, []).append(nid)
-    # 桶词表：{bucket_key: {term: 次数}} —— 供 scopeselect 打分（查询期只做字典运算）
-    terms = {}
-    skel = {}
-    for nid, rec in nodes.items():
-        fm = _fm(rec)
-        d0 = day_of(fm.get("created_at"))
-        sid0 = str(fm.get("session") or "") or UNATTRIBUTED
+        # 同一份已复核的节点同时供成员表和词表使用。
         names = []
-        if d0:
-            names.append("day:" + d0)
-        if sid0 != UNATTRIBUTED:
-            names.append("session:" + sid0)
+        if d:
+            names.append("day:" + d)
+        if sid != UNATTRIBUTED:
+            names.append("session:" + sid)
         if not names:
             continue
         blob = []
@@ -156,25 +167,11 @@ def build(store, write=True, with_content=False, content_limit=400):
         # 与检索面**同口径**分词（bm25.tokenize：汉字单字 + 相邻二元）。
         # 早期版本按标点切整句，查询里的短词（「商人」「蒙德城广场」）整词匹配不上，
         # 生产共现实测只有 34%；换成 n-gram 粒度后才可能与 bench 的「子串语义」对齐。
-        # 密文/受限/私密域与退役/隔离层节点不得向明文桶词表与骨架泄露正文或词项
-        if _is_sensitive_or_private(rec, fm) or _is_non_recallable(rec, fm):
-            continue
         text = " ".join(blob).lower()
-        body = ""
-        if with_content:
-            node = store.get(nid)
-            nfm = (node or {}).get("frontmatter") if isinstance(node, dict) else None
-            raw_content = (node or {}).get("content") if isinstance(node, dict) else None
-            if node and (
-                    _is_sensitive_or_private(node, nfm)
-                    or _is_non_recallable(node, nfm)
-                    or _crypto.is_encrypted(raw_content)):
-                continue
-            if node:
-                body = str(raw_content or "")[:content_limit * 8].lower()
-                if body:
-                    text = text + " " + body
-                    content_terms += 1
+        body = body[:content_limit * 8].lower() if with_content else ""
+        if body:
+            text += " " + body
+            content_terms += 1
         toks = list(_bm25_tokenize(text))
         skel_part = (body if (with_content and body) else text)[:SKEL_CHARS_PER_NODE]
         for bucket in names:
