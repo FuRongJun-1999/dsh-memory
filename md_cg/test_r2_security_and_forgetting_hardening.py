@@ -662,7 +662,7 @@ def g5_export_perms_and_tmp_cleanup():
                  "[System.IO.File]::GetAccessControl($env:MDCG_TEST_EXPORT_FILE).GetSecurityDescriptorSddlForm("
                  "[System.Security.AccessControl.AccessControlSections]::Access)"],
                 env=dict(os.environ, MDCG_TEST_EXPORT_FILE=out_ok),
-                check=True, capture_output=True, text=True,
+                check=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
             ).stdout.strip()
             check("G5-1 Windows export has a protected OWNER RIGHTS-only DACL",
                   acl == "D:P(A;;FA;;;OW)", acl)
