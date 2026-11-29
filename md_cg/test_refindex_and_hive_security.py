@@ -537,12 +537,69 @@ def _group_d_interop_runner() -> None:
           f"rc={rc_ok} out={buf.getvalue()[:160]!r}")
 
 
+def _group_e_repository_and_paths():
+    from pathlib import Path
+    base = Path(tempfile.mkdtemp(dir=_TMP_ROOT))
+    repo = str(base / "wm")
+    _wm.cmd_init(repo)
+    initial = _wm._git_ok(repo, "rev-parse", "main").strip()
+    jobs = [_mk_wm_job(str(base), "concurrent_" + str(i)) for i in range(3)]
+    rejected = _wm.cmd_snapshot(jobs[0], repo, branch="main")
+    check("E1 快照须使用任务分支", rejected.get("ok") is False)
+    children = [subprocess.Popen([sys.executable, os.path.join(_REPO, "hive", "wm.py"),
+                                  "snapshot", "--job", job, "--wm", repo],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 env=dict(os.environ, GIT_CONFIG_COUNT="0")) for job in jobs]
+    for job, child in zip(jobs, children):
+        out, err = child.communicate(timeout=90)
+        result = json.loads(out.decode("utf-8"))
+        jid = os.path.basename(job)
+        tree = _wm._git(repo, "ls-tree", "-r", "--name-only", "task/" + jid, "--", "jobs").stdout
+        check("E2 并发快照只提交自身产物 " + jid,
+              child.returncode == 0 and result["ok"] and tree.strip()
+              and all(p.startswith("jobs/" + jid + "/") for p in tree.splitlines()), (result, err))
+    check("E3 并发快照保持 main 及 HEAD", initial == _wm._git_ok(repo, "rev-parse", "main").strip()
+          and _wm._git_ok(repo, "symbolic-ref", "HEAD").strip() == "refs/heads/main")
+
+    iterations = base / "hive" / "interop"
+    real = iterations / "first"
+    real.mkdir(parents=True)
+    try:
+        (iterations / "linked").symlink_to(real, target_is_directory=True)
+        (iterations / "other").symlink_to(base, target_is_directory=True)
+    except OSError as exc:
+        print("  [SKIP] 目录链接不可创建:", exc)
+    else:
+        for alias in ("linked", "other"):
+            try:
+                interop.interop_iter_dir(str(base), alias)
+            except ValueError:
+                check("E4 轮次有独立实际目录 " + alias, True)
+            else:
+                check("E4 轮次有独立实际目录 " + alias, False)
+    upper = base / "Docs"
+    lower = base / "docs"
+    upper.mkdir()
+    lower.mkdir(exist_ok=True)
+    if not upper.samefile(lower):
+        (upper / "guide.md").write_text("first", encoding="utf-8")
+        (lower / "guide.md").write_text("second", encoding="utf-8")
+        cg = MdCGOS(str(base / "cg"), actor="test")
+        _mk_ref_node(cg, "one", "doc_ref", str(base), "Docs/guide.md")
+        _mk_ref_node(cg, "two", "doc_ref", str(lower), "guide.md")
+        rows, _ = refindex._nested_dup_scan(cg)
+        check("E5 大小写敏感目录中的不同文件均保留", not rows, rows)
+    else:
+        print("  [SKIP] E5 当前目录使用大小写不敏感的文件系统")
+
+
 def main() -> int:
     try:
         _group_a_refindex()
         _group_b_wm()
         _group_c_exec_cmd()
         _group_d_interop_runner()
+        _group_e_repository_and_paths()
     finally:
         shutil.rmtree(_TMP_ROOT, ignore_errors=True)
     print(f"\n结果：PASS={PASS} FAIL={FAIL}")

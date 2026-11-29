@@ -1136,17 +1136,16 @@ def prune_dangling(cg, *, only_roots=None, dry_run: bool = False,
 
 def _is_under(child: str, parent: str) -> bool:
     """child 是否在 parent 之下（路径感知，不是字符串前缀）。"""
-    try:
-        c = os.path.normcase(os.path.realpath(child or ""))
-        p = os.path.normcase(os.path.realpath(parent or ""))
-    except Exception:
-        return False
-    if not c or not p or c == p:
-        return False
-    try:
-        return os.path.commonpath([c, p]) == p
-    except ValueError:
-        return False
+    # 使用目录实际身份：Windows 上同一卷也可按目录启用大小写敏感。
+    ancestor = os.path.dirname(child)
+    while ancestor != child:
+        try:
+            if os.path.samefile(ancestor, parent):
+                return True
+        except OSError:
+            return False
+        child, ancestor = ancestor, os.path.dirname(ancestor)
+    return False
 
 
 # 生效条件：cg 传入；只读遍历 code/doc 节点的 ref，按 (kind, realpath(join(root, path))) 分组找「内层 root ⊂ 外层 root」的双写
@@ -1168,7 +1167,7 @@ def _nested_dup_scan(cg, max_nodes: int = MAX_CHECK):
     nodes = (getattr(cg, "index", {}) or {}).get("nodes") or {}
     scanned = 0
     truncated = False
-    by_kind = {}   # kind -> {normcase_realpath: [ {node_id, root, root_key, path} ]}
+    by_kind = {}
     for nid in list(nodes):
         e = nodes.get(nid) or {}
         tags = e.get("tags") or []
@@ -1203,8 +1202,18 @@ def _nested_dup_scan(cg, max_nodes: int = MAX_CHECK):
             continue
         if not _is_under(rp, root_rp):
             continue
-        rp_key = os.path.normcase(rp)
-        root_key = os.path.normcase(root_rp)
+        try:
+            parent_stat = os.stat(os.path.dirname(rp))
+            file_stat = os.stat(rp)
+            root_stat = os.stat(root_rp)
+        except OSError:
+            continue
+        # realpath 保留目录项语义；不同目录中的硬链接也可以各自拥有引用。
+        rp_key = (parent_stat.st_dev, parent_stat.st_ino, os.path.basename(rp),
+                  file_stat.st_dev, file_stat.st_ino)
+        root_key = (root_stat.st_dev, root_stat.st_ino)
+        if not file_stat.st_ino or not root_stat.st_ino:
+            continue
         by_kind.setdefault(kind or "", {}).setdefault(rp_key, []).append(
             {"node_id": nid, "root": root_rp, "root_key": root_key, "path": rp})
     plan = []

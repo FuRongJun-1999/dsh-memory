@@ -46,6 +46,11 @@ import re
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
+
+if not __package__:  # python hive/wm.py
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from md_cg.fsutil import FileLock
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -61,6 +66,21 @@ if not WM_DEFAULT:
 
 class WmError(Exception):
     """git 操作失败（带 stderr 摘要）。"""
+
+
+@contextmanager
+def _repository_lock(wm, *, initialize=False):
+    gitdir = os.path.join(os.path.realpath(wm), ".git")
+    if os.path.isfile(gitdir):
+        gitdir = _git_ok(wm, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    if not initialize and not os.path.isdir(gitdir):
+        raise WmError("工作记忆仓尚未初始化")
+    lock = FileLock(os.path.join(gitdir, "hive-wm"), timeout=60, strict=True)
+    try:
+        with lock:
+            yield
+    except TimeoutError as exc:
+        raise WmError("等待工作记忆仓写锁超时") from exc
 
 
 # 生效条件：wm 与 args 传入时以 ["git", "-C", wm, *args] 调用 subprocess.run（capture_output=True、text=True、encoding="utf-8"、errors="replace"、shell=False、env=dict(os.environ, PYTHONUTF8="1")）并返回该 CompletedProcess，non-zero 与 stderr 不在本符号判定。
@@ -197,8 +217,13 @@ def _validate_git_commit(sha) -> str | None:
 # 生效条件：wm 下 .git 为目录时直接返回 {"ok": True, "wm": wm, "note": "已是 git 仓（幂等）"}；否则 os.makedirs(wm, exist_ok=True) 后依次 git init -b main、config user.name/ user.email/core.quotepath、写 README.md、add README.md、commit，返回 {"ok": True, "wm": wm, "branch": "main"}。
 def cmd_init(wm: str) -> dict:
     """建工作记忆仓（幂等）；本地配置不依赖全局 git 身份。"""
-    os.makedirs(wm, exist_ok=True)
-    if os.path.isdir(os.path.join(wm, ".git")):
+    with _repository_lock(wm, initialize=True):
+        return _init_locked(wm)
+
+
+def _init_locked(wm):
+    if _git(wm, "rev-parse", "--verify", "HEAD").returncode == 0 and (
+            os.path.isfile(os.path.join(wm, ".git", "HEAD")) or os.path.isfile(os.path.join(wm, ".git"))):
         return {"ok": True, "wm": wm, "note": "已是 git 仓（幂等）"}
     _git_ok(wm, "init", "-b", "main")
     _git_ok(wm, "config", "user.name", "hive-wm")
@@ -258,11 +283,12 @@ def _credential_state_gate(status):
 
 def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
                  branch: str | None = None) -> dict:
-    """凭证闸：result.ok=true 才许提交；白名单拷贝产物后 commit 到任务分支。
+    """凭证通过后，在仓库写锁内提交任务分支并还原 main。"""
+    with _repository_lock(wm):
+        return _snapshot_locked(job, wm, artifacts, branch)
 
-    串行契约：快照结束还原 HEAD 到 main（v2 N10：提交链失败也还原——
-    try/finally，不残留 task 分支）；并发多任务由主代理串行调度。
-    """
+
+def _snapshot_locked(job, wm, artifacts, branch):
     job = os.path.abspath(job)
     result_path = os.path.join(job, "result.json")
     spec_path = os.path.join(job, "spec.json")
@@ -311,6 +337,8 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
     if jid_err is not None:
         return {"ok": False, "error": jid_err}
     branch = branch or f"task/{job_id}"
+    if isinstance(branch, str) and branch.casefold() == "main":
+        return {"ok": False, "error": "任务快照须使用独立分支"}
     br_err = _validate_git_ref(branch, label="branch")
     if br_err is not None:
         return {"ok": False, "error": br_err}
@@ -364,11 +392,13 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
         # 抛 WmError（正传播中的原异常经 from 链保留、消息并入）。
         head = ""
         try:
-            _git_ok(wm, "checkout", "-B", branch, "--")
+            _git_ok(wm, "checkout", "-B", branch, "refs/heads/main", "--")
             _git_ok(wm, "add", "--", f"jobs/{job_id}")
             model = result.get("model") or "?"
             dur = result.get("duration_s")
             msg = f"task {job_id} verdict=ok model={model}" + (f" duration_s={dur}" if dur else "")
+            if _git_ok(wm, "symbolic-ref", "HEAD").strip() != f"refs/heads/{branch}":
+                raise WmError("提交前当前分支已改变")
             _git_ok(wm, "commit", "--only", "-m", msg, "--", f"jobs/{job_id}")
             head = _git_ok(wm, "rev-parse", "--short", "HEAD").strip()
         finally:
@@ -504,6 +534,11 @@ def cmd_progress(job: str | None = None, wm: str | None = None,
 # 生效条件：branch 先过 _validate_git_ref（非法即返回 ok False），wm 上 rev-parse --abbrev-ref HEAD 的结果 strip 后不等于 "main" 时返回 f"当前在 {cur}，merge 须在 main 上执行"错误；等于 "main" 时执行 git merge --no-ff -m ... --end-of-options branch，returncode != 0 时返回 conflict=("CONFLICT" in (r.stdout+r.stderr).strip())、error 为该拼接 strip 后截 500 字符，returncode == 0 时 rev-parse --short HEAD 并返回 {"ok": True, "merged": branch, "commit": head}。
 def cmd_merge(branch: str, wm: str) -> dict:
     """主代理显式合并任务分支到 main；冲突诚实报错不自动解决。"""
+    with _repository_lock(wm):
+        return _merge_locked(branch, wm)
+
+
+def _merge_locked(branch, wm):
     br_err = _validate_git_ref(branch, label="branch")
     if br_err is not None:
         return {"ok": False, "error": br_err}
@@ -527,6 +562,11 @@ def cmd_merge(branch: str, wm: str) -> dict:
 
 # 生效条件：sha 先过 _validate_git_commit（非法即返回 ok False），wm 上 rev-parse --abbrev-ref HEAD 的结果 strip 后不等于 "main" 时返回 f"当前在 {cur}，revert 须在 main 上执行"错误；等于 "main" 时用 rev-list --parents -n1 --end-of-options sha -- 的字段数 > 2 判断 merge 并据此在 git revert --no-edit 上附加 ("-m","1")，执行 git revert ... --end-of-options sha，returncode != 0 时返回 conflict=("CONFLICT" in (r.stdout+r.stderr).strip()) 与截 500 字符 error，成功则 rev-parse --short HEAD 并返回 {"ok": True, "reverted": sha, "commit": head}。
 def cmd_revert(sha: str, wm: str) -> dict:
+    with _repository_lock(wm):
+        return _revert_locked(sha, wm)
+
+
+def _revert_locked(sha, wm):
     """回退到任意提交点（生成反向提交，历史不丢=全记）；冲突同样诚实。
 
     merge commit（--no-ff 的任务合并）自动加 -m 1：保留主线侧、撤销分支引入的
@@ -568,6 +608,12 @@ def cmd_log(wm: str, branch: str | None = None, limit: int = 20) -> dict:
 
 # 生效条件：wm 上依次执行 rev-parse --abbrev-ref HEAD（strip 为 branch）、status --porcelain、log --oneline -n3，返回 {"ok": True, "wm": wm, "branch": cur, "dirty_entries": dirty 中非空行数, "recent": recent 中的非空行}。
 def cmd_status(wm: str) -> dict:
+    # status 会刷新 Git index，多条读取也须来自同一检出状态。
+    with _repository_lock(wm):
+        return _status_locked(wm)
+
+
+def _status_locked(wm):
     cur = _git_ok(wm, "rev-parse", "--abbrev-ref", "HEAD").strip()
     dirty = _git_ok(wm, "status", "--porcelain")
     recent = _git_ok(wm, "log", "--oneline", "-n3")

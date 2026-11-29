@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import sys
 import time
 
@@ -81,6 +82,13 @@ def validate_iter_id(iter_id) -> str:
 
 def _ensure_within(path: str, base: str, iter_id: str) -> str:
     """断言 realpath(path) 严格位于 realpath(base) 之下（防符号链接与路径穿越逃逸）。"""
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        pass
+    else:
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError(f"iter_id 非法（目标路径使用链接）: {iter_id!r}")
     real_base = os.path.realpath(base)
     real_path = os.path.realpath(path)
     try:
@@ -98,8 +106,13 @@ def _ensure_within(path: str, base: str, iter_id: str) -> str:
 def interop_iter_dir(repo: str, iter_id: str) -> str:
     """校验 iter_id 并返回严格受控于 <repo>/hive/interop/ 之下的目录绝对路径。"""
     it = validate_iter_id(iter_id)
-    base = os.path.realpath(os.path.join(os.path.abspath(repo), "hive", "interop"))
-    return _ensure_within(os.path.join(base, it), base, it)
+    base = os.path.realpath(repo)
+    for part in ("hive", "interop"):
+        base = _ensure_within(os.path.join(base, part), base, it)
+    path = _ensure_within(os.path.join(base, it), base, it)
+    if os.path.exists(path) and (not os.path.isdir(path) or it not in os.listdir(base)):
+        raise ValueError(f"iter_id 非法（目录名称不匹配）: {it!r}")
+    return path
 
 
 def _manifest_module():
