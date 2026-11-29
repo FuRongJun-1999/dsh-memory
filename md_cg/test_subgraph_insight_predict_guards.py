@@ -130,6 +130,22 @@ class SubgraphInsightPredictGuards(unittest.TestCase):
             self.assertEqual(predict.routes(guest, start_id="pub_leaf")["status"], "start_not_found")
             self.assertFalse(predict.causal_path(guest, "pub_leaf", "pub_leaf")["reachable"])
 
+    def test_graph_views_agree_with_get_for_readable_legacy_nodes_without_a_sensitivity_field(self):
+        root = os.path.join(self.td, "legacy")
+        old_store = mdcos.MdCGOS(root, actor="catalogue")
+        old_store.add("legacy_note", "Historical catalogue entry", layer="contextual")
+        old_store.close()
+        guest = mdcos.MdCGSecure(root, principal=self.guest)
+        try:
+            node = guest.get("legacy_note")
+            self.assertIsNotNone(node)
+            self.assertNotIn("sensitivity", node["frontmatter"])
+            self.assertEqual(subgraph.roots(guest), ["legacy_note"])
+            self.assertEqual(insight.outlook(guest)["d1"]["total"], 1)
+            self.assertTrue(predict.causal_path(guest, "legacy_note", "legacy_note")["reachable"])
+        finally:
+            guest.close()
+
     def test_admin_can_diagnose_missing_links_without_exposing_them_to_other_readers(self):
         self.cg_a.add("link_source", "Hierarchy record", layer="contextual", sensitivity="internal",
                       subgraph={"nodes": ["absent_child"]},
