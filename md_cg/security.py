@@ -791,4 +791,7 @@ def current_node_visible(cg, node_id, nodes=None) -> bool:
     except (OSError, ValueError, TypeError):
         return False
     fm = node.get("frontmatter") if isinstance(node, dict) else None
-    return isinstance(fm, dict) and bool(fm) and visible_to(cg, fm)
+    if not isinstance(fm, dict) or not fm:
+        return False
+    # 老节点可能没有显式密级。与 Secure.get 一样保留实际路径，供底层复核。
+    return visible_to(cg, {**fm, "path": node.get("path") or entry.get("path")})
