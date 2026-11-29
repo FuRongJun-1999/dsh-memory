@@ -322,7 +322,7 @@ def _group_b_wm() -> None:
     rev_ok = _wm.cmd_revert(merge_ok.get("commit") or "", wm_repo)
     check("B5e 正向对照：cmd_revert(真实 SHA) 正常回退 merge commit",
           rev_ok.get("ok") is True and bool(rev_ok.get("commit")), str(rev_ok))
-    uni_job = _mk_wm_job(base, "uni_job", job_id_in_result="h_甲_任务_单元_0001")
+    uni_job = _mk_wm_job(base, "h_甲_任务_单元_0001", job_id_in_result="h_甲_任务_单元_0001")
     snap_uni = _wm.cmd_snapshot(uni_job, wm_repo)
     check("B5f 正向对照：中文四槽合法 job_id 快照成功",
           snap_uni.get("ok") is True, str(snap_uni))

@@ -143,8 +143,11 @@ def _resolve_under_jobs(wm: str, job_id: str) -> tuple[str | None, str | None]:
     err = _validate_job_id(job_id)
     if err is not None:
         return None, err
-    jobs_root = os.path.realpath(os.path.join(os.path.abspath(wm), "jobs"))
-    dest = os.path.realpath(os.path.join(jobs_root, job_id))
+    jobs_root = os.path.join(os.path.realpath(wm), "jobs")
+    direct = os.path.join(jobs_root, job_id)
+    dest = os.path.realpath(direct)
+    if os.path.normcase(dest) != os.path.normcase(direct):
+        return None, '非法 job_id：任务目录不能通过链接指向另一目录'
     try:
         inside = (dest != jobs_root
                   and os.path.commonpath([os.path.normcase(dest),
@@ -296,7 +299,14 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
     if not os.path.isfile(spec_path):
         return {"ok": False, "error": f"{spec_path} 不存在（任务规格缺失，不可复现）"}
 
-    job_id = str(result.get("job_id") or os.path.basename(job))
+    job_id = os.path.basename(os.path.normpath(job))
+    reported_id = result.get('job_id')
+    if reported_id is not None:
+        invalid = _validate_job_id(reported_id)
+        if invalid is not None:
+            return {'ok': False, 'error': invalid}
+        if reported_id != job_id:
+            return {'ok': False, 'error': '非法 job_id：结果任务标识与输入任务目录不符'}
     dest, jid_err = _resolve_under_jobs(wm, job_id)
     if jid_err is not None:
         return {"ok": False, "error": jid_err}
@@ -318,11 +328,13 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
                 return {"ok": False, "error": f"artifacts 缺失: {src}"}
             art_srcs.append(src)
 
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
     try:
-        # staging：白名单拷贝进 wm 仓（product = spec + result + log + artifacts）
-        if os.path.isdir(dest):
-            shutil.rmtree(dest)
-        os.makedirs(dest)
+        os.mkdir(dest)
+    except FileExistsError:
+        return {'ok': False, 'error': '目标任务目录已存在，本次未改动'}
+    created = os.lstat(dest)
+    try:
         shutil.copy2(spec_path, os.path.join(dest, "spec.json"))
         shutil.copy2(result_path, os.path.join(dest, "result.json"))
         log_path = os.path.join(job, "log.txt")
@@ -351,11 +363,11 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
         head = ""
         try:
             _git_ok(wm, "checkout", "-B", branch, "--")
-            _git_ok(wm, "add", "--", "jobs")
+            _git_ok(wm, "add", "--", f"jobs/{job_id}")
             model = result.get("model") or "?"
             dur = result.get("duration_s")
             msg = f"task {job_id} verdict=ok model={model}" + (f" duration_s={dur}" if dur else "")
-            _git_ok(wm, "commit", "-m", msg)
+            _git_ok(wm, "commit", "--only", "-m", msg, "--", f"jobs/{job_id}")
             head = _git_ok(wm, "rev-parse", "--short", "HEAD").strip()
         finally:
             r = _git(wm, "checkout", "main")
@@ -370,7 +382,11 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
         # 失败清理（v10 N83）：本次快照未走完（拷贝 OSError / 提交链 WmError），
         # 已拷入的 staging 撤销——不留任何绕闸残留（后续 `git add jobs`
         # 扫不到），分支历史与 main 均不受本次失败影响。
-        shutil.rmtree(dest, ignore_errors=True)
+        try:
+            if os.path.samestat(created, os.lstat(dest)) and not os.path.islink(dest):
+                shutil.rmtree(dest, ignore_errors=True)
+        except OSError:
+            pass
         raise
     return {"ok": True, "job_id": job_id, "branch": branch, "commit": head,
             "artifacts": art_names, "progress": has_progress, "message": msg}
