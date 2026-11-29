@@ -90,7 +90,8 @@ def _events(cg):
     from . import security as _sec
     nodes = (getattr(cg, "index", None) or {}).get("nodes") or {}
     return [nid for nid, e in list(nodes.items())
-            if _sec.visible_to(cg, e) and TAG_EVENT in ((e or {}).get("tags") or [])]
+            if TAG_EVENT in ((e or {}).get("tags") or [])
+            and _sec.current_node_visible(cg, nid, nodes)]
 
 
 # 生效条件：cg 具备 get，node_id 经 str(node_id or "").strip() 后非空（0/空串等假值回落空串即返回 None）、cg.get(nid) 返回真值节点、且该节点 frontmatter 的 tags（缺键或假值时按 [] 计）包含 TAG_EVENT 时返回该节点，否则返回 None。
@@ -98,7 +99,7 @@ def _read_event(cg, node_id):
     """读洞见事件节点；非事件节点（标签不符）返回 None。"""
     from . import security as _sec
     nid = str(node_id or "").strip()
-    if not nid or not _sec.node_visible(cg, nid):
+    if not nid or not _sec.current_node_visible(cg, nid):
         return None
     try:
         node = cg.get(nid)
@@ -538,7 +539,8 @@ def outlook(cg, window_days=None, sample_limit=8, recent_days=7, now=None):
     now_v = _coerce_finite_opt(now, "now")
     now = float(now_v or time.time())
     nodes = (getattr(cg, "index", None) or {}).get("nodes") or {}
-    vis_items = [(nid, e) for nid, e in list(nodes.items()) if _sec.visible_to(cg, e)]
+    vis_items = [(nid, e) for nid, e in list(nodes.items())
+                 if _sec.current_node_visible(cg, nid, nodes)]
     total = len(vis_items)
     layers, basis = {}, {}
     imps, protected, no_neg, recent = [], 0, 0, 0

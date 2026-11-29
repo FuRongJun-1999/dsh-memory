@@ -111,6 +111,39 @@ class SubgraphInsightPredictGuards(unittest.TestCase):
             self.assertNotEqual(it.get("child"), "sec_child")
             self.assertNotEqual(it.get("parent"), "sec_child")
 
+    def test_unavailable_index_entries_are_excluded_across_graph_views(self):
+        from unittest.mock import patch
+
+        guest = self.cg_g
+        old_total = insight.outlook(guest)["d1"]["total"]
+        indexed_before_change = guest.index["nodes"]["pub_leaf"].copy()
+        self.cg_a.add("pub_leaf", "Updated catalog entry", layer="knowledge",
+                      sensitivity="secret", tags=["pub"])
+        with patch.dict(guest.index["nodes"], {"pub_leaf": indexed_before_change}):
+            self.assertTrue(guest._readable(guest.index["nodes"]["pub_leaf"]))
+            self.assertIsNone(guest.get("pub_leaf"))
+            self.assertEqual(subgraph.expand(guest, "pub_leaf")["nodes"], [])
+            self.assertNotIn("pub_leaf", subgraph.expand(guest, "pub_root")["nodes"])
+            self.assertNotIn("pub_leaf", subgraph.roots(guest))
+            self.assertEqual(subgraph.reconstruct_scene(guest, ids=["pub_leaf"])["anchors"], [])
+            self.assertEqual(insight.outlook(guest)["d1"]["total"], old_total - 1)
+            self.assertEqual(predict.routes(guest, start_id="pub_leaf")["status"], "start_not_found")
+            self.assertFalse(predict.causal_path(guest, "pub_leaf", "pub_leaf")["reachable"])
+
+    def test_admin_can_diagnose_missing_links_without_exposing_them_to_other_readers(self):
+        self.cg_a.add("link_source", "Hierarchy record", layer="contextual", sensitivity="internal",
+                      subgraph={"nodes": ["absent_child"]},
+                      edges=[{"target": "absent_parent", "relation_type": "part_of"}])
+        issues = subgraph.validate(self.cg_a)["items"]
+        self.assertIn({"id": "link_source", "issue": "dangling_child", "child": "absent_child"}, issues)
+        self.assertIn({"id": "link_source", "issue": "dangling_parent", "parent": "absent_parent"}, issues)
+        guest = mdcos.MdCGSecure(self.root, principal=self.guest)
+        try:
+            rows = [r for r in subgraph.validate(guest)["items"] if r["id"] == "link_source"]
+            self.assertEqual(rows, [{"id": "link_source", "issue": "unresolved_endpoint"}])
+        finally:
+            guest.close()
+
     def test_reconstruct_scene_isolation_and_stale_index_fail_closed(self):
         # Guest probing secret/restricted node IDs must get blindspot (no oracle)
         rec = subgraph.reconstruct_scene(self.cg_g, ids=["sec_child", "res_node"])

@@ -143,7 +143,7 @@ def _hit_history(cg, limit=HIT_HISTORY_MAX):
 # 生效条件：传入 cg 与 nid 时返回邻接表中 nid 的出边列表 [(目标 id, 边字典)]，该键无出边则为 []；
 def _node_visible(cg, nid):
     from . import security as _sec
-    return _sec.node_visible(cg, nid)
+    return _sec.current_node_visible(cg, nid)
 
 
 def _node_is_encrypted(cg, nid, node=None):
@@ -611,6 +611,8 @@ def anchor_from_description(cg, description):
         # 兜底：fs 派生的 id 可能是相对路径（如 unresolved/bs_x.md），归一为裸节点名
         if "/" in str(nid) and str(nid).endswith(".md"):
             nid = os.path.basename(str(nid))[:-3]
+        if not _node_visible(cg, nid):
+            continue
         # 可起推资格：出边非空是路线生成的必要条件；不可起推者只作降级候选。
         if out_edges is None or out_edges.get(nid):
             return nid

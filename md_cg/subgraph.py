@@ -75,9 +75,9 @@ def declared(fm):
 
 # 生效条件：当 getattr(cg,"index",None) 的 nodes 字典中存在 nid（entry 非 None）且 "subgraph" in entry 时，返回 {'id': nid, 'subgraph': entry.get("subgraph"), 'edges': entry.get("edges") or []}（subgraph 值为 None 也照样返回）；否则改走 cg.get(nid)，返回 (node or {}).get("frontmatter") or {}，节点不存在或 frontmatter 为假值时得空 dict；
 def _fm(cg, nid):
-    """取节点 frontmatter：优先索引快照（免 IO），快照缺字段时回退读文件。"""
+    """受身份约束时读取当前节点的层级信息；无约束时可使用索引快照。"""
     entry = ((getattr(cg, "index", None) or {}).get("nodes") or {}).get(nid)
-    if entry is not None and "subgraph" in entry:
+    if entry is not None and "subgraph" in entry and not _has_visibility_guard(cg):
         return {"id": nid, "subgraph": entry.get("subgraph"),
                 "edges": entry.get("edges") or []}
     node = cg.get(nid)
@@ -155,17 +155,8 @@ def _entry_visible(cg, entry):
 
 
 def _endpoint_visible(cg, nodes_map, nid):
-    if not _has_visibility_guard(cg):
-        return True
-    e = nodes_map.get(nid)
-    if not isinstance(e, dict) or not _entry_visible(cg, e):
-        return False
-    try:
-        node = cg.get(nid)
-    except (OSError, ValueError, TypeError):
-        return False
-    fm = node.get('frontmatter') if isinstance(node, dict) else None
-    return isinstance(fm, dict) and _entry_visible(cg, fm)
+    from . import security as _sec
+    return _sec.current_node_visible(cg, nid, nodes_map)
 
 
 def _is_private_domain_tags(tags):
@@ -325,7 +316,7 @@ def expand(cg, nid, max_depth=None, max_nodes=MAX_NODES_DEFAULT):
         max_nodes = max(0, int(max_nodes))   # v0.9.0：nan/inf 预算必须结构化拒绝（int() 抛 ValueError/OverflowError），不得解除上界
     if max_nodes > 0 and _has_visibility_guard(cg):
         from . import security as _sec
-        if not _sec.node_visible(cg, nid):
+        if not _sec.current_node_visible(cg, nid):
             return {"root": nid, "nodes": [], "paths": {}, "edges": [],
                     "n_nodes": 0, "n_edges": 0, "truncated": False}
     cmap = None
@@ -393,8 +384,8 @@ def roots(cg):
     """无父节点（树根）的 id 列表。"""
     nodes_map = (getattr(cg, "index", None) or {}).get("nodes") or {}
     has_vis = _has_visibility_guard(cg)
-    known = {nid for nid, e in list(nodes_map.items())
-             if (not has_vis or _entry_visible(cg, e))}
+    known = {nid for nid in list(nodes_map)
+             if not has_vis or _endpoint_visible(cg, nodes_map, nid)}
     pmap = parents_index(cg)
     return sorted(nid for nid in known if not (pmap.get(nid) or []))
 
@@ -430,8 +421,9 @@ def validate(cg, limit=50, max_scan=None):
     limit = _safe_nonneg_int(limit, "limit", 50)
     nodes_map = (getattr(cg, "index", None) or {}).get("nodes") or {}
     has_vis = _has_visibility_guard(cg)
-    all_known = [nid for nid, e in list(nodes_map.items())
-                 if (not has_vis or _entry_visible(cg, e))]
+    all_known = [nid for nid in list(nodes_map)
+                 if not has_vis or _endpoint_visible(cg, nodes_map, nid)]
+    may_report_missing = not has_vis or getattr(getattr(cg, "principal", None), "can_admin", False)
     known = all_known
     if max_scan is not None:
         max_scan_i = _safe_nonneg_int(max_scan, "max_scan")
@@ -439,6 +431,7 @@ def validate(cg, limit=50, max_scan=None):
             known = known[:max_scan_i]
     known_set = set(all_known)
     parent, issues, seen_pairs = {}, [], set()
+    unresolved = set()
 
     # 生效条件：仅缓冲前 limit*4 条问题，保持旧报告计数与截断口径。
     def _issue(**kw):
@@ -450,12 +443,20 @@ def validate(cg, limit=50, max_scan=None):
         if fm.get("edges") is not None and not isinstance(fm["edges"], (list, tuple)):
             _issue(id=pid, issue="invalid_edges")
         for child, par in _hierarchy_pairs(pid, fm):
-            if has_vis and (not _endpoint_visible(cg, nodes_map, child)
-                            or not _endpoint_visible(cg, nodes_map, par)):
-                continue
             if (child, par) in seen_pairs:
                 continue
             seen_pairs.add((child, par))
+            if has_vis and (child not in known_set or par not in known_set):
+                endpoint = child if child not in known_set else par
+                if may_report_missing and endpoint not in nodes_map:
+                    if child == endpoint:
+                        _issue(id=pid, issue="dangling_child", child=child)
+                    else:
+                        _issue(id=pid, issue="dangling_parent", parent=par)
+                elif pid not in unresolved:
+                    _issue(id=pid, issue="unresolved_endpoint")
+                    unresolved.add(pid)
+                continue
             if child == par:
                 _issue(id=par, issue="self_loop", child=child)
                 continue
@@ -898,7 +899,7 @@ def reconstruct_scene(cg, clues=None, ids=None, conditions=None, layer=None,
     nodes = (getattr(cg, "index", None) or {}).get("nodes") or {}
     has_vis = _has_visibility_guard(cg)
     vis_nodes = {nid: e for nid, e in list(nodes.items())
-                 if (not has_vis or _entry_visible(cg, e))}
+                 if not has_vis or _endpoint_visible(cg, nodes, nid)}
     clue_terms = _clue_terms(clues)
     declared = [str(c).strip().lower() for c in (conditions or []) if str(c).strip()]
     want_ids = [str(x) for x in (ids or []) if str(x).strip()]
