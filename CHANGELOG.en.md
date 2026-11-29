@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-11-29
+
+### Added
+
+- **Opt-in person-profile retrieval**: a deterministic query classifier can use explicit person/place names, or a first-person role explicitly configured by `MDCG_ROLE_USER` and uniquely bound, alongside event/relation/attribute questions, to navigate profile cards to relevant source records. Enable per call with `person_assist=1` or via `MDCG_PERSON_PROFILE_ASSIST=1`; the default keeps the existing recall path unchanged. Without an explicit self-role configuration, first-person queries stay on baseline recall. Technical queries, ambiguous pronouns, and conflicting profile identities also fall back to baseline retrieval.
+
+### Fixed
+
+- **Person evidence and visibility boundaries**: profile cards are navigation only; evidence comes from visible, active, unexpired original nodes. The strict path reuses recall's session, view, role, time, and permission checks and excludes derived material. Hot-tier candidates must also be visible and explicitly mention the routed person/place identity anchor; self-reference binds only to a uniquely configured role.
+
 - **`#997` `cg op=read` returned large debug/telemetry payloads**: `bm25` statistics,
   the full `path_fingerprint.provenance` list, and per-node scoring fields in `frontmatter`
   were all passed back to the host, while `budget_tokens` only constrained the body.
@@ -56,6 +66,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 - Windows side note: `msvcrt.locking` byte-range locks accumulate as 0-byte files in
   `<root>/_node_locks/`; 19,879 stale entries (>7 days) were swept with no live lock touched
   (deleting a held lock fails rather than succeeding), then every write was re-verified.
+
+
+### Known limitations
+
+- Nine existing failures in the full `npm test` suite were reproduced on the `origin/main` baseline and are deferred to a follow-up patch; they are not claimed as 0.11.2 regressions. The release gate and focused person-retrieval tests pass; this does not mean the full suite is green.
 
 ## [0.10.2] - 2026-11-12
 
