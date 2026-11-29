@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import base64
 import json
+import multiprocessing
 import os
 import shutil
 import sys
 import tempfile
 import threading
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO not in sys.path:
@@ -22,6 +25,12 @@ if REPO not in sys.path:
 from md_cg import consent_gate as G
 from md_cg import crypto
 from md_cg import signer as S
+
+
+def _set_policy_worker(path, entered, finished):
+    entered.set()
+    S.set_policy("second", path=path, on_verify_fail="reject")
+    finished.set()
 
 
 class TestCryptoHardening(unittest.TestCase):
@@ -150,12 +159,19 @@ class TestCryptoHardening(unittest.TestCase):
             with self.assertRaises(crypto.LockedError):
                 crypto.unwrap_dek(rdir, b"k" * 32, "t", "a")
 
-        # Non-UTF-8 .md must not crash _actor_has_ciphertext
+        # A read failure leaves the previous key usable until history can be checked.
         broot = os.path.join(self._tmp, "non_utf8")
         os.makedirs(broot, exist_ok=True)
         with open(os.path.join(broot, "corrupt.md"), "wb") as fh:
             fh.write(b"\xff\xfe\x80\x81")
-        self.assertFalse(crypto._actor_has_ciphertext(broot, "t", "a"))
+        self.assertIsNone(crypto._actor_has_ciphertext(broot, "t", "a"))
+        kek = b"k" * 32
+        old = crypto.provision_dek(broot, kek, "t", "a")
+        before = Path(crypto.keys_path(broot)).read_bytes()
+        denied = crypto.provision_dek(broot, kek, "t", "a", rotate=True)
+        self.assertEqual(denied["error"], "rotate_history_unreadable")
+        self.assertEqual(Path(crypto.keys_path(broot)).read_bytes(), before)
+        self.assertEqual(crypto.unwrap_dek(broot, kek, "t", "a"), old)
 
 
 class TestConsentGateHardening(unittest.TestCase):
@@ -166,6 +182,31 @@ class TestConsentGateHardening(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def test_audit_failure_does_not_activate_or_extend(self):
+        opts = dict(source="user", ttl=5, now=1000)
+        with patch.object(G, "_log", side_effect=OSError("audit offline")):
+            self.assertFalse(G.open_gate(self._tmp, "demo", "alice allow", **opts)["ok"])
+        self.assertFalse(G.is_open(self._tmp, "demo", 1001))
+        self.assertTrue(G.open_gate(self._tmp, "demo", "alice allow", **opts)["ok"])
+        with patch.object(G, "_log", side_effect=OSError("audit offline")):
+            opts.update(now=1002, ttl=100)
+            self.assertFalse(G.open_gate(self._tmp, "demo", "alice allow", **opts)["ok"])
+        self.assertFalse(G.is_open(self._tmp, "demo", 1006))
+
+    def test_parallel_open_close_preserve_independent_gates(self):
+        from concurrent.futures import ThreadPoolExecutor
+        names = [f"gate{i}" for i in range(12)]
+        specs = {n: {"must_contain": ["alice"], "any_of": ["allow"]} for n in names}
+        Path(self._tmp, G.GATES_FILE).write_text(json.dumps(specs), encoding="utf-8")
+        def open_one(name):
+            return G.open_gate(self._tmp, name, "alice allow", source="user", now=1000)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            self.assertTrue(all(r["ok"] for r in pool.map(open_one, names[:6])))
+            futures = [pool.submit(G.close_gate, self._tmp, n) for n in names[:6]]
+            futures += [pool.submit(open_one, n) for n in names[6:]]
+            self.assertTrue(all(f.result()["ok"] for f in futures))
+        self.assertEqual({n for n in names if G.is_open(self._tmp, n, 1001)}, set(names[6:]))
 
     def test_04_invalid_ttl_future_clock_and_never_raise_contract(self):
         for bad_ttl in (float("inf"), float("-inf"), float("nan"), 0, -5, True, False, "60", None):
@@ -224,6 +265,46 @@ class TestSignerHardening(unittest.TestCase):
             else:
                 os.environ[k] = v
         shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def test_policy_permissions_and_writes_share_cross_process_lock(self):
+        S.set_policy("first", require_peer_signature=True)
+        ctx = multiprocessing.get_context("spawn")
+        entered, finished = ctx.Event(), ctx.Event()
+        proc = ctx.Process(target=_set_policy_worker, args=(self.sp, entered, finished))
+        def authorize(_reason):
+            proc.start()
+            self.assertTrue(entered.wait(10))
+            self.assertFalse(finished.wait(0.2))
+            raise PermissionError("policy review required")
+        try:
+            with self.assertRaises(PermissionError):
+                S.set_policy("first", require_peer_signature=False, require_admin=authorize)
+        finally:
+            if proc.pid is not None:
+                proc.join(15)
+        self.assertEqual(proc.exitcode, 0)
+        self.assertTrue(S.policy_for("first")["require_peer_signature"])
+        self.assertEqual(S.policy_for("second")["on_verify_fail"], "reject")
+
+    def test_operator_configured_file_has_no_extension_requirement(self):
+        from md_cg import mcp_server as M
+        from types import SimpleNamespace
+        target = Path(self._tmp, "operations-policy")
+        os.environ[S.SIGNERS_FILE_ENV] = str(target)
+        options = {"op": "link", "action": "policy", "set": True,
+                   "subsystem": "demo", "require_peer_signature": True}
+        self.assertTrue(M._cg_dispatch(SimpleNamespace(), options)["ok"])
+        self.assertTrue(S.policy_for("demo")["require_peer_signature"])
+        alias = Path(self._tmp, "links", "config")
+        alias.parent.mkdir()
+        try:
+            alias.symlink_to(target)
+        except (OSError, NotImplementedError):
+            return
+        os.environ[S.SIGNERS_FILE_ENV] = str(alias)
+        self.assertTrue(M._cg_dispatch(SimpleNamespace(), dict(options, on_verify_fail="reject"))["ok"])
+        self.assertTrue(alias.is_symlink())
+        self.assertEqual(json.loads(target.read_text("utf-8"))["subsystems"]["demo"]["on_verify_fail"], "reject")
 
     def test_06_loosening_catches_default_signer_and_sign_on_removal(self):
         S.set_policy(

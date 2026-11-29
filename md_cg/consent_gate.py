@@ -103,12 +103,18 @@ def is_quoted(text):
     return False
 
 
-def _read_state(root):
+def _read_state(root, *, for_update=False):
     try:
         with io.open(_path(root, '_gate_state.json'), encoding='utf-8') as f:
             d = json.load(f)
-        return d if isinstance(d, dict) else {}
+        if not isinstance(d, dict):
+            raise ValueError('授权闸状态须为对象')
+        return d
+    except FileNotFoundError:
+        return {}
     except (OSError, ValueError):
+        if for_update:
+            raise
         return {}
 
 
@@ -124,6 +130,8 @@ def _write_state(root, d):
 def _log(root, row):
     with io.open(_path(root, GATE_LOG), 'a', encoding='utf-8', newline=chr(10)) as f:
         f.write(json.dumps(row, ensure_ascii=False) + chr(10))
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def _active_window(rec, now):
@@ -167,11 +175,18 @@ def open_gate(root, name, text, source='', ttl=DEFAULT_TTL, now=None):
     if not ok:
         return {'ok': False, 'reason': why}
     try:
-        st = _read_state(root)
-        st[str(name)] = {'opened_at': now_f, 'ttl': ttl_f}
-        _write_state(root, st)
-        _log(root, {'t': round(now_f, 1), 'gate': str(name), 'event': 'open', 'ttl': ttl_f, 'source': 'user'})
-    except OSError as exc:
+        with _fsutil.FileLock(_path(root, '_gate_state.json'), strict=True):
+            st = _read_state(root, for_update=True)
+            st[str(name)] = {'opened_at': now_f, 'ttl': ttl_f}
+            # 开闸授权的审计记录先持久化，读侧只认随后原子发布的状态。
+            _log(root, {'t': round(now_f, 1), 'gate': str(name), 'event': 'open',
+                        'phase': 'authorized', 'ttl': ttl_f, 'source': 'user'})
+            try:
+                _write_state(root, st)
+            except OSError:
+                _log(root, {'t': round(now_f, 1), 'gate': str(name), 'event': 'open_failed'})
+                raise
+    except (OSError, ValueError) as exc:
         return {'ok': False, 'reason': '状态落盘失败：%s' % (type(exc).__name__,)}
     return {'ok': True, 'reason': '已开', 'ttl': ttl_f}
 
@@ -214,11 +229,12 @@ def close_gate(root, name, reason='', now=None):
     now_f = _finite_float(time.time() if now is None else now)
     if now_f is None:
         now_f = time.time()
-    st = _read_state(root)
-    if str(name) in st:
-        st.pop(str(name), None)
-        _write_state(root, st)
-    _log(root, {'t': round(now_f, 1), 'gate': str(name), 'event': 'close', 'reason': str(reason)[:60]})
+    with _fsutil.FileLock(_path(root, '_gate_state.json'), strict=True):
+        st = _read_state(root, for_update=True)
+        if str(name) in st:
+            st.pop(str(name), None)
+            _write_state(root, st)
+        _log(root, {'t': round(now_f, 1), 'gate': str(name), 'event': 'close', 'reason': str(reason)[:60]})
     return {'ok': True}
 
 

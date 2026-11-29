@@ -478,7 +478,13 @@ def _actor_has_ciphertext(root, tenant, actor):
     """
     from . import nodefile
     fp = identity_fingerprint(tenant, actor)
-    for dirpath, _dirs, files in os.walk(root):
+    uncertain = False
+
+    def mark_unreadable(_error):
+        nonlocal uncertain
+        uncertain = True
+
+    for dirpath, _dirs, files in os.walk(root, onerror=mark_unreadable):
         for fn in files:
             if not fn.endswith(".md"):
                 continue
@@ -487,6 +493,7 @@ def _actor_has_ciphertext(root, tenant, actor):
                           encoding="utf-8", newline="") as f:
                     raw = f.read()
             except (OSError, UnicodeDecodeError):
+                uncertain = True
                 continue
             _fm, content = nodefile.loads(raw)
             # issue #446：短路判据由**前缀**改为**结构验证**——`_actor_has_ciphertext` 拿不到 dek
@@ -494,7 +501,7 @@ def _actor_has_ciphertext(root, tenant, actor):
             # 前缀对但不可解的伪造块**不再短路**（按裁：无 dek 不短路是修复，不是损失）。
             if verify_encrypted(content) and enc_id_fp(content) == fp:
                 return True
-    return False
+    return None if uncertain else False
 
 
 # 生效条件：root、kek、tenant、actor、clearance="private"、rotate=False 为入参；若 kek 为假抛 LockedError；否则以 FileLock(keys_path(root), strict=True) 持跨进程写锁进入临界区（N184，2026-09-28 第 23 轮：读快照→签发→写回全程持锁，写者互斥——原子替换只防撕裂不防丢失更新，两写者按各自陈旧快照整份写回会无痕抹除对方信封；锁竞争超时经 TimeoutError 转 LockedError fail-closed，绝不无锁放行整份写回）；临界区内加载 keys，keys 带 load_error 损坏标记时抛 LockedError（N139：损坏/漂移回落下静默重签会经 _save_keys 整份覆盖写回并无痕抹除旧信封——旧密文永久不可解）；若 _envelope_key(tenant, actor) 已在 envelopes 中且 rotate 为假则返回 unwrap_dek(root, kek, tenant, actor, clearance)（临界区内互见 → 同身份并发 provision 幂等同 DEK）；否则生成新 DEK 与 nonce，用 aead_encrypt(kek, nonce, dek, _dek_aad(tenant, actor)) 包裹后写入 envelopes[k]，经 _save_keys 写前对账合并并发新增信封（N184 防线纵深）后保存，返回 dek。
@@ -533,8 +540,14 @@ def provision_dek(root, kek, tenant, actor, clearance="private", rotate=False,
             # 密文**立即永久不可解**，而调用方拿不到任何提示。
             # 护栏：默认拒绝（fail-closed）——只在**确无历史密文**或调用方显式
             # force=True 确认覆盖（其行为与修复前逐位一致）时才换新。
-            if (rotate and k in data["envelopes"] and not force
-                    and _actor_has_ciphertext(root, tenant, actor)):
+            history = False
+            if rotate and k in data["envelopes"] and not force:
+                history = _actor_has_ciphertext(root, tenant, actor)
+            if history is None:
+                return {"ok": False, "error": "rotate_history_unreadable",
+                        "reason": "部分历史节点不可读，无法确认旧数据密钥可安全替换",
+                        "hint": "请先恢复历史文件的可读性再轮换，已有密钥信封已保留。"}
+            if history:
                 return {
                     "ok": False,
                     "error": "rotate_would_orphan_ciphertext",
