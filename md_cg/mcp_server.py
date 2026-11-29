@@ -4014,11 +4014,11 @@ def _cg_dispatch(cg, a):
                 # issue #167：放宽（含更换 signer）须管理权；收紧不限角色——否则
                 # 持有 link op 而无 admin 的角色（如 sustain）一次调用即可关掉
                 # 强制对端签名。判定在 set_policy **之前**（loosening 不写盘）。
-                _why = _sg.loosening(a.get("subsystem"),
-                                     path=a.get("signers_file"), **_kw)
+                policy_path = os.path.realpath(_sg.signers_file(a.get('signers_file')))
+                _why = _sg.loosening(a.get('subsystem'), path=policy_path, **_kw)
                 if _why and _p is not None:
                     _p.require_admin("link/policy 放宽签名策略：%s" % _why)
-                return _sg.set_policy(a.get("subsystem"), **_kw)
+                return _sg.set_policy(a.get("subsystem"), path=policy_path, **_kw)
             return _sg.show()
         # ---- 跨节点证据存储（v0.3）------------------------------------
         if act in ("card", "node_card"):
