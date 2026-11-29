@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import time
 
 from . import distill as _dis
@@ -37,6 +38,7 @@ _ROLE_USER = (os.environ.get("MDCG_ROLE_USER") or "").strip()
 _ROLE_AI = (os.environ.get("MDCG_ROLE_AI") or "").strip()
 LAYER = "knowledge"
 BUILD_MARKER = "# 执行：由 profiles.build 从既有节点确定性聚合（无模型抽取）"
+_SOURCE_LINE = re.compile(r"^- [^\n]* \| [^\n]*（来源 ([^（）\n]+)）$", re.MULTILINE)
 
 #: 渲染时单条事实的最大字数（资料卡要稠密，不能变成原文堆）。
 SNIPPET_MAX = 60
@@ -88,6 +90,14 @@ def _snippet(text):
     lines = [l.strip() for l in str(text or "").splitlines()]
     body = [l for l in lines if l and not l.startswith("#")]
     return (" ".join(body) or "")[:SNIPPET_MAX]
+
+
+def _sources_of_card(fm, content):
+    # 新卡记录完整来源（档案可能引用 MAX_FACTS 之前的事实）；存量卡回查事实行。
+    recorded = fm.get("profile_sources")
+    if isinstance(recorded, list) and recorded and all(isinstance(nid, str) for nid in recorded):
+        return set(recorded)
+    return set(_SOURCE_LINE.findall(content))
 
 
 # 生效条件：facts 为 [(日期, 节点id, 片段)]；返回渲染后的资料卡正文（CCG 六要素 + 事实序列）
@@ -168,21 +178,38 @@ def build(cg, dry_run=True, limit=None):
     buckets = {}            # (kind, name) -> [(date, nid, snippet)]
     _declared_nids = set()  # 带 diary 声明的来源节点（用于卡来源标记）
     _vetted = {}            # nid -> (fm, content) 仅保留已通过密级/私密域闸且进入 buckets 的节点
+    unreadable_ids = set()
+    eligible_ids = set()
     _card_limit = None
     if limit is not None and not isinstance(limit, bool):
         try:
             _lim_val = int(limit)
             if _lim_val > 0:
                 _card_limit = _lim_val
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             _card_limit = None
     st = {
         "scanned": 0, "cards": 0, "written": 0, "skipped": 0, "facts": 0,
         "dry_run": bool(dry_run), "declared": 0, "extracted": 0,
         "excluded_sensitive": 0, "excluded_private_domain": 0,
         "excluded_layer": 0, "excluded_retired": 0, "unreadable": 0,
-        "skipped_limit": 0, "truncated": False,
+        "skipped_limit": 0, "truncated": False, "planned_changes": 0,
+        "stale_cards": 0, "invalidated_cards": 0, "retirements_deferred": 0, "updates_deferred": 0,
+        "retirements_forbidden": 0, "review_pids": [],
     }
+
+    def reserve_change():
+        if _card_limit is not None and st["planned_changes"] >= _card_limit:
+            st["truncated"] = True
+            st["skipped_limit"] += 1
+            return False
+        st["planned_changes"] += 1
+        return True
+
+    def known_sources_incomplete(sources):
+        # 已转密或被删除的来源不能继续留在旧卡；其余来源仅暂时不可读时保留旧卡。
+        return bool(sources & unreadable_ids) and (sources - unreadable_ids) <= eligible_ids
+
     for nid, raw_e in list(nodes.items()):
         if str(nid).startswith(PREFIX):
             continue
@@ -203,15 +230,12 @@ def build(cg, dry_run=True, limit=None):
         try:
             node = cg.get(nid)
         except Exception:
-            st["unreadable"] += 1
+            node = None
+        fm = node.get("frontmatter") if isinstance(node, dict) else None
+        if not isinstance(fm, dict) or not fm or not isinstance(node.get("content"), str):
+            unreadable_ids.add(nid)
             continue
-        if not node:
-            st["unreadable"] += 1
-            continue
-        fm = node.get("frontmatter")
-        if not isinstance(fm, dict):
-            fm = {}
-        content = str(node.get("content") or "")
+        content = node["content"]
         # ② 正文/frontmatter 复核（纵深防御：索引陈旧或缺失字段时仍 fail-closed 拦截）
         if str(fm.get("layer") or e.get("layer") or "") in NEG_ROUTE_LAYERS:
             st["excluded_layer"] += 1
@@ -229,6 +253,7 @@ def build(cg, dry_run=True, limit=None):
         if _has_private_domain(tags):
             st["excluded_private_domain"] += 1
             continue
+        eligible_ids.add(nid)
         st["scanned"] += 1
         ts = fm.get("created_at")
         day = ""
@@ -292,8 +317,8 @@ def build(cg, dry_run=True, limit=None):
         if _used:
             _vetted[nid] = (fm, content)
     current = {card_id(kind, name) for kind, name in buckets}
-    st.update(stale_cards=0, invalidated_cards=0)
-    for old_id, entry in list(nodes.items()):
+    st["unreadable"] = len(unreadable_ids)
+    for old_id, entry in sorted(nodes.items()):
         if (old_id in current or not old_id.startswith(PREFIX) or not isinstance(entry, dict)
                 or "profile" not in (entry.get("tags") or [])):
             continue
@@ -302,20 +327,28 @@ def build(cg, dry_run=True, limit=None):
         except (OSError, ValueError, TypeError):
             continue
         fm = old.get("frontmatter") if isinstance(old, dict) else None
+        content = old.get("content") if isinstance(old, dict) else None
         if (not isinstance(fm, dict) or "profile" not in (fm.get("tags") or [])
-                or fm.get("layer") != LAYER or BUILD_MARKER not in (old.get("content") or "").splitlines()):
+                or fm.get("layer") != LAYER or not isinstance(content, str)
+                or BUILD_MARKER not in content.splitlines()):
             continue
-        st['stale_cards'] += 1
-        if not dry_run and not st['unreadable']:
-            result = cg.forget(old_id, reason='资料卡无当前可用来源')
-            if not isinstance(result, dict) or result.get('ok') is not True:
-                raise RuntimeError('旧资料卡未能下线，需授权维护者复核')
-            st['invalidated_cards'] += 1
+        sources = _sources_of_card(fm, content)
+        st["stale_cards"] += 1
+        if not sources or known_sources_incomplete(sources):
+            st["retirements_deferred"] += 1
+            continue
+        if not reserve_change() or dry_run:
+            continue
+        result = cg.forget_gated(old_id, reason="资料卡无当前可用来源")
+        if result.get("moved_to") == "review_queue" and result.get("pid"):
+            st["review_pids"].append(result["pid"])
+        elif result.get("moved_to") == "autonomy_forbidden":
+            st["retirements_forbidden"] += 1
+        elif result.get("ok") and result.get("tombstone"):
+            st["invalidated_cards"] += 1
+        else:
+            raise RuntimeError("旧资料卡未能下线：%s" % (result.get("error") or "未知结果"))
     for (kind, name), facts in sorted(buckets.items()):
-        if dry_run and _card_limit is not None and st["cards"] >= _card_limit:
-            st["truncated"] = True
-            st["skipped_limit"] += 1
-            continue
         # 去重 + 稳定排序（日期, 节点 id）⇒ 增量：新节点只会往后追加
         seen, uniq = set(), []
         for f in sorted(facts, key=lambda x: (x[0] or "", x[1])):
@@ -370,14 +403,19 @@ def build(cg, dry_run=True, limit=None):
             prev = cg.get(nid)
         except Exception:
             prev = None
-        if prev and (prev.get("content") or "") == text:
+        if not prev and nid in nodes:
+            st["updates_deferred"] += 1
+            continue
+        prev_fm = (prev or {}).get("frontmatter") or {}
+        prev_content = (prev or {}).get("content") or ""
+        if prev and unreadable_ids and known_sources_incomplete(_sources_of_card(prev_fm, prev_content)):
+            st["updates_deferred"] += 1
+            continue
+        source_ids = sorted(seen)
+        if prev and prev_content == text and prev_fm.get("profile_sources") == source_ids:
             st["skipped"] += 1
             continue
-        if dry_run:
-            continue
-        if prev is None and _card_limit is not None and st["written"] >= _card_limit:
-            st["truncated"] = True
-            st["skipped_limit"] += 1
+        if not reserve_change() or dry_run:
             continue
         # 辅助面（物品/情绪）只进 tags：用于辅助检索，不参与状态
         aux = _en.auxiliary(" ".join(f[2] for f in uniq))
@@ -395,7 +433,7 @@ def build(cg, dry_run=True, limit=None):
         # 现取**最早事实日**（有 diary.date 就用它），并把它换算成时刻；推不出则不传（交给 add 取 now）。
         _dates = sorted(f[0] for f in uniq if f[0])
         _first_day = _dates[0] if _dates else ""
-        _kw = {"layer": LAYER, "tags": tags, "importance": 0.6,
+        _kw = {"layer": LAYER, "tags": tags, "profile_sources": source_ids, "importance": 0.6,
                "consistency": False}
         # session 继承：取来源节点里出现最多的 session（多人物隔离时卡才不会被 session 过滤掉）。
         import time as _t

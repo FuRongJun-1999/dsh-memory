@@ -21,6 +21,7 @@ import shutil
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 # ── 隔离前置：在 import md_cg 之前切开辅助目录与哑主密钥，避免触碰宿主 ~/.mdcg ──
 _TMP = tempfile.mkdtemp(prefix="prof_sec_guard_")
@@ -37,7 +38,7 @@ for _k in ("MDCG_TOKEN", "MDCG_TENANT", "MDCG_CLEARANCE", "MDCG_SESSION",
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from . import crypto, dossier, mcp_server as M, profiles  # noqa: E402
+from . import autonomy_modes, crypto, dossier, mcp_server as M, profiles  # noqa: E402
 from .mdcos import MdCGOS, MdCGSecure  # noqa: E402
 from .security import Principal  # noqa: E402
 
@@ -338,8 +339,69 @@ def _test_non_destructive_limit(tmp: str) -> None:
 
     # dry_run=True + limit=1 同样有界且不落盘
     dry_lim = profiles.build(cg, dry_run=True, limit=1)
-    _chk(dry_lim["written"] == 0 and dry_lim["cards"] == 1 and dry_lim.get("truncated") is True,
-         "L1h dry_run=True limit=1 预览有界且不写盘", dry_lim)
+    _chk(dry_lim["written"] == 0 and dry_lim["planned_changes"] == 0 and not dry_lim["truncated"],
+         "L1h 已收敛的卡无需写入，不占下次预览限额", dry_lim)
+
+
+def _test_retirement_and_budget(tmp: str) -> None:
+    cg = MdCGOS(os.path.join(tmp, "retire"), actor="test")
+    cg.add("private_source", "旧样本已转私密", layer="contextual", tags=["域:私密"])
+    cg.add("offline_source", "读取暂时不可用的样本", layer="contextual")
+
+    def seed(name, source):
+        nid = profiles.card_id("role", name)
+        text = profiles.render("role", name, [("2026-05-01", source, "原资料")])
+        cg.add(nid, text, layer=profiles.LAYER, tags=["profile"])
+        return nid
+
+    stale = seed("A", "private_source")
+    offline = seed("B", "offline_source")
+    original_get = cg.get
+    mode_key = autonomy_modes.AUTONOMY_ENV_KEYS["mode"]
+    with patch.object(cg, "get", side_effect=lambda nid, *a, **kw:
+                      None if nid == "offline_source" else original_get(nid, *a, **kw)):
+        dry = profiles.build(cg)
+        _chk(dry["planned_changes"] == 1 and dry["retirements_deferred"] == 1
+             and original_get(stale) and original_get(offline),
+             "旧格式卡按各自来源判定，预演无副作用", dry)
+        with patch.dict(os.environ, {mode_key: "confirm"}):
+            pending = profiles.build(cg, dry_run=False)
+            _chk(len(pending["review_pids"]) == 1 and pending["invalidated_cards"] == 0
+                 and original_get(stale), "待审只登记审核单，不计成已删除", pending)
+        with patch.object(cg, "forget_gated", return_value={"ok": False, "moved_to": "autonomy_forbidden"}):
+            blocked = profiles.build(cg, dry_run=False)
+            _chk(blocked["retirements_forbidden"] == 1 and blocked["invalidated_cards"] == 0
+                 and original_get(stale), "删除被禁止时保留旧卡并在结果中报告", blocked)
+        cg.add("active_source", "新的行程记录", layer="contextual",
+               diary={"speaker": "C", "listener": "D", "date": "2026-05-03"})
+        existing = [seed(name, "active_source") for name in ("C", "D")]
+        cg.add("partial_source", "正常的第二项资料", layer="contextual",
+               diary={"speaker": "E", "date": "2026-05-03"})
+        partial = profiles.card_id("role", "E")
+        old_text = profiles.render("role", "E", [
+            ("2026-05-01", "offline_source", "待恢复的记录"),
+            ("2026-05-02", "partial_source", "先前的记录"),
+        ])
+        cg.add(partial, old_text, layer=profiles.LAYER, tags=["profile"])
+        with patch.dict(os.environ, {mode_key: "full"}):
+            dry = profiles.build(cg, limit=1)
+            first = profiles.build(cg, dry_run=False, limit=1)
+            _chk(dry["planned_changes"] == first["planned_changes"] == 1
+                 and dry["skipped_limit"] == first["skipped_limit"] > 0
+                 and first["invalidated_cards"] == 1 and first["written"] == 0
+                 and not original_get(stale) and original_get(offline),
+                 "删除和写入共用一个限额，无关读取失败不阻止下线", first)
+            for _ in range(10):
+                preview = profiles.build(cg, limit=1)
+                actual = profiles.build(cg, dry_run=False, limit=1)
+                _chk(preview["planned_changes"] == actual["planned_changes"] == actual["written"] <= 1,
+                     "每一步预演和落盘的新增/覆写数相符", actual)
+                if not actual["truncated"] or not actual["written"]:
+                    break
+            _chk(all("新的行程记录" in original_get(nid)["content"] for nid in existing),
+                 "两张已有卡分批重建后均有新内容")
+            _chk(actual["updates_deferred"] == 1 and original_get(partial)["content"] == old_text,
+                 "有可读和暂不可读两种来源时保留旧卡，避免局部覆写", actual)
 
 
 def _test_dossier_merge_defensive(tmp: str) -> None:
@@ -420,6 +482,7 @@ def main() -> int:
     try:
         _test_security_and_private_domain(_TMP)
         _test_non_destructive_limit(_TMP)
+        _test_retirement_and_budget(_TMP)
         _test_dossier_merge_defensive(_TMP)
     finally:
         shutil.rmtree(_TMP, ignore_errors=True)
