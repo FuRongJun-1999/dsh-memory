@@ -172,10 +172,12 @@ def _write_jsonl(cg, out_path: str, entries, include_content: bool = True,
     t0 = time.time()
     claimed = None
     published = False
+    owns_tmp = False
     try:
         # SEC-A2-14：导出可含解密后的 private/secret 明文——以 0o600 独占创建临时件
         # 并在任何写循环/占位/发布异常时确保清理 .tmp，不留明文孤儿文件。
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        owns_tmp = True
         try:
             f = os.fdopen(fd, "w", encoding="utf-8")
         except BaseException:
@@ -216,7 +218,7 @@ def _write_jsonl(cg, out_path: str, entries, include_content: bool = True,
                 except OSError:
                     pass
             try:
-                if os.path.exists(tmp):
+                if owns_tmp:
                     os.remove(tmp)
             except OSError:
                 pass
