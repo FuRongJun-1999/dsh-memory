@@ -144,6 +144,11 @@ def _t1():
     check("①规范键不可解析 → 继续回落别名（不因写坏一键而漏判）",
           trust.validity({"effective_until": "坏值",
                           "valid_until": PAST})[0] == "expired")
+    between = trust.parse_time("2035-01-01")
+    check("①清理与检索尊重规范结束字段优先，即使兼容键已过期",
+          scrub._expired({"effective_until": FUT, "validUntil": PAST}, between) is None)
+    check("①清理兼容旧 validUntil，保留命中的字段和值",
+          scrub._expired({"valid_until": "坏值", "validUntil": PAST}, between) == ("validUntil", PAST))
     check("①believed_at 不参与时效判定（物理隔离·绝不误判）",
           trust.validity({"believed_at": PAST})[0] == "unknown"
           and trust.is_expired({"believed_at": PAST}) is False)
