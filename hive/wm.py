@@ -332,6 +332,8 @@ def cmd_snapshot(job: str, wm: str, artifacts: str | None = None,
     try:
         os.mkdir(dest)
     except FileExistsError:
+        if _git(wm, "cat-file", "-e", f"HEAD:jobs/{job_id}").returncode == 0:
+            raise WmError(f"任务 {job_id} 的快照已经提交：nothing to commit")
         return {'ok': False, 'error': '目标任务目录已存在，本次未改动'}
     created = os.lstat(dest)
     try:
