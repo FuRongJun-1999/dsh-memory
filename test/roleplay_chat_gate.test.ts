@@ -14,7 +14,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { installRoleplayWeb } from '../src/lib/roleplay_web.ts'
@@ -24,7 +24,7 @@ import { installRoleplayWeb } from '../src/lib/roleplay_web.ts'
 function makeReq(method: string, url: string, headers: Record<string, string>, body = '') {
   const chunks = body ? [Buffer.from(body)] : []
   return {
-    method, url, headers,
+    method, url, headers: method === 'POST' ? { 'content-type': 'application/json', ...headers } : headers,
     [Symbol.asyncIterator]() {
       let i = 0
       return {
@@ -61,9 +61,11 @@ async function mount(withCapability: boolean): Promise<Mounted> {
       return { content: [{ type: 'text', text: JSON.stringify({ reply: '（哑）引擎回复', route: 'engine' }) }], isError: false }
     },
   } : null
+  const browserPeer = { principal: { kind: 'owner' } }
+  const connection = { browserPeer, admit: () => ({ peer: browserPeer }) }
   const ctx: any = {
     logger: { info: () => {}, warn: () => {} },
-    get(key: string) { return key === 'webServer' ? this.webServer : undefined },
+    get(key: string) { return key === 'webServer' ? this.webServer : key === 'connection' ? connection : undefined },
     webServer: {
       register(opts: any) { handler = opts.handler; return () => {} },
       tapIndex() { return () => {} },
@@ -75,10 +77,11 @@ async function mount(withCapability: boolean): Promise<Mounted> {
 }
 
 const chatBody = (message: unknown): string => JSON.stringify({ role_id: 'r', message })
-const transPath = (dir: string): string =>
-  join(dir, 'roleplay_data', 'transcripts', 'r__shared.jsonl')
-const readTrans = (dir: string): string =>
-  existsSync(transPath(dir)) ? readFileSync(transPath(dir), 'utf8') : ''
+function readTrans(dir: string): string {
+  const folder = join(dir, 'roleplay_data', 'transcripts')
+  return readdirSync(folder).filter(name => name.endsWith('.jsonl'))
+    .map(name => readFileSync(join(folder, name), 'utf8')).join('\n')
+}
 
 /** 哑样本：内容类别词（MINOR ∧ NSFW 合取即服务端硬拦截面）。 */
 const MINOR = '未成年'

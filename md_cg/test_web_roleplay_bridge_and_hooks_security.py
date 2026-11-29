@@ -298,7 +298,8 @@ function hasLoneSurrogate(s) {
     }
 
     // 3. Self-heal once host connection admits (async Promise)
-    hostConn = { admit: async () => ({ ok: true }) };
+    const browserPeer = { id: 'browser', principal: { kind: 'owner' } };
+    hostConn = { browserPeer, admit: async () => ({ peer: browserPeer }) };
     {
       const r = makeRes();
       await handler(makeReq('GET', '/roleplay/api/roles', { host: 'localhost:3000', origin: 'http://localhost:3000' }), r);
@@ -314,6 +315,34 @@ function hasLoneSurrogate(s) {
       }, JSON.stringify({ role_id: 'protocol-guide', message: 'hello' })), r);
       assert.equal(r._state.status, 200, 'authenticated POST /api/chat must 200');
       assert.equal(capCalls.length, 1);
+    }
+    {
+      const key = { 'x-edit-key': 'dummy-edit-key-example' };
+      const history = async () => {
+        const response = makeRes();
+        await handler(makeReq('GET', '/roleplay/api/history?role_id=protocol-guide', key), response);
+        return response._state;
+      };
+      assert.equal(JSON.parse((await history()).body).history[0].text, 'hello');
+      const account = { accountId: 'A', issuer: 'test' };
+      hostConn = { admit: () => ({ peer: { principal: account } }) };
+      assert.deepEqual(JSON.parse((await history()).body).history, []);
+      const sent = makeRes();
+      await handler(makeReq('POST', '/roleplay/api/chat', { 'content-type': 'application/json' },
+        JSON.stringify({ role_id: 'protocol-guide', message: 'account turn' })), sent);
+      assert.equal(sent._state.status, 200);
+      assert.equal(JSON.parse((await history()).body).history[0].text, 'account turn');
+      account.issuer = 'another';
+      assert.deepEqual(JSON.parse((await history()).body).history, []);
+      hostConn = { admit: () => ({ peer: { principal: {} } }) };
+      assert.equal((await history()).status, 403);
+      const unknown = makeRes();
+      await handler(makeReq('POST', '/roleplay/api/chat', { 'content-type': 'application/json' },
+        JSON.stringify({ role_id: 'protocol-guide', message: 'normal message' })), unknown);
+      assert.equal(unknown._state.status, 403);
+      assert.equal(capCalls.length, 2);
+      hostConn = { browserPeer, admit: () => ({ peer: browserPeer }) };
+      assert.equal(JSON.parse((await history()).body).history.length, 2);
     }
 
     // 4. sameOrigin blocks Origin: file:// + empty Host ("" === "" bypass) and non-HTTP schemes

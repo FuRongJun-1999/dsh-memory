@@ -590,14 +590,11 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             }
             catch { /* 忽略 */ }
         };
-        // 稳定会话：角色+固定会话 id，让引擎的会话上下文与记忆标签跨轮连续（无限上下文）
-        // P1 完善（GPT 审查·会话隔离）：开源无身份认证，但必须做客户端实例隔离——
-        // 此前所有用户共用 session `web-main:<role>` + 同一转录文件，多浏览器/多设备
-        // 对话互相串线、看到彼此历史。现在按浏览器客户端生成的 client_id（x-client-id
-        // 头，localStorage 持久化）隔离 session 与转录文件；无 header 的旧客户端落 shared。
-        const clientIdOf = (req) => {
+        // 宿主身份划分会话和转录，浏览器标识只在该身份内区分设备。
+        const clientIdOf = (req, subject) => {
             const h = (req.headers && req.headers['x-client-id']) || '';
-            return /^[A-Za-z0-9_-]{1,64}$/.test(h) ? h : 'shared';
+            const device = typeof h === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(h) ? h : '';
+            return 'authv2-' + createHash('sha256').update(JSON.stringify([subject, device])).digest('hex');
         };
         const sessionFor = (roleId, clientId) => `web-${clientId}:${roleId}`;
         // —— 自定义翻译（现实词 ↔ 扮演词）——
@@ -743,7 +740,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             const conn = getHostConnection();
             const mustAdmit = requireHostConnection || Boolean(conn) || hasHostConnectionService();
             if (!mustAdmit)
-                return true;
+                return { subject: null };
             if (!conn || typeof conn.admit !== 'function') {
                 denyJson(res, 503, 'host_auth_unavailable');
                 return false;
@@ -762,7 +759,16 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                 denyJson(res, code, code === 401 ? 'host_unauthenticated' : 'host_admission_rejected');
                 return false;
             }
-            return true;
+            const peer = admission.peer;
+            const principal = peer?.principal;
+            const { accountId, issuer } = principal ?? {};
+            const valid = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 256;
+            if (accountId !== undefined || issuer !== undefined) {
+                return { subject: valid(issuer) && valid(accountId) ? ['account', issuer, accountId] : null };
+            }
+            // DSH 的浏览器代表本机唯一 owner。Peer.id 随进程重建，不能用作持久身份。
+            const localOwner = principal?.kind === 'owner' && peer === conn.browserPeer;
+            return { subject: localOwner ? ['local-owner'] : null };
         };
         const sameOrigin = (req) => {
             const headers = (req && req.headers) || {};
@@ -803,7 +809,8 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             return true;
         };
         const handler = async (req, res) => {
-            if (!(await admitHost(req, res)))
+            const hostAuth = await admitHost(req, res);
+            if (!hostAuth)
                 return;
             if (!admit(req, res))
                 return;
@@ -1005,7 +1012,8 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     // P1 完善（会话隔离）：按客户端实例隔离 session 与转录
-                    const cid = clientIdOf(req);
+                    if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
+                    const cid = clientIdOf(req, hostAuth.subject);
                     // —— 服务端内容分级硬拦截（不依赖前端，法律与协议保护）——
                     // 未成年 + 性 = 一律拒绝（国家法律 + 未成年人保护）；NSFW 词提示年龄确认
                     const NSFW_WORDS = ['做爱', '性交', '性行为', '口交', '肛交', '高潮', '自慰', '射精', '色情', '裸体', '脱光', '爱抚', '挑逗', '性器官', '插入', '内射', '强暴'];
@@ -1122,9 +1130,9 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         res.end(JSON.stringify({ ok: false, error: '非法角色 id（白名单 ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$，不含 ..）', history: [] }));
                         return;
                     }
-                    // P1 完善（会话隔离）：按客户端实例读各自转录
+                    if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
                     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-                    res.end(JSON.stringify({ history: readTranscript(role, clientIdOf(req)) }));
+                    res.end(JSON.stringify({ history: readTranscript(role, clientIdOf(req, hostAuth.subject)) }));
                     return;
                 }
                 if (req.method === 'POST' && url.pathname === '/roleplay/api/roles') {
