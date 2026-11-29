@@ -63,9 +63,11 @@ async function mount(seed?: (dir: string) => void) {
   const dir = mkdtempSync(join(tmpdir(), 'lingshu-rpread-'))
   if (seed) seed(dir)
   let handler: ((req: any, res: any) => Promise<void>) | null = null
+  const browserPeer = { principal: { kind: 'owner' } }
+  const connection = { browserPeer, admit: () => ({ peer: browserPeer }) }
   const ctx: any = {
     logger: { info: () => {}, warn: () => {} },
-    get(key: string) { return key === 'webServer' ? this.webServer : undefined },
+    get(key: string) { return key === 'webServer' ? this.webServer : key === 'connection' ? connection : undefined },
     webServer: {
       register(opts: any) { handler = opts.handler; return () => {} },
       tapIndex() { return () => {} },

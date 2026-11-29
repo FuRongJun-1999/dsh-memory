@@ -257,7 +257,7 @@ test('④ 服务端：无编辑密钥 POST meta → 403 且 _roles.json 未写�
   const { dir, handler } = await mount()
   try {
     const r = makeRes()
-    await handler(makeReq('POST', '/roleplay/api/roles/naxiaoda/meta', {},
+    await handler(makeReq('POST', '/roleplay/api/roles/naxiaoda/meta', { 'content-type': 'application/json' },
       JSON.stringify({ name: '纳西妲', scenario: 'x' })), r)
     const body = JSON.parse(r._state.body || '{}')
     assert.equal(r._state.status, 403, `无密钥写 meta 应 403（got ${r._state.status}）`)
