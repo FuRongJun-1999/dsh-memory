@@ -26,6 +26,7 @@ import os
 import re
 import threading
 import time
+from functools import lru_cache
 import uuid
 
 #: issue #1011-2：`scoped_scope(session=...)` 的「未指定」哨兵——用它区分「不改会话」
@@ -8687,10 +8688,18 @@ class MdCGSecure(MdCGOS):
             # **必须 pop 而不是 kw.get**：`reviewed_by` 是**写入闸的输入参数**，不是记忆
             # 的元数据。若留在 kw 里，它会经 super().add(**kw) 落进 frontmatter
             # （实测：`test_i50c` 的 B1 逐键对拍报出 `reviewed_by: null` 的白名单外差异）。
-            _reviewers = kw.pop("reviewed_by", None)
+            raw_reviewers = kw.pop("reviewed_by", None)
             # issue #1009 第 5 项：统一证据过滤器（proof ∪ ledger ∪ grant），
             # 直调面与 MCP 面均不得以未签名字符串自证过闸。
-            _reviewers = self._resolve_write_reviewers(node_id, _reviewers, layer)
+            # 覆写要校验新旧两层。单次写入内按层核验一次，一次性复核授权也适用于同层覆写。
+            reviewers_for_layer = None
+            _reviewers = None
+            if raw_reviewers is not None:
+                @lru_cache(maxsize=2)
+                def reviewers_for_layer(target_layer):
+                    return self._resolve_write_reviewers(node_id, raw_reviewers, target_layer)
+
+                _reviewers = reviewers_for_layer(layer)
             self.principal.require_layer_write(layer, sens, reviewers=_reviewers)
             self._attribution(kw, sens)
             # B2（2026-09-30）：`sens` 是归一后的落盘值，`sensitivity` 才是调用方
@@ -8698,7 +8707,8 @@ class MdCGSecure(MdCGOS):
             # 的密级闸据此判「声明 private 而落 internal」这类静默降级；把归一值
             # 当声明传会让闸永远看不出差异（它比的就是同一个值）。
             nid = super().add(node_id, content, layer=layer, sensitivity=sens,
-                              declared_sensitivity=sensitivity, **kw)
+                              declared_sensitivity=sensitivity,
+                              _reviewers_for_layer=reviewers_for_layer, **kw)
             self._index_sensitivity(nid, sens)
             # 【自述轮次登记】写时判一次（与查询无关），供 recall 读时注入。
             # 失败一律吞掉：登记只是加速索引，不能影响写入成败。
