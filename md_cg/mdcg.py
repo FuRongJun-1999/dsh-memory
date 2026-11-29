@@ -4190,7 +4190,7 @@ class MdCG:
             # 节点的「✓ 已验证」原样挂到新正文上：#320 的闸只看**入参**
             # （`_require_verify_for_vstate`），看不见这条继承路，于是 ops 里没有
             # verify 的 record 令牌与工具面 `mdcg_remember` 都能借它把新正文带成
-            # 「已验证」。证据针对的是**旧正文**，故只在正文真的变了时才降
+            # 「已验证」。证据针对的是原正文及其验证依据，任一变化均须复核
             # （verified→doubted 是 TRANSITIONS 里的合法迁移，不需 override）。
             # 边界：无 principal 的裸库 / ops 未声明（`Principal()` 缺省）⇒
             # `allows_op` 为真，逐位继承，既有语义零变化。
@@ -4204,8 +4204,10 @@ class MdCG:
                 _principal = getattr(self, "principal", None)
                 _may_verify = (not callable(getattr(_principal, "allows_op", None))
                                or _principal.allows_op("verify"))
-                if not _may_verify and MdCG._vstate_body_changed(
-                        self, node_id, prev_entry, content):
+                basis_changed = (not _prev_fm
+                                 or fm.get("verification_basis") != _prev_fm.get("verification_basis"))
+                if not _may_verify and (basis_changed or MdCG._vstate_body_changed(
+                        self, node_id, prev_entry, content)):
                     _inherit = "doubted"
             fm[trust.STATE_FIELD] = _inherit
         else:
@@ -4360,7 +4362,7 @@ class MdCG:
             # issue50-d：重要度来源入快照（与 _node_entry 同口径——写入后即可
             # 免读文件判「0.8 是显式 hint 还是启发式」，不等全量重建）。
             "importance_source": fm.get("importance_source"),
-            "verification_basis": verification_basis,
+            "verification_basis": fm.get("verification_basis"),
             # 多主体世界模型对齐 v0.1（L1）：检验强度入快照——覆写继承免读文件
             # （prev_entry 取值）且与 _node_entry 同口径（N137 同款纪律）。
             nodefile.CHECK_STRENGTH_FIELD: fm.get(nodefile.CHECK_STRENGTH_FIELD),
