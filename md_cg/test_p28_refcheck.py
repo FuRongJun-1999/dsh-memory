@@ -475,9 +475,8 @@ DOC_SEC_HEAD = "### 3.1 "
 #: §3.1（归一化后）的 sha1 前 16 位：**判据侧陈化硬失败**——口径一被改写（无论改真源
 #: 还是改守卫）就必须同步本行，才谈得上「措辞与实现同源」。归一化＝空白折叠 ⇒ 换行 /
 #: 缩进 / 表格对齐**不**误红，只有措辞变化才红。失败信息里打印现算值，照抄即恢复。
-#: §3.1 指纹（2026-11-12 #867 同步：refindex 插入 _collapse_domain 使行号引用整体后移，
-#: 文档里的 refindex.py:NNN 随之更新 ⇒ §3.1 块措辞变化，指纹按新值刷新）
-DOC_SEC_FP = "513a5ec853fd375b"
+#: §3.1 指纹包含 refindex 的源码行号。同步文档引用时按新文本刷新。
+DOC_SEC_FP = "e55aa363180b24a8"
 
 #: §3.1 里必须**逐字**出现的口径字面（缺一条 ⇒ 措辞已从实现侧漂开）。
 DOC_REQUIRED = (
@@ -493,13 +492,13 @@ DOC_REQUIRED = (
 #: 「文档说谁在哪一行」是措辞里最硬的一句——引用漂移（代码增删行）即红，失败信息附
 #: 该符号**现址**，照抄回文档与本表即恢复（陈化可自愈到「人只需抄一次」）。
 DOC_CITATIONS = (
-    ("refindex.py:622", "md_cg/refindex.py", 622, "def _code_ref("),
-    ("refindex.py:636", "md_cg/refindex.py", 636, "def _doc_ref("),
-    ("refindex.py:680", "md_cg/refindex.py", 680,
+    ("refindex.py:632", "md_cg/refindex.py", 632, "def _code_ref("),
+    ("refindex.py:646", "md_cg/refindex.py", 646, "def _doc_ref("),
+    ("refindex.py:690", "md_cg/refindex.py", 690,
      "got = codeindex.region_hash(lines, lineno, end)"),
-    ("refindex.py:697", "md_cg/refindex.py", 697, "def read_ref("),
-    ("refindex.py:765", "md_cg/refindex.py", 765, "def check_refs("),
-    ("refindex.py:976", "md_cg/refindex.py", 976, "def prune_orphans("),
+    ("refindex.py:707", "md_cg/refindex.py", 707, "def read_ref("),
+    ("refindex.py:775", "md_cg/refindex.py", 775, "def check_refs("),
+    ("refindex.py:986", "md_cg/refindex.py", 986, "def prune_orphans("),
     ("srcindex.py:71", "md_cg/srcindex.py", 71, "def src_id("),
     ("srcindex.py:86", "md_cg/srcindex.py", 86, "def file_hash("),
     ("logref.py:119", "md_cg/logref.py", 119, "def node_state("),
