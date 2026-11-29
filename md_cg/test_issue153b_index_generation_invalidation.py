@@ -66,7 +66,8 @@ def main(argv=None) -> int:
     sb = tempfile.mkdtemp(prefix="iss153b_")
     try:
         root = os.path.join(sb, "lib"); os.makedirs(root, exist_ok=True)
-        cg = MdCGOS(root, autoflush=1)
+        # A2a 固定同一代。异步刷盘在两次查询间清空脏集会合法推进缓存代际。
+        cg = MdCGOS(root, autoflush=1, async_flush=False)
         hc = hotcache.get(cg)
         ok(hc is not None, "A0 MDCG_HOTCACHE=1 ⇒ 热缓存已挂")
         # 缓存读侧入口是 search_rrf（mdcos.py:1746-1780 的命中逻辑在其内）；
@@ -105,6 +106,21 @@ def main(argv=None) -> int:
         ok(st2["query_misses"] > before_miss,
            "A2 代际进键：推进代际后同一查询**不再命中**",
            (before_miss, st2["query_misses"]))
+
+        # 控制刷盘发生在两次查询之间，覆盖后台线程也可能产生的顺序。
+        cg.autoflush = 1000
+        W("flush_boundary")
+        snapshot, _ = Q("PASSED")
+        before = hc.stats()
+        cg.flush()
+        refreshed, _ = Q("PASSED")
+        after = hc.stats()
+        Q("PASSED")
+        ok(after["query_misses"] > before["query_misses"]
+           and hc.stats()["query_hits"] > after["query_hits"]
+           and "flush_boundary" in _ids(snapshot) and _ids(snapshot) == _ids(refreshed),
+           "A2b 刷盘后按新代重查，稳定后重新命中且节点完整")
+        cg.autoflush = 1
 
         cg2_q = "PASSED"
         _r, _ = Q("BBB")             # 另一个查询填缓存
