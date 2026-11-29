@@ -123,20 +123,20 @@ _VOLATILE = ("ts", "iso", "uptime", "t", "age", "mtime", "updated_at",
              "last_t", "root", "path", "started_at")
 
 
-def _strip(v):
+def _project(v, root):
     if isinstance(v, dict):
-        return {k: _strip(x) for k, x in v.items() if k not in _VOLATILE}
+        return {k: _project(x, root) for k, x in v.items() if k not in _VOLATILE}
     if isinstance(v, list):
-        return [_strip(x) for x in v]
+        return [_project(x, root) for x in v]
+    if isinstance(v, str):
+        for form in (root, root.replace(os.sep, "/")):
+            v = v.replace(form, "<ROOT>")
     return v
 
 
 def _canon(v, root):
     """把该跑的库根路径归一为 <ROOT>——两跑库根不同，路径差异不算判定差异。"""
-    s = json.dumps(_strip(v), ensure_ascii=False, sort_keys=True)
-    for form in (root, root.replace(os.sep, "/")):
-        s = s.replace(json.dumps(form)[1:-1], "<ROOT>")
-    return s
+    return json.dumps(_project(v, root), ensure_ascii=False, sort_keys=True)
 
 
 # ---------------------------------------------------------------- G0 基线
@@ -195,10 +195,10 @@ def _l1_scenario(root, netdir):
 def l1():
     print("== L1 零判定变更（硬门）——台账开/关读面逐位一致 ==")
     S = globals()["sustain"]
-    r_off = _fresh_root("l1_off")
+    r_off = _fresh_root("l1_关")
     os.environ["MDCG_HEARTBEAT_LEDGER"] = "0"
     off = _l1_scenario(r_off, _netdir("l1_off"))
-    r_on = _fresh_root("l1_on")
+    r_on = _fresh_root("l1_开")
     os.environ.pop("MDCG_HEARTBEAT_LEDGER", None)          # 缺省＝开
     on = _l1_scenario(r_on, _netdir("l1_on"))
 
