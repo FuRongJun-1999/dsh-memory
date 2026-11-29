@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Mapping
+
+from .routing import nfkc_text
 
 
 # 事件词只用于“人物已明确”后的专项分类，不单独触发人物路由。
@@ -35,7 +36,7 @@ TECHNICAL_WORDS = (
 
 def _norm(value: object) -> str:
     """只做字面归一；不做同义替换。"""
-    text = unicodedata.normalize("NFKC", str(value or ""))
+    text = nfkc_text(str(value or ""))
     return re.sub(r"\s+", "", text).casefold()
 
 

@@ -96,6 +96,8 @@ CURATED_ENV_NAMES = [
     # 身份/工具面族（真问题 b）
     "MDCG_MCP_SURFACE", "MDCG_CLEARANCE", "MDCG_ACTOR", "MDCG_TENANT",
     "MDCG_TOOL_FACE",
+    # Opt-in person-profile retrieval (defaults off).
+    "MDCG_PERSON_PROFILE_ASSIST",
     # 写路径白名单族（真问题 e）
     "MDCG_EXPORT_ROOT", "MDCG_INGEST_ROOT",
     # 跨仓默认分叉（真问题 a）

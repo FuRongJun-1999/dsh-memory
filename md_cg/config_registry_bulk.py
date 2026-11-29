@@ -481,6 +481,7 @@ ENV_CATEGORY_ROWS = [
     ('MDCG_RAW_MIN', 'env', 'dsh-memory-main', '整数（条）', '原话轮次保底条数，缺省 2；装包前把最高分的前 N 条非派生条目提到队首，置 0 关闭（md_cg/mdcos.py recall，issue #1005 ③）'),
     ('MDCG_SLOT_CARDS', 'env', 'dsh-memory-main', '整数（张）', '槽位卡独立配额，缺省 2；槽位词命中后从常规候选池剔除、【装包后】按此配额追加，预算不够不加，置 0 关闭（md_cg/mdcos.py recall，issue #1005）'),
     ('MDCG_ROLE_USER', 'env', 'dsh-memory-main', '字符串', '用户角色名（闭集）：配置后 role=user 的节点归到角色卡；未配置不建卡（不猜名字；md_cg/profiles.py）'),
+    ('MDCG_PERSON_PROFILE_ASSIST', 'env', 'dsh-memory-main', '开关（默认关）', '人物资料辅助检索总开关；单次 person_assist 参数可独立启用（md_cg/mdcos.py::recall）'),
     ('MDCG_ROLE_AI', 'env', 'dsh-memory-main', '字符串', 'AI 角色名（闭集）：配置后 role=assistant 的节点归到角色卡；未配置不建卡（md_cg/profiles.py）'),
     ('MDCG_SUSTAIN_DIR', 'env', 'dsh-memory-main', '目录路径', ''),
     ('MDCG_SUSTAIN_NAME', 'env', 'dsh-memory-main', '字符串', ''),
