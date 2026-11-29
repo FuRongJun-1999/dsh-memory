@@ -59,11 +59,17 @@ def _audit(cg, op: str, **meta) -> None:
         pass
 
 
-# 生效条件：调用 _iter_branch_nodes(cg, branch_id) 时，返回 cg.index 的 "nodes" 字典（假值则视为空字典）中所有 v.get("branch_id") 等于 str(branch_id or "").strip().lower() 的 (k, v) 列表。
-def _iter_branch_nodes(cg, branch_id: str):
-    bid = str(branch_id or "").strip().lower()
-    return [(k, v) for k, v in list((cg.index.get("nodes") or {}).items())
-            if v.get("branch_id") == bid]
+# 生效条件：按索引选出分支候选，带回 cg.get 当前可读且分支归属仍匹配的节点。
+def _iter_branch_nodes(cg, branch_id=None):
+    """仅返回当前调用者可读取的分支节点，并使用本次读取的归属。"""
+    for nid, e in list((cg.index.get("nodes") or {}).items()):
+        if not e.get("branch_id") or (branch_id is not None and e["branch_id"] != branch_id):
+            continue
+        rec = cg.get(nid)
+        if rec:
+            live = _fm_of(rec).get("branch_id")
+            if live and (branch_id is None or live == branch_id):
+                yield nid, e, rec
 
 
 # 生效条件：调用 _fm_of(rec) 时，若 rec 为假值返回 {}；否则返回 rec.get("frontmatter")（若该值真）或 rec 本身。
@@ -138,8 +144,11 @@ def fork(cg, node_ids, branch_id=None, note=None) -> dict:
             continue
         fm = _fm_of(rec)
         bid = branch_node_id(nid, branch_id)
-        if cg.get(bid) or bid in ((getattr(cg, "index", None) or {}).get("nodes") or {}):
+        if cg.get(bid):
             skipped.append({"id": nid, "why": "副本已存在：%s" % bid})
+            continue
+        if bid in ((getattr(cg, "index", None) or {}).get("nodes") or {}):
+            skipped.append({"id": nid, "why": "无法创建分支副本"})
             continue
         # 密级随副本携带（issue #243）：不传则 add 归一为 internal，声明
         # private 的主支节点 fork 后即成 internal 明文（静默降级）；判不了
@@ -265,22 +274,18 @@ def merge(cg, branch_id, reason=None) -> dict:
     - 分支节点保留（merge 不自动删——显式两步、可逆、诚实）。
     """
     bid = str(branch_id or "").strip().lower()
-    ents = _iter_branch_nodes(cg, bid)
+    ents = list(_iter_branch_nodes(cg, bid))
     if not ents:
         return {"ok": False, "error": "分支不存在或无节点：%s" % bid}
     merged, skipped = [], []
-    for nid, e in ents:
-        orig = e.get("branched_from")
+    for nid, e, src in ents:
+        src_fm = _fm_of(src)
+        orig = src_fm.get("branched_from")
         rec = cg.get(orig) if orig else None
         if not rec:
-            skipped.append({"id": nid, "why": "主支节点不存在：%s" % orig})
-            continue
-        src = cg.get(nid)
-        if not src:
-            skipped.append({"id": nid, "why": "分支节点不存在或不可见：%s" % nid})
+            skipped.append({"id": nid, "why": "主支节点不存在或不可见"})
             continue
         old_fm = _fm_of(rec)
-        src_fm = _fm_of(src)
         # 密级闸（issue #243）：回写前先判会不会降密级——分支被升到更高档后
         # 把正文写回低档主支，就是把 private 正文变成 internal 明文（静默降
         # 级）。判据复用 security.merge_downgrades 单点（issue #148，writelimit
@@ -347,7 +352,7 @@ def discard(cg, branch_id, summary: str) -> dict:
     if missing:
         return {"ok": False, "error": "branch_summary 缺必填标记",
                 "missing": missing, "required": list(BRANCH_MARKS)}
-    ents = _iter_branch_nodes(cg, bid)
+    ents = list(_iter_branch_nodes(cg, bid))
     if not ents:
         return {"ok": False, "error": "分支不存在或无节点：%s" % bid}
     body = summary if summary.lstrip().startswith("#") else \
@@ -359,7 +364,7 @@ def discard(cg, branch_id, summary: str) -> dict:
     cold = os.path.join(cg.root, COLD_DIR, bid)
     os.makedirs(cold, exist_ok=True)
     moved = 0
-    for nid, e in ents:
+    for nid, e, _ in ents:
         path = e.get("path")
         if path:
             src = os.path.join(cg.root, str(path).replace("/", os.sep))
@@ -396,15 +401,14 @@ def discard(cg, branch_id, summary: str) -> dict:
 def list_branches(cg) -> dict:
     """按 branch_id 聚合现存分支（节点清单 + 溯源主支）。"""
     groups = {}
-    for nid, e in list((cg.index.get("nodes") or {}).items()):
-        bid = e.get("branch_id")
-        if not bid:
-            continue
+    for nid, _, rec in _iter_branch_nodes(cg):
+        fm = _fm_of(rec)
+        bid = fm["branch_id"]
         g = groups.setdefault(bid, {"branch_id": bid, "tag": branch_tag(bid),
                                     "nodes": [], "branched_from": []})
         g["nodes"].append(nid)
-        bf = e.get("branched_from")
-        if bf and bf not in g["branched_from"]:
+        bf = fm.get("branched_from")
+        if bf and bf not in g["branched_from"] and cg.get(bf):
             g["branched_from"].append(bf)
     return {"ok": True,
             "branches": sorted(groups.values(), key=lambda g: g["branch_id"])}

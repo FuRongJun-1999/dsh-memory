@@ -45,6 +45,7 @@ import math
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -389,9 +390,8 @@ def g2_branches_cross_session_hardening():
         mg = branches.merge(cg2, "exp2")
         check("G2-4 S2 merge() on unreadable private branch node skips cleanly without ValueError",
               mg.get("ok") is False
-              and mg.get("merged") == []
-              and any(s.get("id") == "mem_pub@exp2" and "不可见" in str(s.get("why"))
-                      for s in (mg.get("skipped") or [])),
+              and not mg.get("merged")
+              and "mem_pub@exp2" not in json.dumps(mg),
               mg)
         check("G2-5 mem_pub content untouched after S2 merge skip",
               "PUBLIC_MAIN_BODY" in ((cg2.get("mem_pub") or {}).get("content") or ""))
@@ -400,8 +400,11 @@ def g2_branches_cross_session_hardening():
         fk2 = branches.fork(cg2, ["mem_pub"], branch_id="exp2")
         check("G2-6 S2 fork() cannot hijack existing unreadable branch node id",
               fk2.get("ok") is False and fk2.get("forked") == []
-              and any("已存在" in str(s.get("why")) for s in (fk2.get("skipped") or [])),
+              and "mem_pub@exp2" not in json.dumps(fk2),
               fk2)
+        check("G2-6b listing includes only currently readable branch nodes",
+              branches.list_branches(cg2)["branches"] == []
+              and {b["branch_id"] for b in branches.list_branches(cg1)["branches"]} == {"exp", "exp2"})
 
         # Positive control: S1 can still rewrite and merge its own private branch node
         rw_ok = branches.rewrite(cg1, "mem_a@exp", orig_secret + " UPDATED_BY_S1")
@@ -494,6 +497,7 @@ def g4_tokens_nan_ttl_hardening():
         ("bool_true", True),
         ("bool_false", False),
         ("non_numeric", "abc"),
+        ("numeric_string", "3600"),
         ("overflow_float", 1e308 * 2),
         ("overflow_int", 10**400),
     ]
@@ -602,6 +606,21 @@ def g4_tokens_nan_ttl_hardening():
     ok_anc, anc_msg = _raises(tokens.TokenError, tokens.verify_token, child["token"], path=tf_anc)
     check("G4-9 verify_token() fails closed on tampered ancestor expires_at=NaN", ok_anc, anc_msg)
 
+    # Legacy invalid expirations stay closed; unrelated operations repair the stored JSON.
+    good = tokens.issue("designer", ttl=300, path=tf_anc, _allow_bootstrap=True)
+    good_child = tokens.derive(good["token"], "record", ttl=60, path=tf_anc)
+    tokens.revoke(good["token_id"], path=tf_anc)
+    with open(tf_anc, encoding="utf-8") as f:
+        def reject_constant(text):
+            raise ValueError(text)
+        persisted = json.load(f, parse_constant=reject_constant)
+    check("G4-10 historical invalid numeric record preserved as revoked and expired",
+          persisted["tokens"][parent["token_id"]].get("invalid_legacy_number") is True
+          and persisted["tokens"][parent["token_id"]]["expires_at"] == 0)
+    check("G4-11 independent issuance, derivation and cascade revocation succeed",
+          persisted["tokens"][good_child["token_id"]]["revoked_at"] is not None
+          and _raises(tokens.TokenError, tokens.verify_token, child["token"], path=tf_anc)[0])
+
 
 # ------------------------------------------------------------------ G5: SEC-A2-14
 def g5_export_perms_and_tmp_cleanup():
@@ -636,12 +655,23 @@ def g5_export_perms_and_tmp_cleanup():
             export.os.open = real_open
 
         tmp_opens = [item for item in seen_opens if str(item[0]).endswith(".tmp")]
-        check("G5-1 .tmp created with O_EXCL and mode 0o600",
-              len(tmp_opens) == 1
-              and bool(tmp_opens[0][1] & os.O_EXCL)
-              and tmp_opens[0][2] == 0o600,
-              tmp_opens)
-        if os.name != "nt":
+        if os.name == "nt":
+            # Read the final object's security descriptor after atomic publication.
+            acl = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                 "[System.IO.File]::GetAccessControl($env:MDCG_TEST_EXPORT_FILE).GetSecurityDescriptorSddlForm("
+                 "[System.Security.AccessControl.AccessControlSections]::Access)"],
+                env=dict(os.environ, MDCG_TEST_EXPORT_FILE=out_ok),
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            check("G5-1 Windows export has a protected OWNER RIGHTS-only DACL",
+                  acl == "D:P(A;;FA;;;OW)", acl)
+        else:
+            check("G5-1 .tmp created with O_EXCL and mode 0o600",
+                  len(tmp_opens) == 1
+                  and bool(tmp_opens[0][1] & os.O_EXCL)
+                  and tmp_opens[0][2] == 0o600,
+                  tmp_opens)
             mode_bits = stat.S_IMODE(os.stat(out_ok).st_mode)
             check("G5-1b POSIX exported file mode is 0o600", mode_bits == 0o600, oct(mode_bits))
         check("G5-2 positive control: export wrote both nodes & left zero .tmp files",

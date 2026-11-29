@@ -60,6 +60,61 @@ def _claim_candidates(preferred: str):
         yield "%s_%d.jsonl" % (base, i)
 
 
+def _open_private_tmp(path: str) -> int:
+    """独占创建导出临时文件，首字节写入前即限制访问。"""
+    if os.name != "nt":
+        return os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes as wt
+
+    class SecurityAttributes(ctypes.Structure):
+        _fields_ = [("length", wt.DWORD), ("descriptor", wt.LPVOID), ("inherit_handle", wt.BOOL)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+    convert = advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    convert.argtypes = [wt.LPCWSTR, wt.DWORD, ctypes.POINTER(wt.LPVOID), wt.LPDWORD]
+    convert.restype = wt.BOOL
+    create = kernel.CreateFileW
+    create.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, ctypes.POINTER(SecurityAttributes),
+                       wt.DWORD, wt.DWORD, wt.HANDLE]
+    create.restype = wt.HANDLE
+    volume_info = kernel.GetVolumeInformationByHandleW
+    volume_info.argtypes = [wt.HANDLE, wt.LPWSTR, wt.DWORD, wt.LPDWORD, wt.LPDWORD,
+                            wt.LPDWORD, wt.LPWSTR, wt.DWORD]
+    volume_info.restype = wt.BOOL
+    kernel.LocalFree.argtypes = [wt.LPVOID]
+    kernel.LocalFree.restype = wt.LPVOID
+    kernel.CloseHandle.argtypes = [wt.HANDLE]
+
+    # P 禁止从共享目录继承 ACE；OW 是该文件的所有者。
+    descriptor = wt.LPVOID()
+    if not convert("D:P(A;;FA;;;OW)", 1, ctypes.byref(descriptor), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        attrs = SecurityAttributes(ctypes.sizeof(SecurityAttributes), descriptor, False)
+        # GENERIC_WRITE | FILE_READ_ATTRIBUTES，独占共享模式、CREATE_NEW。
+        handle = create(path, 0x40000080, 0, ctypes.byref(attrs), 1, 0x80, None)
+        if handle == wt.HANDLE(-1).value:
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        kernel.LocalFree(descriptor)
+
+    try:
+        flags = wt.DWORD()
+        if not volume_info(handle, None, 0, None, None, ctypes.byref(flags), None, 0):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not flags.value & 0x00000008:  # FILE_PERSISTENT_ACLS
+            raise PermissionError("导出目录所在卷不支持持久文件 ACL")
+        return msvcrt.open_osfhandle(handle, os.O_WRONLY | os.O_BINARY)
+    except BaseException:
+        kernel.CloseHandle(handle)
+        os.unlink(path)
+        raise
+
+
 def _claim_path(preferred: str) -> str:
     """**原子占位**：把「选路径」从查询变成内核级互斥的创建，返回本调用独占的路径。
 
@@ -154,7 +209,8 @@ def _iter_entries(cg, layer=None, since=None, until=None, tag=None,
 # 生效条件：将 entries 逐条经 _row 转换后写入 out_path（先 makedirs 其父目录、写 out_path + ".<uuid>.tmp"、结束后 os.replace 为 out_path），_row 返回 None 的条目只累加 skipped_unreadable 而不写入，其余写入并累加 written 及 by_layer（row 的 layer 缺键或假值记为 "?"）；include_content 透传给 _row 决定行是否含正文；claim 为真值时先经 _claim_path(out_path) 原子占位、并以**占位到的路径**为 out_path（并发下让位到 _1/_2…），占位/发布失败时撤掉占位与临时件后抛出；返回含 ok/out/written/skipped_unreadable/by_layer/bytes/elapsed_ms 的统计 dict（out 为占位后的最终路径）。
 def _write_jsonl(cg, out_path: str, entries, include_content: bool = True,
                  claim: bool = False):
-    """流式写 JSONL（tmp + 原子改名）。返回统计 dict。
+    """流式写 JSONL（tmp + 原子改名）。Windows 目标卷须支持持久 ACL；
+    临时件创建时指定受保护的文件所有者 DACL，原子发布沿用该权限。
 
     claim=True（默认导出路径）：out_path 只是**首选名**，真正占用经 _claim_path
     原子完成——并发调用不再取到同一路径（issue #78 并发面）。claim=False（调用方
@@ -176,7 +232,7 @@ def _write_jsonl(cg, out_path: str, entries, include_content: bool = True,
     try:
         # SEC-A2-14：导出可含解密后的 private/secret 明文——以 0o600 独占创建临时件
         # 并在任何写循环/占位/发布异常时确保清理 .tmp，不留明文孤儿文件。
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = _open_private_tmp(tmp)
         owns_tmp = True
         try:
             f = os.fdopen(fd, "w", encoding="utf-8")

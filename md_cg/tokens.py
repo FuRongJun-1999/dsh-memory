@@ -429,12 +429,33 @@ def _load_raw(p: str):
     """
     if not os.path.exists(p):
         return {"schema": SCHEMA, "tokens": {}}, None
+    has_nonfinite = False
+
+    def read_number(text):
+        nonlocal has_nonfinite
+        value = float(text)
+        if not math.isfinite(value):
+            has_nonfinite = True
+        return value
+
     try:
         with open(p, encoding="utf-8") as f:
-            d = json.load(f)
+            d = json.load(f, parse_float=read_number, parse_constant=read_number)
         if isinstance(d, dict):
             t = d.setdefault("tokens", {})
             if isinstance(t, dict):
+                if has_nonfinite:
+                    for tid, rec in t.items():
+                        try:
+                            json.dumps(rec, allow_nan=False)
+                        except ValueError:
+                            # 保留历史记录和派生关系；过期时间同时封闭后代的祖先校验。
+                            clean = json.loads(json.dumps(rec), parse_constant=lambda _: None)
+                            if not isinstance(clean, dict):
+                                clean = {}
+                            clean.update(revoked_at=time.time(), expires_at=0,
+                                         invalid_legacy_number=True)
+                            t[tid] = clean
                 return d, None
             return ({"schema": SCHEMA, "tokens": {}},
                     "顶层 tokens 不是映射（版本漂移？）")
@@ -500,8 +521,8 @@ def _validate_ttl(ttl):
     """校验令牌有效期 ttl（fail-closed：拒 bool / NaN / ±inf / 溢出 / 非数值；0 沿用无界/继承父界契约，有限负数保留签发已过期凭据语义）。"""
     if ttl is None:
         return None
-    if isinstance(ttl, bool):
-        raise TokenError("ttl 不能为布尔值")
+    if isinstance(ttl, bool) or not isinstance(ttl, (int, float)):
+        raise TokenError("ttl 必须为有限数值")
     try:
         val = float(ttl)
     except (TypeError, ValueError, OverflowError) as e:
