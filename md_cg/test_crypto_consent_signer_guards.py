@@ -304,7 +304,7 @@ class TestSignerHardening(unittest.TestCase):
         os.environ[S.SIGNERS_FILE_ENV] = str(alias)
         self.assertTrue(M._cg_dispatch(SimpleNamespace(), dict(options, on_verify_fail="reject"))["ok"])
         self.assertTrue(alias.is_symlink())
-        self.assertEqual(json.loads(target.read_text("utf-8"))["subsystems"]["demo"]["on_verify_fail"], "reject")
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["subsystems"]["demo"]["on_verify_fail"], "reject")
 
     def test_06_loosening_catches_default_signer_and_sign_on_removal(self):
         S.set_policy(
