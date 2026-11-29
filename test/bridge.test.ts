@@ -144,11 +144,11 @@ test('数据往返：mdcg_remember → mdcg_search 命中写入的记忆', async
     const content = '灵枢 DSH 插件集成测试的唯一标记语'
     const write = await bridge.callTool('mdcg_remember', {
       content,
-      layer: 'knowledge',
+      layer: 'contextual',
     })
     assert.equal(write.isError, false, 'mdcg_remember 不应报错')
 
-    const read = await bridge.callTool('mdcg_search', { query: '唯一标记语', limit: 3 })
+    const read = await bridge.callTool('mdcg_search', { query: '唯一标记语', k: 3 })
     assert.equal(read.isError, false, 'mdcg_search 不应报错')
     const text = read.content.map((b) => b.text ?? '').join('')
     assert.ok(text.includes('唯一标记语'), `检索应命中写入内容（实际: ${text.slice(0, 200)}）`)

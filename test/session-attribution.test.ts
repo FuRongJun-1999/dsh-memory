@@ -21,7 +21,7 @@
  *   ③ 读取隔离：autoRecall 的 timeline 只带本会话；
  *   ④ **取值每步稳定**：本块按 v0.4.8 契约每步都 push，session 取值若中途翻转会白付
  *      两份快照 → 优先取 ctx 上的会话，其次回落「最近一次 session/event 的会话」；
- *   ⑤ 会话隔离不破坏「每步照旧 push」：同会话连续两步注入块逐字节相同。
+ *   ⑤ 同一会话重复召回保留未变提示，新会话首次召回仍有完整正文。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -182,18 +182,22 @@ test('④ 取值每步稳定：ctx 缺省回落最近会话，且不中途翻转
   assert.deepEqual(timelineCalls[2]!.extra, { session: 'sess_T' }, 'ctx 上的会话优先于回落值')
 })
 
-test('⑤ 会话隔离不破坏「每步照旧 push」：同会话连续两步注入块逐字节相同', async () => {
+test('⑤ 同会话重复召回提示未变，新会话仍收到全文', async () => {
   const { graph } = makeGraph()
   const { assemble } = makeHarness(graph)
 
   const first = await assemble({ agent: { session: { id: 'sess_A' } } })
   const second = await assemble({ agent: { session: { id: 'sess_A' } } })
+  const third = await assemble({ agent: { session: { id: 'sess_A' } } })
+  const other = await assemble({ agent: { session: { id: 'sess_B' } } })
 
   assert.equal(first.contexts.length, 1, '应注入召回块')
   assert.equal(second.contexts.length, 1, '第二步仍须注入（不许跳过 push）')
-  assert.ok(first.contexts[0]!.text.includes('【灵枢最近记忆】'))
-  assert.equal(first.contexts[0]!.text, second.contexts[0]!.text,
-    '同会话连续两步注入块须逐字节相同 → 宿主不追加新快照')
+  assert.ok(first.contexts[0]!.text.includes('会话记忆预览'))
+  assert.ok(second.contexts[0]!.text.includes('与上一轮相同'))
+  assert.ok(!second.contexts[0]!.text.includes('会话记忆预览'))
+  assert.equal(second.contexts[0]!.text, third.contexts[0]!.text)
+  assert.equal(other.contexts[0]!.text, first.contexts[0]!.text)
 })
 
 test('⑥ 开关尊重既有语义：关掉 autoRecall 则不注入召回块（#657 后仍有独立的提醒监听）', async () => {
