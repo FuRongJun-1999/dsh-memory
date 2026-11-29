@@ -158,9 +158,14 @@ def _endpoint_visible(cg, nodes_map, nid):
     if not _has_visibility_guard(cg):
         return True
     e = nodes_map.get(nid)
-    if isinstance(e, dict):
-        return _entry_visible(cg, e)
-    return True
+    if not isinstance(e, dict) or not _entry_visible(cg, e):
+        return False
+    try:
+        node = cg.get(nid)
+    except (OSError, ValueError, TypeError):
+        return False
+    fm = node.get('frontmatter') if isinstance(node, dict) else None
+    return isinstance(fm, dict) and _entry_visible(cg, fm)
 
 
 def _is_private_domain_tags(tags):
