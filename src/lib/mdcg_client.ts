@@ -37,6 +37,7 @@
  *   的**所有写入**（记忆沉淀 / 角色定义 / 对话转录）统一经 `mdcg_remember`。
  */
 
+import { randomUUID } from 'node:crypto'
 import { delimiter } from 'node:path'
 import { LingshuBridge, type McpCallResult } from '../bridge.js'
 import { pythonPathValue, runRoot } from './datapath.js'
@@ -459,11 +460,10 @@ export class MdcgClient {
   /** 角色对话转录落图：layer=contextual，tags=['roleplay','role:<id>','session:<cid>']。 */
   writeTranscript(roleId: string, sessionId: string, who: 'user' | 'assistant',
                   content: string, extra: Record<string, unknown> = {}): Promise<unknown> {
-    const stamp = Date.now()
     // 落层固定 contextual（在 record 白名单内）→ 声明 record 单元。
     return this.writeNode({
       content,
-      node_id: `roleplay_turn_${roleId}_${sessionId}_${stamp}`,
+      node_id: `roleplay_turn_${randomUUID()}`,
       layer: 'contextual',
       tags: ['roleplay', `role:${roleId}`, `session:${sessionId}`, `turn:${who}`],
       importance: 0.4,
