@@ -36,6 +36,7 @@ PREFIX = "profile-"
 _ROLE_USER = (os.environ.get("MDCG_ROLE_USER") or "").strip()
 _ROLE_AI = (os.environ.get("MDCG_ROLE_AI") or "").strip()
 LAYER = "knowledge"
+BUILD_MARKER = "# 执行：由 profiles.build 从既有节点确定性聚合（无模型抽取）"
 
 #: 渲染时单条事实的最大字数（资料卡要稠密，不能变成原文堆）。
 SNIPPET_MAX = 60
@@ -96,7 +97,7 @@ def render(kind, name, facts, dossier=None):
         "# 功能名：%s：%s" % (title, name),
         "# 生效条件：查询提到「%s」或其属性（姓名/年龄/职业/地点/日期）时" % name,
         "# 子功能：① 事实序列（按日期升序，每条带来源节点）",
-        "# 执行：由 profiles.build 从既有节点确定性聚合（无模型抽取）",
+        BUILD_MARKER,
         "# 验证方式：tests/test_profiles.py",
         "# 不适用条件：正文未出现的属性不在本卡；同名不合并",
         "",
@@ -290,6 +291,26 @@ def build(cg, dry_run=True, limit=None):
             _used = True
         if _used:
             _vetted[nid] = (fm, content)
+    current = {card_id(kind, name) for kind, name in buckets}
+    st.update(stale_cards=0, invalidated_cards=0)
+    for old_id, entry in list(nodes.items()):
+        if (old_id in current or not old_id.startswith(PREFIX) or not isinstance(entry, dict)
+                or "profile" not in (entry.get("tags") or [])):
+            continue
+        try:
+            old = cg.get(old_id)
+        except (OSError, ValueError, TypeError):
+            continue
+        fm = old.get("frontmatter") if isinstance(old, dict) else None
+        if (not isinstance(fm, dict) or "profile" not in (fm.get("tags") or [])
+                or fm.get("layer") != LAYER or BUILD_MARKER not in (old.get("content") or "").splitlines()):
+            continue
+        st['stale_cards'] += 1
+        if not dry_run and not st['unreadable']:
+            result = cg.forget(old_id, reason='资料卡无当前可用来源')
+            if not isinstance(result, dict) or result.get('ok') is not True:
+                raise RuntimeError('旧资料卡未能下线，需授权维护者复核')
+            st['invalidated_cards'] += 1
     for (kind, name), facts in sorted(buckets.items()):
         if dry_run and _card_limit is not None and st["cards"] >= _card_limit:
             st["truncated"] = True
@@ -354,7 +375,7 @@ def build(cg, dry_run=True, limit=None):
             continue
         if dry_run:
             continue
-        if _card_limit is not None and st["written"] >= _card_limit:
+        if prev is None and _card_limit is not None and st["written"] >= _card_limit:
             st["truncated"] = True
             st["skipped_limit"] += 1
             continue
