@@ -44,6 +44,8 @@ Ornn8 中文长对话 **675／714**（0.11.2 交接脚本 `recall`，与 DSH 默
 
 ## 🤝 贡献与验证文化
 
-**尤其鼓励经过验证有效的提交。** Issue 请给出触发条件、最小复现与实测读数。PR 请附改动说明、复跑命令与结果，结论以能被独立复跑为准。动手前先回答「该不该做 / 为什么做 / 条件够不够」。 [设计者视角元技能](skills/skills/designer-perspective/)
+**尤其鼓励经过验证有效的提交。** Issue 请给出触发条件、最小复现与实测读数。PR 请附改动说明、复跑命令与结果，结论以能被独立复跑为准。
+
+**[设计者视角元技能](skills/skills/designer-perspective/)** 帮 DeepSeek 在复杂任务里先做判断，再动手。围绕「该不该做、为什么做、条件够不够」核对目标、证据与前提，并说清还缺什么、怎么验证。
 
 [文档目录](docs/README.md) · [版本与升级](CHANGELOG.md) · [灵枢 1.0 路线](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [MIT](LICENSE)
