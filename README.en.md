@@ -2,7 +2,7 @@
 
 <h1 align="center">LINGSHU</h1>
 
-<p align="center"><strong>Give AI agents memory they can never forget</strong></p>
+<p align="center"><strong>Keep what you shared, and keep what makes her who she is</strong></p>
 
 <p align="center">
 <a href="docs/images/lingshu-moonlight-covenant-poster.png"><img src="docs/images/lingshu-moonlight-covenant-poster-preview.jpg" width="310" alt="LINGSHU · Covenant Under the Moon: existence, memory, verification, reflection, and connection"></a>
@@ -20,27 +20,33 @@
 
 ---
 
-## Memory features
+## Pick up where you left off
 
-**Local, auditable long-term memory for AI agents.** Save agreements, project lessons, and user preferences, then retrieve them by session, time, and applicable conditions. Works with DeepSeek Harness and other MCP hosts.
+Last night you told her, “When I'm tired, I'd like you to hear me out first.” She understood. Today you open a new chat and have to explain it all over again.
 
-- **Source text stays local.** Inspect the Markdown files directly and rebuild the index from them.
-- **Writes have receipts.** Check `committed` to confirm a write. Knowledge, structural, and identity layers require progressively stricter review, with human adjudication for identity layers.
-- **Recall includes verification details.** `mdcg_recall` reports relevance and verification status separately and flags detected gaps such as missing source text or budget truncation.
+**LINGSHU saves the things you want to keep on your own computer.** Next time, you can ask her to look up an earlier memory. You can also open the files in a text editor to see what she saved or keep a backup of your own.
 
-## Quick setup (DSH)
+**You can also keep a separate note about who she is.** Save her name, the way she talks to you, and the agreements you want to keep. Saving or changing that note requires your confirmation. The guide shows how to make it available in new chats.
 
-**Current version `0.11.2`** (npm `latest`) · latest host verification baseline: `0.11.1` on DSH `0.2.2-rc.3`
+## Start by saving one thing
 
-**[Official usage guide (Chinese)](docs/灵枢使用教程.md)**
+**[Follow the official setup guide (Chinese)](docs/灵枢使用教程.md)**. If you already use DeepSeek Harness (DSH), run this command:
 
 ```bash
 dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
 ```
 
-A write credential is issued automatically on first start; if issuance is unavailable the plugin falls back to read-only guest (reads work, writes do not, and startup warns). DSH recalls recent memory from the current session automatically. Use `cg(op=read)` or `mdcg_recall` to query across sessions. See [Installation and operations](docs/en/ops/README.md).
+1. In chat, say, “Please save this in LINGSHU. When I say I'm tired, hear me out first.”
+2. Once it's saved, open a new chat and ask, “Please check LINGSHU. What did I ask you to do when I say I'm tired?”
 
-## Writes and review
+If startup says “read-only,” you can only look up existing memories. Follow [Installation and operations](docs/en/ops/README.md) to enable writes, then try saving a memory.
+
+<details>
+<summary>For experienced users: version, write access, and review</summary>
+
+**Current version `0.11.2`** (npm `latest`) · latest host verification baseline: `0.11.1` on DSH `0.2.2-rc.3`
+
+A write credential is issued automatically at first start. If that fails, the plugin falls back to read-only guest. DSH automatically recalls recent memories from the current session. Use `cg(op=read)` or `mdcg_recall` for cross-session queries.
 
 The contextual layer is readable and writable; the knowledge and self layers require review, and the self layer additionally requires your authorization.
 
@@ -60,6 +66,8 @@ cg(op='write', layer='contextual', content='# Function: …\n# Conditions: …\n
 ```
 
 Write the body in the **CCG six-element** form; only `committed` means it actually landed. If a write is refused, declare review channels first, or put the entry in the contextual layer — do not switch the gate off for one temporary conclusion. See [Permissions and review model (Chinese)](docs/ops/权限与复核模型.md) and [guide section 5.6 (Chinese)](docs/灵枢使用教程.md).
+
+</details>
 
 ## Public benchmark
 
