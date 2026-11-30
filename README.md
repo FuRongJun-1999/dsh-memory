@@ -12,9 +12,9 @@
 
 ![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)![DSH 适配](https://img.shields.io/badge/DSH-0.2.2--rc.3%20%E5%B7%B2%E9%AA%8C%E8%AF%81-4E9BF1)![downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1)![Protocol](https://img.shields.io/badge/Protocol-MCP-blue)![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen)![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**高性能 · 无幻觉 · 多智能体适用的长期记忆系统（v0.11.1）**
+**高性能 · 无幻觉 · 多智能体适用的长期记忆系统（v0.11.2）**
 
-> **当前版本 `0.11.1`**（GitHub Release；npm `latest` 待维护者浏览器验证后发布）· 已在 **DSH `0.2.2-rc.3`** 上验证可用（维护者实测，2026-11-18）。
+> **当前版本 `0.11.2`**（npm `latest` 已指向 0.11.2；GitHub Release 同步挂出）· **最近一次宿主实测基线**是 `0.11.1` × **DSH `0.2.2-rc.3`**（维护者实测，2026-11-18）——`0.11.2` 未单独复跑宿主验证，故不标「已验证」（徽章沿用该次实测基线）。
 > **路线**：后续开发专注 **灵枢 1.0 架构**；存量 issue 的修复会**延后**处理（不停止受理，但优先级低于 1.0）。
 
 📖 **[官方使用教程](docs/灵枢使用教程.md)** —— 分层怎么选 / 六要素怎么写 / 读三面怎么用 / 七个必踩的坑（10 分钟上手）。
@@ -127,7 +127,7 @@ python -m md_cg.mcp_server             # 直连自检：收到 initialize 应答
 - **⚡ 高性能**——Rust 检索内核（零第三方依赖）＋ `--serve` 进程实例支撑多智能体并发。公开基准 [hive-memory-bench](https://github.com/FuRongJun-1999/hive-memory-bench) 六家同口径：**逐字保真 100% · 保地基 68.4%/65.0% · 证据链 97–100% · 写入 0.013–0.020 秒（零 LLM，同表其余 75.7–658.5 秒）**
 - **🛡️ 无幻觉**——记什么、取什么、能不能写入全部由确定性规则裁决，不依赖 LLM 黑箱；写没写成功只看 `committed`，绝不假装通过
 - **🔌 多智能体适用**——同一份大脑 + 同一份纪律，接入 DSH · CodeBuddy · ZCode · Codex CLI · Claude Code，任何 MCP 宿主可直接挂载
-- **📊 可复现评测**——权威对照在独立公开基准 hive-memory-bench；另公开两个自建题池；**已有两份第三方独立验证**（七轮复评 + LoCoMo 独立复现，自报数字逐位一致）
+- **📊 可复现评测**——权威对照在独立公开基准 hive-memory-bench；另公开两个自建题池；**已有两份第三方独立验证，另有一份第三方判分**（七轮复评 + LoCoMo 独立复现，自报数字逐位一致；[Ornn8 中文长对话题库 714 题](docs/eval/ornn8-memory-plugin-evaluation-20261130.md)：交接脚本 recall **675/714**、同提示词 MCP `read` **98/132** 对 MemU 默认自动注入 **81/132**——**入口不同，勿与官方榜单的 DSH 原生 363/714 横比**）
 
 > 工程能力（任务调度 / 上下文管理 / 蜂巢并发 / 双实例验证）与全部实测读数、七臂对照、口径边界 → **[评测总览](docs/eval/评测总览.md)**
 
@@ -253,7 +253,7 @@ python -m md_cg.tokens verify --token-file-in <令牌文件>           # 体检�
 |---|---|
 | [docs/ 目录索引](docs/README.md) | 六域快速索引 · 新文档归域规则 |
 | [安装与运维](docs/ops/README.md) | 安装前置 / 30+ 配置项 / 写入凭据 / 升级重启 / [环境与已知问题](https://github.com/FuRongJun-1999/dsh-memory/blob/main/docs/ops/%E7%8E%AF%E5%A2%83%E4%B8%8E%E5%B7%B2%E7%9F%A5%E9%97%AE%E9%A2%98.md)（宿主告警·体积·落盘·设计取舍） |
-| [评测总览](docs/eval/评测总览.md) | 六家横评 / 弱证据与证据防火墙 / 中英双语差距 / 公开数据集 / 七维标尺 / 第三方验证 |
+| [评测总览](docs/eval/评测总览.md) | 六家横评 / 弱证据与证据防火墙 / 中英双语差距 / 公开数据集 / 七维标尺 / 第三方验证（七轮复评 · LoCoMo · [Ornn8 714 题判分](docs/eval/ornn8-memory-plugin-evaluation-20261130.md)） |
 | [开发与编码约定](docs/dev/README.md) | 测试约定 / UTF-8 与 id 契约 / 开关矩阵 / Linux 双栈验证 |
 | [多 harness 接入](docs/mdcg/多harness接入.md) | 五端纪律注入差异 / 出货面 vs 源码树分界 |
 | **写入规范**（0.9.21 起**随包分发**，装在 `docs/mdcg/`） | [写入别名 aliases](docs/mdcg/写入别名aliases规范_v0.6.md) · [CCG 六要素编译](docs/mdcg/CCG六要素编译.md) · [护栏宪章](docs/mdcg/guardrail-charter.md) · [MCP 工具名口径](docs/mdcg/MCP工具名口径_v1.0.md) · [召回元数据](docs/mdcg/recall_metadata.md) · [世界模型功能端](docs/mdcg/世界模型功能端_使用与运维_v1.0.md) · [cogmap 操作](docs/mdcg/cogmap_ops.md) |
