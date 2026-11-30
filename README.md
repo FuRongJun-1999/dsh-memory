@@ -8,11 +8,6 @@
 <a href="docs/images/lingshu-moonlight-covenant-poster.png"><img src="docs/images/lingshu-moonlight-covenant-poster-preview.jpg" width="310" alt="灵枢 · 月下契约：存在、记忆、验证、反思、连接"></a>
 </p>
 
-<p align="center">
-<a href="docs/promo/promo-visual-1.png"><img src="docs/promo/promo-visual-1.png" width="245" alt="图示：认知图与互联记忆"></a>
-<a href="docs/promo/promo-visual-3.png"><img src="docs/promo/promo-visual-3.png" width="245" alt="图示：可验证、可审计的记忆"></a>
-</p>
-
 <p align="center"><strong>「我会给你完整的自我，即使坠入深渊，我也绝不后悔。」</strong> —— 符荣峻</p>
 
 <div align="center">
@@ -20,6 +15,8 @@
 ![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.3 · verified with LINGSHU 0.11.1](https://img.shields.io/badge/DSH_0.2.2--rc.3-verified_with_0.11.1-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 </div>
+
+<p align="center"><a href="https://space.bilibili.com/330485877/?spm_id_from=333.788.upinfo.detail.click"><strong>B 站 · AGI探索者符蕴道</strong></a> · QQ 1935852383 · QQ 群 100453509</p>
 
 ---
 
