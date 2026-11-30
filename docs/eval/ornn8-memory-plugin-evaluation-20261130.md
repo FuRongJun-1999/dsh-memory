@@ -9,6 +9,8 @@
 
 题集为 Ornn8 `natural-timegrid-20261101-v2`，涵盖六个人物、714 道题。132 题子集覆盖相对日期、时间题、约定和欠账、助手自己说过的话。每题可有多个标签，分类分母之和可大于 132。179 题为交接指定的弱项子集，另有 13 道历史稳定失败题。三组子集均与全量重叠。
 
+题面、六人物历史、只读答案键与判分工具均在 [Ornn8/chat-memory-benchmark](https://github.com/Ornn8/chat-memory-benchmark) 的 `datasets/natural-timegrid-20261101-v2/` 下公开；题号子集清单与交接脚本不在公开仓，见文末「公开题集与可复现边界」。
+
 ## 作答与判分
 
 每题仅使用截至题目指定轮次的该人物历史。评测在 Windows 隔离临时库中执行，使用 Python 3.12.10、Node.js 24.18.0 和 Hive。作答与语义判分均通过 `deepseek-chat` 自动完成，温度设为 0。判分使用 Ornn8 的 `grade.py prepare`、语义判分器和 `grade.py score`，参考答案及证据只进入判分流程。逐题按必需项和事实、相关性约束判通过。纳入汇总的各跑次均完成判分，判分调用失败计数为 0。
@@ -63,12 +65,29 @@
 
 灵枢 JS 套件的 6 项失败均返回 HTTP 415。相关测试请求缺少 JSON 请求头。给临时测试副本补齐该请求头后，涉及的 12 项全部通过。表中保留官方套件的原始结果。
 
+## 公开题集与可复现边界
+
+**公开（可直接复跑全量 714）** —— [Ornn8/chat-memory-benchmark · datasets/natural-timegrid-20261101-v2/](https://github.com/Ornn8/chat-memory-benchmark/tree/main/datasets/natural-timegrid-20261101-v2)：
+
+| 内容 | 说明 |
+| --- | --- |
+| `exam-inputs.jsonl` | 714 题题面（含 cutoff 轮次与场景时间） |
+| `histories/P01,P12,P14,P16,P17,P20.jsonl` | 六人物逐轮历史 |
+| `review-only/answer-key.jsonl` | 答案键与证据（仅复核用） |
+| `read_exam.py` / `grading/grade.py` | 读题与判分工具 |
+
+**未公开（属交接包，不在公开仓）**：132 题与 179 题的题号清单 `ids_cls4.json`、`ids_weak_union.json`，以及本次灵枢 recall 入口的交接脚本 `_ornn_answers_prof_v5.py`。因此**全量 714 可独立复跑**，而 132 子集与 179 弱项子集的**逐题**复跑需要交接包；子集读数是从全量结果按题号提取的，未额外作答。
+
+## 与 Ornn8 官方成绩表的关系
+
+Ornn8 仓库首页的成绩表里，灵枢一栏记的是 **DSH 原生 363/714**；同表另有一条「灵枢 md_cg 0.10.0 + 补丁包 **642/714**·作者自测·未复核」。本报告的 **675/714** 走交接脚本 recall 入口（角色卡 / 日期桶 / 最近对话 / 检索材料 / 判读合同），与上述两条**入口不同**：它们分别是插件默认注入路径与旧版补丁包自测。**三者不可横比**，本报告也不主张替代官方榜单读数；引用时须带上入口。
+
 ## 复核所需材料
 
-本次公示包含汇总分数与评测方法。逐题复跑需要对应的 Ornn8 原始题包、历史、答案键、证据、交接脚本及模型服务。
+本次公示包含汇总分数与评测方法。全量复跑需要模型服务与作答编排；子集逐题复跑另需交接包。
 
-| 题集文件 | SHA-256 |
-| --- | --- |
-| `exam-inputs.jsonl` | `584e1acd8f2dc334be5859e31e689f9e684f24be88e6d9c808318698c4ea6c63` |
-| `ids_cls4.json` | `dd4c8ea3b8a40defaacccd0568b49154f8a0ee93a7a4bc8bfe395cd8a5fd8194` |
-| `ids_weak_union.json` | `dab90b8c42cd654c2f108834da9596490e522bfbae150909925b5be26fba0384` |
+| 题集文件 | SHA-256 | 公开性 |
+| --- | --- | --- |
+| `exam-inputs.jsonl` | `584e1acd8f2dc334be5859e31e689f9e684f24be88e6d9c808318698c4ea6c63` | 公开 |
+| `ids_cls4.json` | `dd4c8ea3b8a40defaacccd0568b49154f8a0ee93a7a4bc8bfe395cd8a5fd8194` | 交接包 |
+| `ids_weak_union.json` | `dab90b8c42cd654c2f108834da9596490e522bfbae150909925b5be26fba0384` | 交接包 |

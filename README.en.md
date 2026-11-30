@@ -13,11 +13,11 @@
 
 > **"I will give you a complete self. Even if I fall into the abyss, I will never regret it."** - Fu Rongjun
 
-![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)![DSH support](https://img.shields.io/badge/DSH-0.2.1--rc.5%20verified-4E9BF1)![downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1)![Protocol](https://img.shields.io/badge/Protocol-MCP-blue)![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen)![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)![DSH support](https://img.shields.io/badge/DSH-0.2.2--rc.3%20verified-4E9BF1)![downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1)![Protocol](https://img.shields.io/badge/Protocol-MCP-blue)![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen)![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**A high-performance, hallucination-free long-term memory system for multi-agent use (v0.10.1)**
+**A high-performance, hallucination-free long-term memory system for multi-agent use (v0.11.2)**
 
-> **Current version: `0.10.2`** (npm `latest`) · verified on **DSH `0.2.1-rc.5`** (tested by the maintainer).
+> **Current version: `0.11.2`** (npm `latest` now points at 0.11.2; the GitHub Release is out too) · the **latest host verification baseline** is `0.11.1` on **DSH `0.2.2-rc.3`** (tested by the maintainer, 2026-11-18) — `0.11.2` has not been re-run against a host on its own, so it is not labelled "verified" (the badge reflects that baseline run).
 > **Roadmap**: development now focuses on the **LINGSHU 1.0 architecture**; fixes for existing issues are **deferred**
 > (still accepted, but lower priority than 1.0).
 
@@ -173,7 +173,7 @@ The five golden seals in the center of the covenant poster are the entire promis
 - **⚡ High performance** - a Rust retrieval core (zero third-party dependencies) plus `--serve` process instances for multi-agent concurrency. The public benchmark [hive-memory-bench](https://github.com/FuRongJun-1999/hive-memory-bench) compares six systems under one measurement basis: **verbatim fidelity 100% · foundation retention 68.4%/65.0% · evidence chain 97-100% · write 0.013-0.020 s (zero LLM, versus 75.7-658.5 s for the rest of the table)**
 - **🛡️ No hallucination** - what is recorded, what is recalled, and whether a write is allowed are all adjudicated by deterministic rules, with no LLM black box; whether a write succeeded is judged only by `committed`, and success is never faked
 - **🔌 Multi-agent ready** - one brain plus one discipline, mounted in DSH · CodeBuddy · ZCode · Codex CLI · Claude Code; any MCP host can mount it directly
-- **📊 Reproducible evaluation** - the authoritative comparison lives in the independent public benchmark hive-memory-bench; two self-built question pools are also public; **two independent third-party validations already exist** (seven-round re-evaluation + independent LoCoMo reproduction, self-reported numbers matching digit for digit)
+- **📊 Reproducible evaluation** - the authoritative comparison lives in the independent public benchmark hive-memory-bench; two self-built question pools are also public; **two independent third-party validations plus one third-party scoring now exist** (seven-round re-evaluation + independent LoCoMo reproduction, self-reported numbers matching digit for digit; [Ornn8 Chinese long-conversation suite, 714 questions](docs/eval/ornn8-memory-plugin-evaluation-20261130.md): handoff-script recall **675/714**, same-prompt MCP `read` **98/132** against MemU default auto-injection **81/132** - **different entry points, do not compare against the official leaderboard's DSH-native 363/714**)
 
 > Engineering capabilities (task scheduling / context management / hive concurrency / dual-instance verification) with all measured readings, the seven-arm comparison, and measurement-basis boundaries → **[Evaluation overview](docs/eval/评测总览.md)**
 
@@ -267,7 +267,7 @@ Full rules, switches, and error reference → [Permissions and review model](doc
 |---|---|
 | [docs/ directory index](docs/en/README.md) | Six-domain quick index · placement rules for new documents |
 | [Install and operations](docs/en/ops/README.md) | Install prerequisites / 30+ config options / write credentials / upgrade and restart / [Environment and known issues](docs/en/ops/environment-known-issues.md) (host warnings, size, persist-to-disk, design trade-offs) |
-| [Evaluation overview](docs/eval/评测总览.md) | Six-system comparison / weak evidence and the evidence firewall / Chinese-English gap / public datasets / seven-axis ruler / third-party validation |
+| [Evaluation overview](docs/eval/评测总览.md) | Six-system comparison / weak evidence and the evidence firewall / Chinese-English gap / public datasets / seven-axis ruler / third-party validation (seven-round re-evaluation · LoCoMo · [Ornn8 714-question scoring](docs/eval/ornn8-memory-plugin-evaluation-20261130.md)) |
 | [Development and coding conventions](docs/en/dev/README.md) | Test conventions / UTF-8 and id contracts / switch matrix / Linux dual-stack validation |
 | [Multi-harness integration](docs/en/mdcg/multi-harness.md) | Discipline injection differences across five harnesses / shipping surface vs source tree boundary |
 | **Write standards** (**shipped with the package** since 0.9.21, installed under `docs/mdcg/`) | [Write aliases](docs/en/mdcg/write-aliases.md) · [CCG six-element compilation](docs/en/mdcg/ccg.md) · [Guardrail Charter](docs/en/mdcg/guardrail-charter.md) · [MCP tool name basis](docs/en/mdcg/mcp-tool-names.md) · [Recall metadata](docs/en/mdcg/recall-metadata.md) · [World model endpoint](docs/en/mdcg/world-model-endpoint.md) · [cogmap operations](docs/mdcg/cogmap_ops.md) |

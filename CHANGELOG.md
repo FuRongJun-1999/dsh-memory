@@ -6,7 +6,17 @@
 
 ## [Unreleased]
 
+### 文档
+
+- **README（中／英）· 官方教程 · 评测总览同步到 0.11.2**：首页版本块此前停在 `0.11.1`（英文页停在 `0.10.2` / `0.10.1`，徽章写 DSH 0.2.1-rc.5），与 npm `latest` 的 `0.11.2` 不一致；教程安装命令仍钉 `@0.9.23`。本次只改文档，不动代码，也不把 `0.11.2` 标成「已单独完成宿主验证」——最近一次宿主实测仍是 `0.11.1` × DSH `0.2.2-rc.3`。
+
+- **教程 §11 按 #996 结案口径重写为「多方案根治」**：原稿把「三种形态 + 给多种形态」当主解法，实际结案是**判据 / 巡检 / 止损 / 输入**四层——判据 `md_cg/degrade_guard.py`（`check_chain` / `blank_turn` / `source_fixation` / `nag_runs`）、巡检 `scripts/degrade_watch.py`（按 `turn/end` 聚合、只认 `reason.kind == "completed"`、卡死型与完成型分型、告警只写计数）、止损（同一节点生成 3 次即停 + `consumed_ids()` / `consume()` 消费面）、输入面（工具结果 44.4% + 工具参数 26.1%，助手正文仅 3.6%）。同时补三个踩过的坑：消息级与回合级差 50 倍（2271 vs 25）、`nag` 单用 60% 误报只作伴随、不排除被打断会把正常回合报成退化；并写明五条边界（每臂 n=1、两形态是否同根因未知、巡检只报不拦等）。提示面保留为「急救」，不再当作根治。
+
+- **Ornn8 第三方判分口径进入 README、教程与评测总览**：新增 [Ornn8 判分报告](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) 入口与「三口径不可横比」说明——官方榜单 DSH 原生 **363/714**、作者自测 0.10.0 补丁包 **642/714**（未复核）、本次交接脚本 recall **675/714** 与同提示词 MCP `read` **98/132**（MemU 默认自动注入 548/714、81/132）。同时写明公开面（714 题题面 / histories / review-only 答案键 / `grade.py` / `read_exam.py`）与交接包（`ids_cls4.json`、`ids_weak_union.json`、`_ornn_answers_prof_v5.py`）的分界。
+
 ## [0.11.2] - 2026-11-29
+
+> **发布状态**：npm `latest` 已指向 `0.11.2`，GitHub Release 同步挂出。0.11.1 条目里「npm `latest` 待维护者浏览器验证后发布」的记录是当时的真实状态，作为历史保留不动。
 
 - **`#997` `cg op=read` 返回体含大量调试/遥测字段**：`bm25` 统计、`path_fingerprint.provenance`
   全量、以及每条 `frontmatter` 的评分字段都会原样回给宿主，而 `budget_tokens` 只约束正文。

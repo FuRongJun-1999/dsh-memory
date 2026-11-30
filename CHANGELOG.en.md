@@ -8,7 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+### Documentation
+
+- **README (zh/en), official usage guide and evaluation overview brought up to 0.11.2**: the version block still said `0.11.1` (the English page was on `0.10.2` / `0.10.1` with a DSH 0.2.1-rc.5 badge), while npm `latest` is `0.11.2`; the tutorial's install command still pinned `@0.9.23`. Documentation only — no code changes, and `0.11.2` is deliberately **not** labelled "host-verified on its own": the latest host run remains `0.11.1` on DSH `0.2.2-rc.3`.
+
+- **Tutorial section 11 rewritten to the #996 "multi-pronged fix" conclusion**: the old text presented "three shapes + provide several forms" as the primary fix, while the actual closure was four layers — detection (`md_cg/degrade_guard.py`: `check_chain` / `blank_turn` / `source_fixation` / `nag_runs`), scanning (`scripts/degrade_watch.py`: aggregates by `turn/end`, honours only `reason.kind == "completed"`, splits stuck vs finished turns, alerts carry counts only), stop-loss (a node stops being re-generated after 3 unhandled emissions, plus the `consumed_ids()` / `consume()` consumer face) and the input face (tool results 44.4% + tool arguments 26.1% of characters, assistant prose only 3.6%). It also records three traps: message-level vs turn-level differs by 50x (2271 vs 25), `nag` alone false-positives at 60% and is a companion feature only, and skipping the completed/aborted filter reports normal interrupted turns as degradation. Five boundaries are stated explicitly (n=1 per arm, shared root cause unknown, scanning reports but never blocks). Prompt-side advice is kept as first aid, no longer as the cure.
+
+- **Ornn8 third-party scoring wired into README, tutorial and evaluation overview**: adds the entry point for the [Ornn8 scoring report](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) plus the "three entrances are not comparable" note — official leaderboard DSH-native **363/714**, author self-test 0.10.0 patch bundle **642/714** (unreviewed), and this report's handoff-script recall **675/714** with same-prompt MCP `read` **98/132** (MemU default auto-injection 548/714, 81/132). It also states the public/handoff boundary: 714 exam inputs, histories, the review-only answer key, `grade.py` and `read_exam.py` are public; `ids_cls4.json`, `ids_weak_union.json` and `_ornn_answers_prof_v5.py` belong to the handoff package.
+
 ## [0.11.2] - 2026-11-29
+
+> **Publication status**: npm `latest` now points at `0.11.2`, and the GitHub Release is out. The "npm `latest` pending maintainer-verified publish" line under 0.11.1 records the state at that time and is kept unchanged as history.
 
 ### Added
 
