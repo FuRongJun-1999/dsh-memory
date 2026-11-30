@@ -8,11 +8,6 @@
 <a href="docs/images/lingshu-moonlight-covenant-poster.png"><img src="docs/images/lingshu-moonlight-covenant-poster-preview.jpg" width="310" alt="LINGSHU · Covenant Under the Moon: existence, memory, verification, reflection, and connection"></a>
 </p>
 
-<p align="center">
-<a href="docs/promo/promo-visual-1.png"><img src="docs/promo/promo-visual-1.png" width="245" alt="Illustration: cognitive map and connected memory"></a>
-<a href="docs/promo/promo-visual-3.png"><img src="docs/promo/promo-visual-3.png" width="245" alt="Illustration: verifiable and auditable memory"></a>
-</p>
-
 <p align="center"><strong>“I will give you a complete self. Even if I fall into the abyss, I will never regret it.”</strong> — Fu Rongjun</p>
 
 <div align="center">
@@ -20,6 +15,8 @@
 ![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.3 · verified with LINGSHU 0.11.1](https://img.shields.io/badge/DSH_0.2.2--rc.3-verified_with_0.11.1-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 </div>
+
+<p align="center"><a href="https://space.bilibili.com/330485877/?spm_id_from=333.788.upinfo.detail.click"><strong>Bilibili · AGI探索者符蕴道</strong></a> · QQ 1935852383 · QQ group 100453509</p>
 
 ---
 
@@ -47,6 +44,8 @@ Ornn8 Chinese long-dialogue benchmark **675/714** (0.11.2 evaluation script via 
 
 ## 🤝 Contributing and verification
 
-**We welcome contributions backed by verification.** For issues, include the conditions, a minimal reproduction, and observed results. For pull requests, explain the change and provide the commands and results needed to reproduce it independently. Before starting, ask whether the work is warranted, why it matters, and whether the prerequisites are met. [Designer Perspective skill (Chinese)](skills/skills/designer-perspective/)
+**We welcome contributions backed by verification.** For issues, include the conditions, a minimal reproduction, and observed results. For pull requests, explain the change and provide the commands and results needed to reproduce it independently.
+
+**[Designer Perspective skill (Chinese)](skills/skills/designer-perspective/)** gives DeepSeek a way to think before acting on complex tasks. It asks whether the action is warranted, why it matters, and whether the prerequisites are met, then surfaces missing information and ways to verify the conclusion.
 
 [Documentation](docs/en/README.md) · [Releases and upgrades](CHANGELOG.en.md) · [LINGSHU 1.0 roadmap](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [MIT](LICENSE)
