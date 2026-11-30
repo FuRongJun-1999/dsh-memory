@@ -30,17 +30,40 @@
 
 ## 快速接入（DSH）
 
+**当前版本 `0.11.2`**（npm `latest`）· 最近一次宿主实测基线：`0.11.1` × DSH `0.2.2-rc.3`
+
 **[官方使用教程](docs/灵枢使用教程.md)**
 
 ```bash
 dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
 ```
 
-默认只读。启用写入需配置凭据。DSH 自动召回以本会话近期记忆为主，跨会话查询用 `cg(op=read)` / `mdcg_recall`。见 [安装与运维](docs/ops/README.md)。
+首次启动自动签发写入凭据；签发不可用时降级只读 guest（读得到、写不进，启动会告警）。DSH 自动召回以本会话近期记忆为主，跨会话查询用 `cg(op=read)` / `mdcg_recall`。见 [安装与运维](docs/ops/README.md)。
+
+## 写入与复核
+
+情景层可读可写；知识层、自我层需复核，自我层还需使用者授权确认。
+
+| 层 | 默认 | 缺省要什么 |
+|---|---|---|
+| 情景 `contextual` | **可读可写** | 无，直接落盘 |
+| 知识 `knowledge` | 需复核 | 反思单元（`reflect`） |
+| 结构 `structural` | 需复核 | 反思 + 验证；人工裁定须外部 signer |
+| 自我 `self` / `anchor` | 需复核 + **授权** | 反思 + 验证 + 人工裁定（你的授权确认） |
+
+默认配置：`MDCG_WRITE_GATE=enforce`（不配就是这个值，拼错也回落 enforce）；复核通道用 `MDCG_REVIEW_CHANNELS=hive,subagent` 声明，未声明时知识层及以上拒写。
+
+写入：
+
+```python
+cg(op='write', layer='contextual', content='# 功能名：…\n# 生效条件：…\n# 子功能：…\n# 执行：…\n# 验证方式：…\n# 不适用条件：…')
+```
+
+正文按 **CCG 六要素**写；返回 `committed` 才是真的落盘。被拒时先声明复核通道，或把这条落到情景层——别为一条临时结论去关闸。详见 [权限与复核模型](docs/ops/权限与复核模型.md) 与 [教程 §5.6](docs/灵枢使用教程.md)。
 
 ## 公开评测
 
-Ornn8 中文长对话 **675／714**（0.11.2 交接脚本 `recall`，与 DSH 默认入口分列，提交方自动判分）。[实验报告](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) · [评测总览](docs/eval/评测总览.md)
+Ornn8 第三方题库 **675/714（94.5%）**（0.11.2 交接脚本 `recall` 入口，与 DSH 默认入口分列，由 Ornn8 判分链自动判分）。[实验报告](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) · [评测总览](docs/eval/评测总览.md)
 
 ## 🤝 贡献与验证文化
 
@@ -48,4 +71,4 @@ Ornn8 中文长对话 **675／714**（0.11.2 交接脚本 `recall`，与 DSH 默
 
 **[设计者视角元技能](skills/skills/designer-perspective/)** 帮 DeepSeek 在复杂任务里先做判断，再动手。围绕「该不该做、为什么做、条件够不够」核对目标、证据与前提，并说清还缺什么、怎么验证。
 
-[文档目录](docs/README.md) · [版本与升级](CHANGELOG.md) · [灵枢 1.0 路线](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [MIT](LICENSE)
+[文档目录](docs/README.md) · [版本与升级](CHANGELOG.md) · [MIT](LICENSE)

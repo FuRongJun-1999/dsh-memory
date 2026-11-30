@@ -30,17 +30,40 @@
 
 ## Quick setup (DSH)
 
+**Current version `0.11.2`** (npm `latest`) · latest host verification baseline: `0.11.1` on DSH `0.2.2-rc.3`
+
 **[Official usage guide (Chinese)](docs/灵枢使用教程.md)**
 
 ```bash
 dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
 ```
 
-Read-only by default. Configure credentials to enable writes. DSH automatically recalls recent memory from the current session. Use `cg(op=read)` or `mdcg_recall` to query across sessions. See [Installation and operations](docs/en/ops/README.md).
+A write credential is issued automatically on first start; if issuance is unavailable the plugin falls back to read-only guest (reads work, writes do not, and startup warns). DSH recalls recent memory from the current session automatically. Use `cg(op=read)` or `mdcg_recall` to query across sessions. See [Installation and operations](docs/en/ops/README.md).
+
+## Writes and review
+
+The contextual layer is readable and writable; the knowledge and self layers require review, and the self layer additionally requires your authorization.
+
+| Layer | Default | What it needs by default |
+|---|---|---|
+| Contextual `contextual` | **readable + writable** | nothing, written directly |
+| Knowledge `knowledge` | review required | reflection unit (`reflect`) |
+| Structural `structural` | review required | reflection + verification; human adjudication must come from an external signer |
+| Self `self` / `anchor` | review + **authorization** | reflection + verification + human adjudication (your confirmation) |
+
+Default configuration: `MDCG_WRITE_GATE=enforce` (this is the value when unset, and a misspelled value also falls back to enforce). Declare review channels with `MDCG_REVIEW_CHANNELS=hive,subagent`; without them, the knowledge layer and stricter are refused.
+
+Writing:
+
+```python
+cg(op='write', layer='contextual', content='# Function: …\n# Conditions: …\n# Sub-features: …\n# Execution: …\n# Verification: …\n# Not applicable: …')
+```
+
+Write the body in the **CCG six-element** form; only `committed` means it actually landed. If a write is refused, declare review channels first, or put the entry in the contextual layer — do not switch the gate off for one temporary conclusion. See [Permissions and review model (Chinese)](docs/ops/权限与复核模型.md) and [guide section 5.6 (Chinese)](docs/灵枢使用教程.md).
 
 ## Public benchmark
 
-Ornn8 Chinese long-dialogue benchmark **675/714** (0.11.2 evaluation script via `recall`, reported separately from the default DSH path, automatically graded by the submitter). [Report (Chinese)](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) · [Evaluation overview (Chinese)](docs/eval/评测总览.md)
+Ornn8 third-party benchmark **675/714 (94.5%)** (0.11.2 handoff-script `recall` entry, reported separately from the default DSH path, automatically graded by the Ornn8 grading chain). [Report (Chinese)](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) · [Evaluation overview (Chinese)](docs/eval/评测总览.md)
 
 ## 🤝 Contributing and verification
 
@@ -48,4 +71,4 @@ Ornn8 Chinese long-dialogue benchmark **675/714** (0.11.2 evaluation script via 
 
 **[Designer Perspective skill (Chinese)](skills/skills/designer-perspective/)** gives DeepSeek a way to think before acting on complex tasks. It asks whether the action is warranted, why it matters, and whether the prerequisites are met, then surfaces missing information and ways to verify the conclusion.
 
-[Documentation](docs/en/README.md) · [Releases and upgrades](CHANGELOG.en.md) · [LINGSHU 1.0 roadmap](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [MIT](LICENSE)
+[Documentation](docs/en/README.md) · [Releases and upgrades](CHANGELOG.en.md) · [MIT](LICENSE)
