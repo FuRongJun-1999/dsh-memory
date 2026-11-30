@@ -5,7 +5,7 @@
 
 # docs/ directory index
 
-> Directories are split by engineering domain and correspond to the five-part platform overview in the repository README. A new document joins a domain first and is then registered in the matching list on this page; cross-domain items stay at the top level. Before changing the path of the discipline source of truth, check every reference surface (AGENTS.md / the rendering pipeline / md_cg comments).
+> Directories are split by engineering domain. See the [archived platform overview (Chinese)](https://github.com/FuRongJun-1999/dsh-memory/blob/3c85beff63c56ed53a47a3fc05916cde967c0e3b/README.md#-平台全景) for the five-part layout. A new document joins a domain first and is then registered in the matching list on this page; cross-domain items stay at the top level. Before changing the path of the discipline source of truth, check every reference surface (AGENTS.md / the rendering pipeline / md_cg comments).
 
 ## Directory structure
 
