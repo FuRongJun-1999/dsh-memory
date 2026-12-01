@@ -56,6 +56,7 @@ _OP_TABLE = {
             "offset",
             "view",
             "budget_tokens",
+            "detail",
             "dedupe",
             "strict_conditions",
     "exclude_doc",
@@ -1002,11 +1003,12 @@ _OP_TABLE = {
     },
     "status": {
         "doc_order": 34,
-        "doc": "**可验证记忆单元**读面（验证态 unverified|verified|doubted|expired|rechecking + 依赖 depends_on + 双时间轴 valid_from/valid_until + 履历台账）；给 node_id 看单节点全貌、不给看全库摘要、action=ledger 读台账。所有读面返回体统一带 status_head 状态头（✓已验证 / △已修改 / !异常 / ?存疑），hint 亦升级为该格式（MDCG_STATUS_HEAD=0 回退旧文本）。",
+        "doc": "**可验证记忆单元**读面（验证态 unverified|verified|doubted|expired|rechecking + 依赖 depends_on + 双时间轴 valid_from/valid_until + 履历台账）；给 node_id 看单节点全貌、不给看全库摘要、action=ledger/log 读台账，action=coldverify_drain 走管理员受控冷队列消费（dry-run/limit/changed 可审计，不启动常驻线程）。所有读面返回体统一带 status_head 状态头（✓已验证 / △已修改 / !异常 / ?存疑），hint 亦升级为该格式（MDCG_STATUS_HEAD=0 回退旧文本）。",
         "impl": "_status_call",
         "require": "status",
-        "params": (),
+        "params": ("action", "dry_run", "limit"),
         "actions": (
+            "coldverify_drain",
             "ledger",
             "log",
         ),

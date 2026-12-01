@@ -338,7 +338,8 @@ MUTATIONS = (
      '    if a is not None:\n'
      '        try:\n'
      '            a("coldverify_drain", "", dry_run=False, limit=lim,\n'
-     '              processed=st["stats"].get("processed"), errors=len(errs),\n'
+     '              processed=st["stats"].get("processed"),\n'
+      '              changed=st["stats"].get("changed"), errors=len(errs),\n'
      '              requeued=requeued, dead_letter=dead,\n'
      '              queue_size=st["queue_size"], oldest_age_s=st.get("oldest_age_s"))\n'
      "            audit_ok = True\n"

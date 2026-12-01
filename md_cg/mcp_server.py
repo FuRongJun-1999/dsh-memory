@@ -1031,7 +1031,7 @@ KERNEL_TOOLS = [
             marker=_p("string", "whitebox verify_encoding：唯一口令标记（缺省自动生成）"),
             fact=_p("string", "whitebox verify_encoding：待编码事实"),
             questions=_p("array", "whitebox verify_existing：探针问题列表"),
-            action=_p("string", "review: list|decide|rounds|stats|backlog|preview|search；"
+            action=_p("string", "status: coldverify_drain|ledger|log；review: list|decide|rounds|stats|backlog|preview|search；"
                                 "forget: forget|restore；"
                                 "protect: stats|check|mark|snapshot|history|forgetting；"
                                 "identity: observe|anchor|trait|profile|positions|catalog|"
@@ -2434,6 +2434,13 @@ def _status_call(cg, a):
     from . import statushdr, trust
     nid = str(a.get("node_id") or a.get("id") or "").strip()
     act = str(a.get("action") or "").strip().lower()
+    if act == "coldverify_drain":
+        from . import coldverify as _cv
+        # 显式生产入口负责挂载/恢复持久化队列；不启动常驻线程。
+        _cv.attach(cg)
+        return _cv.controlled_drain(
+            cg, limit=a.get("limit", _cv.BATCH_LIMIT),
+            dry_run=bool(a.get("dry_run", False)))
     limit = int(a.get("limit") or 20)
     if act in ("ledger", "log"):
         rows = trust.load_ledger(cg, node_id=nid or None, limit=limit)

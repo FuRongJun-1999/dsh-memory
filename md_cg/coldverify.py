@@ -45,6 +45,20 @@ BATCH_LIMIT = 10
 _VALID_ACTIONS = {"reverify", "propagate_depth", "patrol_check"}
 
 
+def should_enqueue(frontmatter):
+    """判断写入后的节点是否应进入 reverify 队列。
+
+    缺失或未解析的验证态按不入队处理，避免把普通写入
+    伪装成待验证任务；既有 _process 对 unverified 的保护保持不变。
+    """
+    try:
+        from . import trust
+        state = trust.state_of(frontmatter or {})
+    except Exception:
+        return False
+    return state != "unverified"
+
+
 class ColdVerifyQueue:
     """冷路径异步深度验证队列。
 
@@ -57,8 +71,8 @@ class ColdVerifyQueue:
         self._lock = threading.Lock()
         self._worker = None
         self._stop = threading.Event()
-        self._stats = {"enqueued": 0, "processed": 0, "errors": 0,
-                       "skipped": 0}
+        self._stats = {"enqueued": 0, "processed": 0, "changed": 0,
+                       "errors": 0, "skipped": 0}
         self._queue_path = (os.path.join(root, QUEUE_FILE)
                              if root else None)
         self._load_persisted()
@@ -228,6 +242,8 @@ class ColdVerifyQueue:
                 r = self._process(cg, task)
                 results.append(r)
                 self._stats["processed"] += 1
+                if r.get("changed"):
+                    self._stats["changed"] += 1
             except Exception as exc:                    # noqa: BLE001
                 self._stats["errors"] += 1
                 results.append({"node_id": task["node_id"],
@@ -486,7 +502,8 @@ def controlled_drain(cg, *, limit=BATCH_LIMIT, dry_run=False, principal=None):
     if a is not None:
         try:
             a("coldverify_drain", "", dry_run=False, limit=lim,
-              processed=st["stats"].get("processed"), errors=len(errs),
+              processed=st["stats"].get("processed"),
+              changed=st["stats"].get("changed"), errors=len(errs),
               requeued=requeued, dead_letter=dead,
               queue_size=st["queue_size"], oldest_age_s=st.get("oldest_age_s"))
             audit_ok = True
@@ -494,6 +511,7 @@ def controlled_drain(cg, *, limit=BATCH_LIMIT, dry_run=False, principal=None):
             audit_ok = False          # 审计失败不阻断消费（best-effort，同 G8）
     return {"ok": True, "dry_run": False, "limit": lim,
             "processed": len(results) - len(errs),
+            "changed": sum(1 for x in results if x.get("changed")),
             "errors": errs, "skipped": st["stats"].get("skipped"),
             "requeued": requeued, "dead_letter": dead,
             "results": results, "queue_size": st["queue_size"],

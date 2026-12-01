@@ -1166,8 +1166,13 @@ def _after_trust(ctx, out):
     # 冷路径入队（2026-09-19 热温冷分层）：异步深度验证
     try:
         from . import coldverify as _cv
-        _cv.enqueue(cg, nid, action="reverify",
-                    reason="writepipe:after_trust")
+        node = cg.get(nid)
+        fm = (node or {}).get("frontmatter") or {}
+        # unverified 节点由写入链初次落盘，冷验证对此状态明确 no-op；
+        # 不把每次普通写入伪装成待验证任务，避免队列退化为写入流水。
+        if _cv.should_enqueue(fm):
+            _cv.enqueue(cg, nid, action="reverify",
+                        reason="writepipe:after_trust")
     except Exception:                                  # noqa: BLE001
         pass  # 入队失败不阻断写入
 
