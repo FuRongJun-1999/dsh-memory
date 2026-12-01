@@ -514,7 +514,9 @@ def ensure_repo(root: str, git_dir_path: str) -> dict:
         _git_ok(git_dir_path, root, "init", "-b", BASE_BRANCH)
     for k, v in (("user.name", GIT_USER_NAME), ("user.email", GIT_USER_EMAIL),
                  ("core.quotepath", "false"),
-                 ("core.autocrlf", "false"), ("core.eol", "lf")):
+                 ("core.autocrlf", "false"), ("core.eol", "lf"),
+                 ("commit.gpgsign", "false"),
+                 ("tag.gpgsign", "false")):
         _git(git_dir_path, root, "config", k, v)
     return {"created": created, "git_dir": git_dir_path}
 

@@ -162,6 +162,25 @@ def g0():
        and S.SHADOW_DIRNAME == "shadow",
        "G0e 三个落点常量与 §4.1 的布局逐字一致")
 
+    # issue #1067：内部快照仓库不得继承用户全局签名配置。
+    G = os.path.join(state, "sleep", "lib.git")
+    global_cfg = os.path.join(state, "global.gitconfig")
+    with open(global_cfg, "w", encoding="utf-8") as f:
+        f.write("[commit]\n    gpgsign = true\n[tag]\n    gpgsign = true\n")
+    old_global = os.environ.get("GIT_CONFIG_GLOBAL")
+    os.environ["GIT_CONFIG_GLOBAL"] = global_cfg
+    try:
+        S.ensure_repo(root, G)
+        for key in ("commit.gpgsign", "tag.gpgsign"):
+            got = S._git(G, root, "config", "--get", key)
+            ok(got.returncode == 0 and got.stdout.strip() == "false",
+               "G0f %s 显式关闭全局签名继承" % key, got.stdout.strip())
+    finally:
+        if old_global is None:
+            os.environ.pop("GIT_CONFIG_GLOBAL", None)
+        else:
+            os.environ["GIT_CONFIG_GLOBAL"] = old_global
+
 
 # ---------------------------------------------------------------- G1
 def g1():
