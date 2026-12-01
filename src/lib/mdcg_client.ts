@@ -418,13 +418,14 @@ export class MdcgClient {
           id: String(node['id'] ?? it['id'] ?? ''),
           score: Number.isFinite(score) ? score : 0,
           basis: String(fm['verification_basis'] ?? node['verification_basis'] ?? ''),
+          state: String(fm['verification_state'] ?? node['verification_state'] ?? 'unverified'),
           content: String(node['content'] ?? ''),
         }
       })
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score)
     const best = scored[0]
-    if (best && best.score > 0 && STRONG_BASIS.has(best.basis)) {
+    if (best && best.score > 0 && best.state === 'verified' && STRONG_BASIS.has(best.basis)) {
       return {
         judgment: `采纳：认知图已有强依据节点 ${best.id}（basis=${best.basis}）`,
         best: truncateSafe(stripLoneSurrogates(best.content), 200),   // issue #762
@@ -434,7 +435,7 @@ export class MdcgClient {
     }
     if (best && best.score > 0) {
       return {
-        judgment: `待定：命中节点 ${best.id} 但依据不足（basis=${best.basis || 'unknown'}）`,
+        judgment: `待定：命中节点 ${best.id}（state=${best.state}，basis=${best.basis || 'unknown'}）`,
         best: truncateSafe(stripLoneSurrogates(best.content), 200),   // issue #762
         d_norm: -1,
         record_id: best.id,

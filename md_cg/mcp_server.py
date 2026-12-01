@@ -2132,7 +2132,7 @@ _READ_SLIM_DROP_TOP = ("path_fingerprint", "provenance",
                        "timeline_groups", "paths", "path_truncation")
 _READ_SLIM_DROP_META = ("path_fingerprint", "provenance", "paths", "path_truncation")
 _READ_SLIM_KEEP_FM = ("layer", "tags", "importance", "created_at",
-                      "verification_state", "sensitivity", "protected")
+                      "verification_state", "verification_basis", "sensitivity", "protected")
 # issue #1010：白名单曾漏掉**契约/安全字段**（untrusted 安全标记、excerpt 摘录元数据、
 # ref/ref_kind 引用、usable/relaxed/code 严格条件回执、metadata/provenance 出处）⇒ 9 项守护
 # 测试红。判据不是「猜字段」而是「谁在契约/安全面被点名」，故按来源分组列出。

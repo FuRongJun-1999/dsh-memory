@@ -41,8 +41,9 @@ def _sample():
         'results': [{'node': {'id': 'n2', 'path': 'knowledge/x.md', 'content': '正文二',
                               'frontmatter': {'layer': 'knowledge', 'tags': ['a'],
                                               'importance': 0.7, 'score_raw': 'y',
+                                              'verification_state': 'verified', 'verification_basis': 'test',
                                               'condition_space': {'z': 1}},
-                              'verification_state': 'unverified'},
+                              'verification_state': 'verified'},
                      'score': 0.9, 'state': 'ACCEPT', 'reason': 'r'}],
     }
 
@@ -90,6 +91,8 @@ def main():
         fm = s['results'][0]['node'].get('frontmatter') or {}
         ok('score_raw' not in fm and 'condition_space' not in fm, '④ frontmatter 评分字段被摘', fm)
         ok('layer' in fm and 'tags' in fm and 'importance' in fm, '④ frontmatter 可读字段保留', fm)
+        ok((fm.get('verification_state'), fm.get('verification_basis')) == ('verified', 'test'),
+           '④ 精简模式同时保留验证状态和依据', fm)
         ok(s['results'][0]['node']['id'] == 'n2', '④ node id 保留')
         ok(s['results'][0]['score'] == 0.9 and s['results'][0]['state'] == 'ACCEPT',
            '④ results 评分与状态保留')
