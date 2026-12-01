@@ -1732,6 +1732,9 @@ KERNEL_TOOLS = [
             incremental=_p("boolean", "index_code/index_doc：按 _refindex.json 水位跳过"
                                      "未变文件（默认否=全量重切，保证不漏召回）；"
                                      "传 sensitivity 覆盖时自动退回全量"),
+            reviewed_by=_p("array", "index_doc / review decide 的复核单元或凭据列表。"
+                           "index_doc 对每个章节节点核验，单元名需有复核证据。",
+                           items={"anyOf": [{"type": "string"}, {"type": "object"}]}),
             allow_nested=_p("boolean", "index_code/index_doc：显式允许与已索引根互相嵌套（issue #754）；默认拒绝——同一物理文件会因「相对 root 的 path」不同而生成两套节点"),
             max_nodes=_p("integer", "ref action=check：最多巡检节点数（默认 2000，"
                                     "越限返回 truncated=true）"),
@@ -5045,7 +5048,7 @@ def _cg_dispatch(cg, a):
         _cf = []                         # #352-E：同 id 已被另一个源根占用 ⇒ 不覆写
         ids, sens_counts = refindex.add_items(
             cg, items, kind="doc_ref", root=root, layer=layer,
-            sensitivity=a.get("sensitivity"), conflicts=_cf)
+            sensitivity=a.get("sensitivity"), reviewed_by=a.get("reviewed_by"), conflicts=_cf)
         for _c in _cf:                   # 同上：冲突源文件的水位一并丢掉
             led.drop(_c.get("src") or os.path.join(root, _c.get("path") or ""))
         led.save()
