@@ -14,6 +14,16 @@
 
 - **Ornn8 第三方判分口径进入 README、教程与评测总览**：新增 [Ornn8 判分报告](docs/eval/ornn8-memory-plugin-evaluation-20261130.md) 入口与「三口径不可横比」说明——官方榜单 DSH 原生 **363/714**、作者自测 0.10.0 补丁包 **642/714**（未复核）、本次交接脚本 recall **675/714** 与同提示词 MCP `read` **98/132**（MemU 默认自动注入 548/714、81/132）。同时写明公开面（714 题题面 / histories / review-only 答案键 / `grade.py` / `read_exam.py`）与交接包（`ids_cls4.json`、`ids_weak_union.json`、`_ornn_answers_prof_v5.py`）的分界。
 
+## [0.11.3] - 2026-12-01
+
+### 修复
+
+- **#1071 控制台挂载兼容**：控制台网页只以 webServer 作为挂载门，在请求期解析 connection，兼容缺少或提供 connection.authentication 的 DSH 宿主；保留 connection.admit() 作为唯一准入判据。
+
+### 文档与发布
+
+- **#1073 npm 包清单**：补齐官方教程、运维文档与 degrade_watch.py，确保随 npm 包分发。
+
 ## [0.11.2] - 2026-11-29
 
 > **发布状态**：npm `latest` 已指向 `0.11.2`，GitHub Release 同步挂出。0.11.1 条目里「npm `latest` 待维护者浏览器验证后发布」的记录是当时的真实状态，作为历史保留不动。
