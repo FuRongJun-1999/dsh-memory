@@ -8,6 +8,7 @@
 """UI 接线纳入仓库的守卫（2026-10-27 使用者裁定）。"""
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -41,10 +42,15 @@ def main():
        (pkg.get("exports") or {}).get("./client"))
 
     ts = open(os.path.join(ROOT, "src", "index.ts"), encoding="utf-8").read()
-    ok("installConsoleWeb" in ts,
-       "A5 接线写在**源** src/index.ts（重新 build 不会丢）")
-    ok(ts.count("installConsoleWeb") >= 2,
-       "A6 import 与调用都在位", ts.count("installConsoleWeb"))
+    # 控制台挂载入口经历过 installConsoleWeb → mountConsoleWeb 的命名演进；
+    # 守卫验证「源文件有同名 import + 调用」，不把具体入口名误当成协议。
+    console_entry = next((name for name in ("mountConsoleWeb", "installConsoleWeb")
+                          if re.search(r"import\s*\{[^}]*\b" + re.escape(name) + r"\b[^}]*\}\s*from", ts)
+                          and re.search(r"\b" + re.escape(name) + r"\s*\(", ts)), None)
+    ok(console_entry is not None,
+       "A5 接线写在**源** src/index.ts（重新 build 不会丢）", console_entry)
+    ok(console_entry is not None,
+       "A6 import 与调用都在位", console_entry)
 
     print("== B 分发面（npm 包要带上安装器与静态资源）")
     files = pkg.get("files") or []
