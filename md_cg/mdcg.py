@@ -3635,7 +3635,7 @@ class MdCG:
             valid_until=None, effective_from=None, effective_until=None,
             believed_at=None, verification_state: str = None,
             importance_source: str = None, check_strength: str = None,
-            uncertain_refs=None, **extra) -> str:
+            uncertain_refs=None, *, _reviewers_for_layer=None, **extra) -> str:
         """写入一个节点。
 
         verification_basis: 外部验证基底（白箱信任的硬门槛），
@@ -3851,11 +3851,12 @@ class MdCG:
         # （无 principal）时该单点本就空转，零回归。属主（clearance 足够）的
         # 显式降密照旧放行。
         _ex346 = (self.index.get("nodes") or {}).get(node_id)
+        review_args = {"reviewers_for_layer": _reviewers_for_layer} if _reviewers_for_layer else {}
         if _ex346 is not None:
             protect.require_layer(self, node_id,
                                   layer=_ex346.get("layer") or None,
                                   sensitivity=_ex346.get("sensitivity") or None,
-                                  actor=extra.get("actor"))
+                                  actor=extra.get("actor"), **review_args)
         protect.guard_write(self, node_id, layer=layer, override=override,
                             actor=extra.get("actor"))
         # 节点间自动冲突检测（智能论 §十一 情绪二阶 / 条件论「反题」/ :273 递归约束）
@@ -4127,7 +4128,7 @@ class MdCG:
             # 次序与 N221/N131/N209 一致：principal 层闸在先、引擎保护闸在后。
             protect.require_layer(self, node_id, layer=_prev_layer,
                                   sensitivity=prev_entry.get("sensitivity"),
-                                  actor=extra.get("actor"))
+                                  actor=extra.get("actor"), **review_args)
             if _prev_layer and _prev_layer != layer:
                 protect.guard_move(self, node_id, layer, override=override,
                                    actor=extra.get("actor"))

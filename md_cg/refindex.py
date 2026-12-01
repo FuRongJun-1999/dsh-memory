@@ -542,7 +542,7 @@ def root_clash(cg, nid, kind, root):
 
 # 生效条件：kind == 'code_ref' 时按 codeindex.node_id/render 写入 cg（tags 含 'code'、code_ref=_code_ref(it, root)），kind == 'doc_ref' 时按 docindex 写入（tags 含 'doc'、doc_ref=_doc_ref(it, root, src_of(it))、密级取自 docindex.sensitivity_for(it['path'], sensitivity)），其他 kind 抛 ValueError；写入前逐条过 root_clash（#352-E）：同 id 已被**另一个源根**占用时不覆写，把该条并入 conflicts（conflicts 为真值时）并**跳过**（该条 id 不进 ids）；返回 (ids, sens)。
 def add_items(cg, items, *, kind: str, root: str, layer=None, sensitivity=None,
-              layer_of=None, src_of=None, extra_of=None, conflicts=None):
+              reviewed_by=None, layer_of=None, src_of=None, extra_of=None, conflicts=None):
     """把索引条目写进认知图（code / doc 的落盘细节收在这里，唯一实现）。
 
     - `layer=None` → 默认 `knowledge`（与代码节点同层，保证进默认召回）。
@@ -554,12 +554,20 @@ def add_items(cg, items, *, kind: str, root: str, layer=None, sensitivity=None,
       `session/workspace/dsh_session_uuid` 走这里，免得在 `logref` 里
       复制一遍 doc 分支而与本函数漂移）。与既有 `layer_of` 同款逐条钩子。
     - doc 节点：密级走 `docindex.sensitivity_for`（只可能更严）；返回密级分布。
+    - `reviewed_by` 原样交给受控写入口，由其按节点核验复核依据。
     - `condition_space` 走 `codeindex/docindex.condition_space`，与正文的
       `# 生效条件：` 行**同源**——改造前此处只写 `observation_position` 单槽，
       而单槽不是生效条件，于是 frontmatter 的条件空间形同未声明。
     返回 (ids, sens_counts)。
     """
     from . import codeindex, docindex
+    review_args = {}
+    if reviewed_by is not None:
+        # 普通图会把额外参数存入节点，复核凭据只能交给消费它的写入闸。
+        from .mdcos import MdCGSecure
+        if not isinstance(cg, MdCGSecure):
+            raise ValueError("reviewed_by 需要使用 MdCGSecure 写入")
+        review_args["reviewed_by"] = reviewed_by
     ids, sens = [], {}
     for it in items:
         if kind == "code_ref":
@@ -585,6 +593,7 @@ def add_items(cg, items, *, kind: str, root: str, layer=None, sensitivity=None,
                 condition_space=codeindex.condition_space(it),
                 verification_basis=it.get("basis") or "compiler",
                 code_ref=_code_ref(it, root),
+                **review_args,
             )
         else:                                      # doc_ref
             level = it.get("level")
@@ -612,6 +621,7 @@ def add_items(cg, items, *, kind: str, root: str, layer=None, sensitivity=None,
                 verification_basis="data",
                 sensitivity=s,
                 doc_ref=_doc_ref(it, root, src_of(it) if src_of else None),
+                **review_args,
                 **(extra.get("attrs") or {}),
             )
         ids.append(nid)
