@@ -13,6 +13,7 @@
  */
 import { join, dirname } from 'node:path';
 import { readFileSync, mkdirSync, appendFileSync, existsSync, writeFileSync, renameSync } from 'node:fs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 const HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -249,7 +250,7 @@ function nsfwCheck(text) {
 }
 let roles = [];
 async function refreshRoles() {
-  const r = await fetch('/roleplay/api/roles').then(x => x.json());
+  const r = await fetch('/roleplay/api/roles', { headers: apiHeaders() }).then(x => x.json());
   roles = r.roles || [];
   const sel = $('roleSel');
   sel.innerHTML = '';
@@ -483,7 +484,7 @@ window.addEventListener('resize', function () { if (chat) chat.scrollTop = chat.
  * @param capability 「身体」能力后端桥（可选）；为 null 时生成接口 fail-closed。
  * @param mdcg       大脑客户端（认知图，唯一真源）；为 null 时落图静默跳过。
  */
-export async function installRoleplayWeb(ctx, capability, config, disposers, mdcg: any = null) {
+export async function installRoleplayWeb(ctx, capability, config, disposers, mdcg: any = null, options: any = null) {
     // 身体能力后端未接入时的统一提示（fail-closed：不编造回复）。
     const CAP_ABSENT_MSG = '角色生成能力未接入：该能力属「身体」（AEIS 能力库），'
         + '主仓已剥离，仅保留转录/历史/翻译/落图。'
@@ -534,11 +535,17 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
         // 任意来源可改写角色数据）。403 文案引导配置：设 ROLEPLAY_EDIT_KEY
         // 并在请求带 x-edit-key 头即可恢复编辑。
         const EDIT_KEY = process.env.ROLEPLAY_EDIT_KEY || '';
+        const EDIT_KEY_DIGEST = EDIT_KEY
+            ? createHash('sha256').update(EDIT_KEY, 'utf8').digest()
+            : null;
         const requireEditKey = (req) => {
             if (!EDIT_KEY)
                 return false;                    // P1-2：未配置 = 拒绝（fail-closed）
-            const h = (req.headers && req.headers['x-edit-key']) || '';
-            return h === EDIT_KEY;
+            const raw = (req && req.headers && req.headers['x-edit-key']) || '';
+            const h = Array.isArray(raw) ? String(raw[0] ?? '') : String(raw);
+            if (!h || !EDIT_KEY_DIGEST)
+                return false;
+            return timingSafeEqual(createHash('sha256').update(h, 'utf8').digest(), EDIT_KEY_DIGEST);
         };
         // V21-1（批次 34，外部报告）：真分支此前误写自调用（无限递归 → 配了
         // key 反而 500 且泄露内部异常文本）。两分支都是终止文案：已配置 =
@@ -583,14 +590,36 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             }
             catch { /* 忽略 */ }
         };
-        // 稳定会话：角色+固定会话 id，让引擎的会话上下文与记忆标签跨轮连续（无限上下文）
-        // P1 完善（GPT 审查·会话隔离）：开源无身份认证，但必须做客户端实例隔离——
-        // 此前所有用户共用 session `web-main:<role>` + 同一转录文件，多浏览器/多设备
-        // 对话互相串线、看到彼此历史。现在按浏览器客户端生成的 client_id（x-client-id
-        // 头，localStorage 持久化）隔离 session 与转录文件；无 header 的旧客户端落 shared。
-        const clientIdOf = (req) => {
-            const h = (req.headers && req.headers['x-client-id']) || '';
-            return /^[A-Za-z0-9_-]{1,64}$/.test(h) ? h : 'shared';
+        // 宿主身份划分会话和转录，浏览器标识只在该身份内区分设备。
+        const legacyOwners = new Map();
+        const legacyKey = (role, device) => JSON.stringify([role.toLowerCase(), (device || 'shared').toLowerCase()]);
+        // 老转录没有主体字段，只有本机管理员确认的角色/设备才能关联到已认证身份。
+        const ownershipFile = join(roleDataDir, 'legacy-session-owners.json');
+        if (existsSync(ownershipFile)) {
+            try {
+                const bindings = JSON.parse(readFileSync(ownershipFile, 'utf8'));
+                for (const binding of bindings) {
+                    const { roleId, deviceId, subject } = binding;
+                    if (typeof roleId !== 'string' || typeof deviceId !== 'string'
+                        || (deviceId && !/^[A-Za-z0-9_-]{1,64}$/.test(deviceId))) continue;
+                    const key = legacyKey(roleId, deviceId);
+                    legacyOwners.set(key, legacyOwners.has(key) ? null : { roleId, deviceId, subject: JSON.stringify(subject) });
+                }
+            } catch {
+                legacyOwners.clear();
+                ctx.logger?.warn?.('角色扮演旧会话归属文件无法读取');
+            }
+        }
+        const sessionIds = (req, role, subject) => {
+            const header = req.headers?.['x-client-id'];
+            const validDevice = typeof header === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(header);
+            const device = validDevice ? header : '';
+            const current = 'authv2-' + createHash('sha256').update(JSON.stringify([subject, device])).digest('hex');
+            const legacyId = device || 'shared';
+            const owner = legacyOwners.get(legacyKey(role, device));
+            const legacy = (header === undefined || validDevice) && owner?.roleId === role && owner.deviceId === device
+                && owner.subject === JSON.stringify(subject) ? legacyId : null;
+            return { current, legacy };
         };
         const sessionFor = (roleId, clientId) => `web-${clientId}:${roleId}`;
         // —— 自定义翻译（现实词 ↔ 扮演词）——
@@ -604,10 +633,19 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
         // P1-3（批次 26 外部审查报告）：角色 id 白名单——role 从 URL 提取后
         // 直接作 meta 对象键，`__proto__` 键会劫持 Object.prototype（污染插件
         // 与 DSH 宿主共享的同进程对象）。白名单字符集 + 显式拒绝危险键。
-        const _BAD_ROLE_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+        const _BAD_ROLE_IDS = new Set(['__proto__', 'constructor', 'prototype', '.', '..']);
         const validRoleId = (role) => typeof role === 'string'
-            && /^[A-Za-z0-9_.-]{1,64}$/.test(role)
+            && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(role)
+            && !role.includes('..')
             && !_BAD_ROLE_IDS.has(role);
+        const safeDecodeRole = (seg) => {
+            try {
+                return decodeURIComponent(seg || '');
+            }
+            catch {
+                return '';
+            }
+        };
         // meta 字典统一 null 原型——即使存量文件已被写入危险键，
         // meta['__proto__'] 也只是普通 own 属性，不再劫持原型链。
         const toNullProto = (o) => (o && typeof o === 'object')
@@ -706,14 +744,69 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ ok: false, error }));
         };
+        const requireHostConnection = Boolean(options && options.requireHostConnection);
+        const getHostConnection = () => {
+            try {
+                if (ctx && typeof ctx.get === 'function')
+                    return ctx.get('connection');
+            }
+            catch { /* Cordis strict inject guard */ }
+            return ctx && ctx.connection;
+        };
+        const hasHostConnectionService = () => {
+            try {
+                if (ctx && typeof ctx.get === 'function')
+                    return Boolean(ctx.get('connection', false));
+            }
+            catch { /* 忽略 */ }
+            return Boolean(ctx && ctx.connection);
+        };
+        const admitHost = async (req, res) => {
+            const conn = getHostConnection();
+            const mustAdmit = requireHostConnection || Boolean(conn) || hasHostConnectionService();
+            if (!mustAdmit)
+                return { subject: null };
+            if (!conn || typeof conn.admit !== 'function') {
+                denyJson(res, 503, 'host_auth_unavailable');
+                return false;
+            }
+            let admission;
+            try {
+                admission = await conn.admit(req);
+            }
+            catch {
+                denyJson(res, 503, 'host_auth_error');
+                return false;
+            }
+            if (!admission || typeof admission !== 'object' || 'rejection' in admission) {
+                const rawCode = admission && typeof admission === 'object' ? admission.rejection : 403;
+                const code = (typeof rawCode === 'number' && rawCode >= 400 && rawCode < 600) ? rawCode : 403;
+                denyJson(res, code, code === 401 ? 'host_unauthenticated' : 'host_admission_rejected');
+                return false;
+            }
+            const peer = admission.peer;
+            const principal = peer?.principal;
+            const { accountId, issuer } = principal ?? {};
+            const valid = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 256;
+            if (accountId !== undefined || issuer !== undefined) {
+                return { subject: valid(issuer) && valid(accountId) ? ['account', issuer, accountId] : null };
+            }
+            // DSH 的 owner 是本机唯一所有者。桌面和令牌认证可分别创建代表它的 Peer。
+            return { subject: principal?.kind === 'owner' ? ['local-owner'] : null };
+        };
         const sameOrigin = (req) => {
             const headers = (req && req.headers) || {};
-            const origin = String(headers.origin || '');
-            const host = String(headers.host || '');
+            const origin = String(headers.origin || '').trim();
+            const host = String(headers.host || '').trim();
             if (!origin)
                 return true;                     // 无 Origin：同源导航/服务端调用，写方法在下面另行要求 JSON
+            if (!host)
+                return false;                    // 缺 Host 时拒绝（防 Origin: file:// 与空 Host 命中 "" === ""）
             try {
-                return new URL(origin).host === host;
+                const parsed = new URL(origin);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+                    return false;
+                return Boolean(parsed.host) && new URL(origin).host === host;
             }
             catch {
                 return false;
@@ -721,7 +814,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
         };
         const admit = (req, res) => {
             const headers = (req && req.headers) || {};
-            if (String(headers['sec-fetch-site'] || '') === 'cross-site') {
+            if (String(headers['sec-fetch-site'] || '').trim().toLowerCase() === 'cross-site') {
                 denyJson(res, 403, 'cross_site_rejected');
                 return false;
             }
@@ -740,10 +833,20 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
             return true;
         };
         const handler = async (req, res) => {
+            const hostAuth = await admitHost(req, res);
+            if (!hostAuth)
+                return;
             if (!admit(req, res))
                 return;
-            const url = new URL(req.url ?? '/', 'http://x');
             try {
+                let url;
+                try {
+                    url = new URL(req.url ?? '/', 'http://x');
+                }
+                catch {
+                    denyJson(res, 400, 'invalid_request_url');
+                    return;
+                }
                 const isPage = url.pathname === '/roleplay' || url.pathname === '/roleplay/';
                 if (req.method === 'GET' && isPage) {
                     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -780,7 +883,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         res.end(JSON.stringify({ ok: false, error: editKeyHint() }));
                         return;
                     }
-                    const role = decodeURIComponent(url.pathname.split('/')[4]);
+                    const role = safeDecodeRole(url.pathname.split('/')[4]);
                     if (!validRoleId(role)) {
                         // issue #1009 第 4 项：本读面此前只过 edit-key、不校验角色 id；
                         // role 会拼进文件路径（getRoleItems），越界字符＝目录穿越。
@@ -810,7 +913,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     const p = JSON.parse(body);
-                    const role = decodeURIComponent(url.pathname.split('/')[4]);
+                    const role = safeDecodeRole(url.pathname.split('/')[4]);
                     if (!validRoleId(role)) {
                         // issue #1009 第 4 项：同 GET 面，写路径拼接前先校验。
                         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -874,7 +977,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     const p = JSON.parse(body);
-                    const role = decodeURIComponent(url.pathname.split('/')[4]);
+                    const role = safeDecodeRole(url.pathname.split('/')[4]);
                     if (!validRoleId(role)) {
                         // P1-3：__proto__/constructor/prototype 及越界字符拒绝
                         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -933,7 +1036,8 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     // P1 完善（会话隔离）：按客户端实例隔离 session 与转录
-                    const cid = clientIdOf(req);
+                    if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
+                    const { current: cid, legacy } = sessionIds(req, role, hostAuth.subject);
                     // —— 服务端内容分级硬拦截（不依赖前端，法律与协议保护）——
                     // 未成年 + 性 = 一律拒绝（国家法律 + 未成年人保护）；NSFW 词提示年龄确认
                     const NSFW_WORDS = ['做爱', '性交', '性行为', '口交', '肛交', '高潮', '自慰', '射精', '色情', '裸体', '脱光', '爱抚', '挑逗', '性器官', '插入', '内射', '强暴'];
@@ -957,7 +1061,7 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                     appendTranscript(role, { time: Date.now(), role: 'user', text: p.message }, cid);
                     void toGraph('user-turn', (g) => g.writeTranscript(role, cid, 'user', p.message));
                     const r = await capability.callTool('roleplay_chat', {
-                        message: p.message, role_id: role, session_id: sessionFor(role, cid), data_dir: roleDataDir,
+                        message: p.message, role_id: role, session_id: sessionFor(role, legacy || cid), data_dir: roleDataDir,
                     });
                     const text = typeof r === 'string' ? r : (r?.content?.[0]?.text ?? JSON.stringify(r));
                     let parsed;
@@ -988,6 +1092,11 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     const role = url.searchParams.get('role_id') || 'protocol-guide';
+                    if (!validRoleId(role)) {
+                        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                        res.end(JSON.stringify({ ok: false, error: '非法角色 id（白名单 ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$，不含 ..）', pairs: [] }));
+                        return;
+                    }
                     const settings = readTransSettings();
                     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
                     res.end(JSON.stringify({ pairs: getTranslations(role), mode: (settings[role] && settings[role].mode) || 'input_only' }));
@@ -1040,9 +1149,18 @@ export async function installRoleplayWeb(ctx, capability, config, disposers, mdc
                         return;
                     }
                     const role = url.searchParams.get('role_id') || 'protocol-guide';
-                    // P1 完善（会话隔离）：按客户端实例读各自转录
+                    if (!validRoleId(role)) {
+                        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                        res.end(JSON.stringify({ ok: false, error: '非法角色 id（白名单 ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$，不含 ..）', history: [] }));
+                        return;
+                    }
+                    if (!hostAuth.subject) return denyJson(res, 403, 'host_account_required');
+                    const { current, legacy } = sessionIds(req, role, hostAuth.subject);
+                    const recent = readTranscript(role, current);
+                    const history = legacy && recent.length < TRANSCRIPT_TAIL_MAX
+                        ? readTranscript(role, legacy).concat(recent).slice(-TRANSCRIPT_TAIL_MAX) : recent;
                     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-                    res.end(JSON.stringify({ history: readTranscript(role, clientIdOf(req)) }));
+                    res.end(JSON.stringify({ history }));
                     return;
                 }
                 if (req.method === 'POST' && url.pathname === '/roleplay/api/roles') {

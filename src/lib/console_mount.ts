@@ -17,11 +17,15 @@
 //   - 另起嵌套 inject(['connection.authentication'])，就绪时记下其上下文；
 //   - 请求期：嵌套上下文在 ⇒ 用它读 connection（0.2.3+）；宿主根本没有该服务 ⇒ 用 webServer
 //     上下文读（rc.x）；宿主有该服务但尚未就绪 ⇒ 返回 undefined，由 handler 回 503「尚未就绪」。
+import { installRoleplayWeb } from './roleplay_web.js'
 import type { Context } from '@deepseek-ai/cordis'
 // @ts-ignore —— console_web.mjs 由 scripts/build_ui.py 从 ui/minimal/payload 铺出（JS，无类型声明）
 import { installConsoleWeb } from './console_web.mjs'
 
 type Disposer = () => unknown
+
+type WebContext = { get(name: string, strict?: boolean): unknown; readonly logger: Context["logger"] }
+type WebInstaller = (ctx: WebContext, config: unknown, disposers: Disposer[], mdcg: unknown) => void
 
 export function connectionResolver(webCtx: Context, getAuthCtx: () => Context | undefined): () => unknown {
   return () => {
@@ -33,12 +37,24 @@ export function connectionResolver(webCtx: Context, getAuthCtx: () => Context | 
   }
 }
 
+export function mountRoleplayWeb(
+  ctx: Context,
+  capability: unknown,
+  config: unknown,
+  disposers: Disposer[],
+  mdcg: unknown,
+): void {
+  mountConsoleWeb(ctx, config, disposers, mdcg, (routed, cfg, cleanup, graph) => {
+    void installRoleplayWeb(routed, capability, cfg, cleanup, graph, { requireHostConnection: true })
+  })
+}
+
 export function mountConsoleWeb(
   ctx: Context,
   config: unknown,
   disposers: Disposer[],
   mdcg: unknown,
-  install: typeof installConsoleWeb = installConsoleWeb,
+  install: WebInstaller = installConsoleWeb,
 ): void {
   ctx.inject(['webServer'], (webCtx: Context) => {
     let authCtx: Context | undefined

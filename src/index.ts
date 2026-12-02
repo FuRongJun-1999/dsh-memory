@@ -1,5 +1,5 @@
 // @ts-ignore UI helper is copied by build-ui.mjs
-import { mountConsoleWeb } from './lib/console_mount.js'
+import { mountConsoleWeb, mountRoleplayWeb } from './lib/console_mount.js'
 /**
  * @furongjun1999/dsh-memory —— 灵枢 DeepSeek Harness 插件
  * （大脑唯一真源 = md_cg 认知图；aeis 能力库已下线）
@@ -54,7 +54,6 @@ import { LingshuBridge, type McpCallResult } from './bridge.js'
 import { registerLingshuTools, type ToolSelection } from './tools.js'
 import { installMemoryHooks, type MemoryHooksOptions } from './hooks.js'
 // LIB 本地库：角色扮演网页 / 互维维护 / 白箱 LLM 适配器统一收在 src/lib/。
-import { installRoleplayWeb } from './lib/roleplay_web.js'
 import { MdcgClient } from './lib/mdcg_client.js'
 // 解释器解析（issue #19）：默认值按平台取（Windows: python / 其它: python3），
 // 可用 env MDCG_PYTHON 覆盖；此前写死 'python' 使 Linux/macOS 首装即挂。
@@ -491,7 +490,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     disposers.push(installMemoryHooks(ctx, mdcg, config.memory))
     // 角色扮演网页（同源挂载 /roleplay）：生成能力走可选「身体」后端（capability），
     // 转录/历史/翻译/落图走大脑（mdcg）。capability=null 时生成接口 fail-closed。
-    await installRoleplayWeb(ctx, capability, config, disposers, mdcg)
+    mountRoleplayWeb(ctx, capability, config, disposers, mdcg)
     // 控制台网页（/lingshu）：只以 webServer 为挂载门；connection / connection.authentication
     // 在请求期解析，兼容 DSH 0.2.2-rc.x（无 connection.authentication）与 0.2.3+（admit 依赖它）。
     // 见 src/lib/console_mount.ts 与 issue #1071（#1024 的 inject 门在 rc.x 上永不触发）。
