@@ -13,7 +13,7 @@
      全非 0，CLOCK$ 与 clock$ 均为 0（NT 不认它是 DOS 设备名）；
   ② 归一判据  GetFullPathNameW 不把「<目录>\\clock$」吞成 \\\\.\\clock$（真设备名会吞）；
   ③ 实建判据  os.makedirs / CreateDirectoryW 建得成，写入读回一致，listdir 可见；
-              \\\\.\\clock$ 打不开（而 \\\\.\\aux、\\\\.\\nul、\\\\.\\conin$ 都打得开）。
+              \\\\.\\clock$ 打不开，\\\\.\\nul 可打开作为对照。
 仓库自己的记录同口径：docs/eval/发布11_外报六连修与世界模型底座_v1.0.md 已写明
 「实测 com0/lpt0/com10/lpt10/clock$ 不保留」。真源位置＝md_cg/datapath.py 的
 _RESERVED_DEVICE_NAMES（模块自持、末段直判的唯一清单，**不另起一份**）。
@@ -175,20 +175,18 @@ if _is_nt():
                r_clock == 0, r_clock)
         _check("A6 对照：AUX / CONOUT$ 均非 0（判据非恒零）",
                (r_aux or 0) > 0 and (r_conout or 0) > 0, (r_aux, r_conout))
-    # 设备命名空间对照：\\.\clock$ 打不开，而真设备名打得开
+    # NUL 始终可用。AUX 依赖串口，CONIN$ 依赖控制台，两者的可打开性取决于宿主。
     opened = {}
-    for n in ("aux", "nul", "conin$", "clock$"):
+    for n in ("nul", "clock$"):
         try:
             fd = os.open("\\\\.\\" + n, os.O_RDONLY)
             os.close(fd)
             opened[n] = True
-        except Exception:                          # noqa: BLE001
+        except OSError:
             opened[n] = False
     _check("A6 \\\\.\\clock$ 打不开（不是设备）", opened.get("clock$") is False,
            opened)
-    _check("A6 对照：\\\\.\\aux / \\\\.\\nul / \\\\.\\conin$ 都打得开（判据非恒假）",
-           opened.get("aux") and opened.get("nul") and opened.get("conin$"),
-           opened)
+    _check("A6 对照：\\\\.\\nul 能打开（判据非恒假）", opened["nul"], opened)
 else:
     _skip("A6 内核判据面", "非 Windows")
 

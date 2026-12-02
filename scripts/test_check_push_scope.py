@@ -68,8 +68,12 @@ def _skip(name, why):
 
 
 def _git(cwd, args):
+    # The synthetic repo's configured identity must also be the author of its commits.
+    env = os.environ.copy()
+    for key in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+        env.pop(key, None)
     return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True,
-                          text=True, encoding="utf-8", errors="replace", timeout=120)
+                          text=True, encoding="utf-8", errors="replace", timeout=120, env=env)
 
 
 def _mk_repo(tmp):

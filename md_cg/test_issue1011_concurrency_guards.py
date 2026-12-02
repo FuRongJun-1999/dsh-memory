@@ -13,6 +13,7 @@ G4  compact 拿不到锁就跳过，不得静默继续 clear 分片
 import os
 import sys
 import tempfile
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -167,18 +168,15 @@ def g4_compact_skips_without_lock():
 def g5_flush_defers_when_lock_busy():
     """落盘拿不到索引锁 ⇒ 本批**退回脏集**（不写盘、不丢），计数留痕，且补唤醒等重试。"""
     cg, _root = _fresh("g5")
-    # 显式开后台落盘：补唤醒只在**异步模式**有意义（同步模式下重试发生在下一次显式 flush，
-    # 没有事件可置；G5d 二者都照实断言，不假装）。
-    cg._async_flush_forced = True
+    cg._async_flush_forced = False
     cg.add("seed_5", "v1", tags=["v1"], layer="knowledge")
     cg.flush()
-    cg._request_flush()                      # 让 _flush_evt 真的建出来
     cg.add("seed_5", "v2", tags=["v2"], layer="knowledge", override=True)
     import md_cg.mdcg as _M
     _orig = _M.FileLock
-    _ev = cg._flush_evt
-    if _ev is not None:
-        _ev.clear()                       # 先清，才能证明「补唤醒」真的发生了
+    # 分两步观察回填和重试。后台线程会在断言前消费事件并写完脏集。
+    cg._async_flush_forced = True
+    cg._flush_evt = _ev = threading.Event()
     class _NeverAcquired:
         def __init__(self, *a, **k):
             self.acquired = False
@@ -204,8 +202,7 @@ def g5_flush_defers_when_lock_busy():
        list(cg._dirty.keys()))
     ok(getattr(cg, "_flush_lock_busy", 0) == 1, "G5c 退让计数留痕（可观测）",
        repr(getattr(cg, "_flush_lock_busy", None)))
-    ok(_ev is not None and _ev.is_set(), "G5d 补一次唤醒（无人再标脏也不会搁浅）",
-       repr(None if _ev is None else _ev.is_set()))
+    ok(_ev.is_set(), "G5d 补一次唤醒（无人再标脏也不会搁浅）", repr(_ev.is_set()))
     # 对照臂：锁正常时这一批照常落盘，且盘面拿到的是 v2（不是 v1）
     cg.flush()
     idx = cg._load_index()
