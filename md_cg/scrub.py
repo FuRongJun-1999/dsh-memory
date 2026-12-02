@@ -65,7 +65,7 @@ import random
 import re
 import time
 
-from . import forgetting, nodefile, protect
+from . import forgetting, nodefile, protect, trust
 from .fsutil import append_jsonl, read_jsonl
 from .mdcg import bigrams
 
@@ -487,8 +487,7 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
 # 纪律：`believed_at`（信念时间）**两族都不入**——它既不是「已结束」也不是「尚未开始」，
 # 而是「体系何时确认此条」的取代/审核锚。键族真源见 md_cg/trust.py（FROM_ALIASES/UNTIL_ALIASES），
 # 两侧新增键须同步（交叉守卫 test_validity_filter）。
-_EXPIRY_KEYS = ("effective_until", "valid_until", "expires_at", "expire_at",
-                "expiry", "deadline", "expired_at")
+_EXPIRY_KEYS = trust.UNTIL_ALIASES + (trust.EXPIRED_FIELD,)
 # issue #665：过程记录（rev_*/rej_*）的固定字段也在此列——它们是展示字段，
 # 逐条取值不同，当键跨节点比对必然误报（假设/否决原因 是 rej 记录的两行）。
 _SKIP_KEYS = ("功能名", "执行", "条件", "来源", "标签", "状态", "备注", "标题",
@@ -601,13 +600,11 @@ def _polarity(content) -> int:
            (1 if any(w in c for w in _POS_WORDS) else 0)
 
 
-# 生效条件：按 _EXPIRY_KEYS 顺序遍历 fm，返回首个满足「键在 fm 中且 _to_ts 非 None 且 ts<now」的 (k, fm.get(k))；该键解析为 None 或 ts≥now 时继续检查后续键，全不满足返回 None。
+# 生效条件：首个可解析的结束字段早于 now 时返回该键及原值，无可用结束字段或尚未到期时返回 None。
 def _expired(fm, now):
-    for k in _EXPIRY_KEYS:
-        if k in fm:
-            ts = _to_ts(fm.get(k))
-            if ts is not None and ts < now:
-                return k, fm.get(k)
+    end, key = trust.first_endpoint(fm, _EXPIRY_KEYS)
+    if end is not None and end < now:
+        return key, fm[key]
     return None
 
 
