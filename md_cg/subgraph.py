@@ -215,11 +215,11 @@ def _indexed_hierarchy_candidates(cg):
     cached = getattr(cg, "_subgraph_candidates", None)
     if cached is not None:
         return cached
-    nodes = cg.index["nodes"]
-    if any("subgraph" not in entry or "edges" not in entry for entry in nodes.values()):
+    entries = list(cg.index["nodes"].items())
+    if any("subgraph" not in entry or "edges" not in entry for _, entry in entries):
         return None  # 老快照缺层级字段，沿用逐节点读取。
     candidates = {}
-    for source, entry in list(nodes.items()):
+    for source, entry in entries:
         for child, parent in _hierarchy_pairs(source, entry):
             candidates.setdefault(parent, []).append((child, source))
     cg._subgraph_candidates = candidates
