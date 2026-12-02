@@ -22,6 +22,16 @@
    }
   },
   {
+   "id": "issue-1085-review-proof",
+   "source": "README.md",
+   "echo": "docs/output/echo/issue-1085-review-proof.md",
+   "anchors": {
+    "理论": "review-proof-fail-closed-v1",
+    "架构": "0.11.3",
+    "本投影": "issue-1085-local-patch"
+   }
+  },
+  {
    "id": "dsh-rc5-compat",
    "source": "README.md",
    "echo": "docs/output/echo/dsh-rc5-compat.md",

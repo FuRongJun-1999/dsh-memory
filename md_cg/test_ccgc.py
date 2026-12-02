@@ -100,7 +100,8 @@ def _fake_serve(jobs, stop, seen):
             prompt = str(spec.get("user_prompt") or spec.get("prompt") or "")
             seen.update({"role": spec.get("role"), "model": spec.get("model"),
                          "prompt_len": len(prompt),
-                         "prompt_has_dialog": "文件摄取分派" in prompt})
+                         "prompt_has_dialog": "文件摄取分派" in prompt,
+                         "prompt_has_reflect": "集成反思上下文样本" in prompt})
             payload = {"verdict": seen.get("verdict") or "accept",
                        "reason": "假单元复核：候选与对话原文一致",
                        "slot_corrections": {}}
@@ -385,6 +386,17 @@ def main():
             # --- V20 MCP 工具面：compile → review → attest/link 三段式 ---
             mcp = _import_mcp()
             ok(mcp is not None, "V20a 工具面可加载")
+            cg_tool = next(t for t in mcp.KERNEL_TOOLS if t.get("name") == "cg")
+            ccg_desc = cg_tool["inputSchema"]["properties"]["ccg"]["description"]
+            ok("reflect_rows" in ccg_desc, "V20a1 MCP schema 声明可选 reflect_rows")
+            blank_verify = units.prompt_for(units.VERIFY, {"node_id": "prompt-probe"})
+            supplied_verify = units.prompt_for(
+                units.VERIFY, {"node_id": "prompt-probe"},
+                reflect_rows=[{"reason": "反思结论样本"}])
+            ok("反思结论样本" not in blank_verify,
+               "V20a2 缺省 reflect_rows 仍为空（向后兼容）")
+            ok("反思结论样本" in supplied_verify,
+               "V20a3 显式 reflect_rows 进入 verify prompt")
             c1 = mcp._ccg_call(cg, {"ccg": {"action": "catalog"}})
             ok(c1["ok"] and "compile" in c1["actions"] and "E041" in c1["errors"],
                "V20b catalog 自描述（动作清单 + 错误码）")
@@ -402,10 +414,13 @@ def main():
             c4 = mcp._ccg_call(cg, {"ccg": {"action": "link", "node_id": "tgt", "apply": True}})
             ok(not c4["ok"], "V20f 自证章不构成准入 → link 拒绝")
             c5 = mcp._ccg_call(cg, {"ccg": {"action": "review", "node_id": "tgt",
+                                            "role": "verify",
+                                            "reflect_rows": [{"reason": "集成反思上下文样本"}],
                                             "jobs": jobs, "blocking": True, "wait_s": 30}})
             ok(c5["state"] == units.HIVE and c5["verdict"] == "ACCEPT" and c5["passed"] is True,
                "V20g review 取回裁决：ok/verdict/passed 三者分离")
             ok(bool((c5.get("attest") or {}).get("ok")), "V20h 拿到裁决即自动签章")
+            ok(seen.get("prompt_has_reflect") is True, "V20h1 verify prompt 收到 reflect_rows")
             c5b = mcp._ccg_call(cg, {"ccg": {"action": "link", "node_id": "tgt",
                                              "apply": True}})
             ok((not c5b["ok"]) and "E052" in str((c5b.get("link") or {}).get("errors")),

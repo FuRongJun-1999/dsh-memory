@@ -9,7 +9,7 @@
  *   `const rawItems = (kr as {items?: unknown})?.items ?? kr`
  * 即按**热层形态** `{ items: [...] }` 取值。但 `op=read` 有两条返回路径：
  *
- *   · 热层命中 `_try_hot_first`（`md_cg/mcp_server.py:3661`）
+ *   · 热层命中 `_try_hot_first`（`md_cg/mcp_server.py:3664`）
  *       `{ ok, query, k, count, items: [{ id, layer, preview, score, source }], source: 'hot', meta }`
  *   · 主库检索（`md_cg/mcp_server.py:3339`）
  *       `{ meta, results: [{ node: { id, path, frontmatter, content, verification_state },

@@ -59,7 +59,7 @@ The contextual layer is readable and writable; the knowledge and self layers req
 | Structural `structural` | review required | reflection + verification; human adjudication must come from an external signer |
 | Self `self` / `anchor` | review + **authorization** | reflection + verification + human adjudication (your confirmation) |
 
-Default configuration: `MDCG_WRITE_GATE=enforce` (this is the value when unset, and a misspelled value also falls back to enforce). Declare review channels with `MDCG_REVIEW_CHANNELS=hive,subagent`; without them, the knowledge layer and stricter are refused.
+Default configuration: `MDCG_WRITE_GATE=enforce` (this is the value when unset, and a misspelled value also falls back to enforce). `MDCG_REVIEW_CHANNELS=hive,subagent` declares deployment capability only; it is not review evidence. Knowledge and stricter layers require write-gate-verifiable evidence: a signed proof, a decisions ledger record meeting actor/freshness/hash/verdict checks, or a trusted in-process adjudication grant. A standalone `ccg action=review` entry in `_units.jsonl` does not automatically become write proof; its CCG attestation is bound to the candidate in the separate `link` workflow.
 
 Writing:
 
@@ -67,7 +67,7 @@ Writing:
 cg(op='write', layer='contextual', content='# Function: …\n# Conditions: …\n# Sub-features: …\n# Execution: …\n# Verification: …\n# Not applicable: …')
 ```
 
-Write the body in the **CCG six-element** form; only `committed` means it actually landed. If a write is refused, declare review channels first, or put the entry in the contextual layer — do not switch the gate off for one temporary conclusion. See [Permissions and review model (Chinese)](docs/ops/权限与复核模型.md) and [guide section 5.6 (Chinese)](docs/灵枢使用教程.md).
+Write the body in the **CCG six-element** form; only `committed` means it actually landed. If a write is refused, provide valid review evidence or put the entry in the contextual layer — do not switch the gate off for one temporary conclusion. See [Permissions and review model (Chinese)](docs/ops/权限与复核模型.md) and [guide section 5.6 (Chinese)](docs/灵枢使用教程.md).
 
 </details>
 

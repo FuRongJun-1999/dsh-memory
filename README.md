@@ -59,7 +59,7 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
 | 结构 `structural` | 需复核 | 反思 + 验证；人工裁定须外部 signer |
 | 自我 `self` / `anchor` | 需复核 + **授权** | 反思 + 验证 + 人工裁定（你的授权确认） |
 
-默认配置：`MDCG_WRITE_GATE=enforce`（不配就是这个值，拼错也回落 enforce）；复核通道用 `MDCG_REVIEW_CHANNELS=hive,subagent` 声明，未声明时知识层及以上拒写。
+默认配置：`MDCG_WRITE_GATE=enforce`（不配就是这个值，拼错也回落 enforce）。`MDCG_REVIEW_CHANNELS=hive,subagent` 只声明部署能力，不是复核证据。知识层及以上仍须提供写入闸可验证的凭据：签名 proof、符合 actor/时效/记录指纹/裁决内容条件的 decisions 台账，或受信任的进程内裁决授权。独立 `ccg action=review` 的 `_units.jsonl` 记录本身不会自动成为 write proof；其 CCG 签章是绑定候选的另一条 link 链路。
 
 写入：
 
@@ -67,7 +67,7 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
 cg(op='write', layer='contextual', content='# 功能名：…\n# 生效条件：…\n# 子功能：…\n# 执行：…\n# 验证方式：…\n# 不适用条件：…')
 ```
 
-正文按 **CCG 六要素**写；返回 `committed` 才是真的落盘。被拒时先声明复核通道，或把这条落到情景层——别为一条临时结论去关闸。详见 [权限与复核模型](docs/ops/权限与复核模型.md) 与 [教程 §5.6](docs/灵枢使用教程.md)。
+正文按 **CCG 六要素**写；返回 `committed` 才是真的落盘。被拒时先取得写入闸认可的复核凭据，或把这条落到情景层——仅补通道声明不会解锁写入；别为一条临时结论去关闸。详见 [权限与复核模型](docs/ops/权限与复核模型.md) 与 [教程 §5.6](docs/灵枢使用教程.md)。
 
 </details>
 
