@@ -24,6 +24,9 @@ import { installConsoleWeb } from './console_web.mjs'
 
 type Disposer = () => unknown
 
+type WebContext = { get(name: string, strict?: boolean): unknown; readonly logger: Context["logger"] }
+type WebInstaller = (ctx: WebContext, config: unknown, disposers: Disposer[], mdcg: unknown) => void
+
 export function connectionResolver(webCtx: Context, getAuthCtx: () => Context | undefined): () => unknown {
   return () => {
     const authCtx = getAuthCtx()
@@ -51,7 +54,7 @@ export function mountConsoleWeb(
   config: unknown,
   disposers: Disposer[],
   mdcg: unknown,
-  install: typeof installConsoleWeb = installConsoleWeb,
+  install: WebInstaller = installConsoleWeb,
 ): void {
   ctx.inject(['webServer'], (webCtx: Context) => {
     let authCtx: Context | undefined
