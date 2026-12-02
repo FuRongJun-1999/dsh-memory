@@ -15,9 +15,12 @@
  *   E admit 拒绝 ⇒ 401（鉴权未被绕过）
  */
 import { test } from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { Context, Service } from '@deepseek-ai/cordis'
-import { mountConsoleWeb } from '../src/lib/console_mount.js'
+import { mountConsoleWeb, mountRoleplayWeb } from '../src/lib/console_mount.js'
 
 type Route = { kind: string; path: string; handler: (req: any, res: any) => Promise<void> }
 
@@ -55,7 +58,7 @@ function fakeRes() {
 }
 
 async function get(web: FakeWebServer, path: string) {
-  const route = web.routes.find(r => r.kind === 'exact' ? r.path === path : path.startsWith(r.path + '/'))
+  const route = web.routes.find(r => r.path === path || (r.kind === 'prefix' && path.startsWith(r.path + '/')))
   assert.ok(route, `路由 ${path} 未注册（#1071 病灶）`)
   const res = fakeRes()
   await route!.handler({ url: path, method: 'GET', headers: {} }, res)
@@ -125,3 +128,40 @@ test('E admit 拒绝 ⇒ 401（鉴权未被绕过）', async () => {
   const r = await get(web, '/plugins/lingshu/meta')
   assert.equal(r.status, 401, r.body)
 })
+
+for (const modern of [false, true]) {
+  test('角色页兼容挂载和准入拒绝：' + (modern ? '现代宿主' : 'rc.x宿主'), async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'lingshu-role-mount-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const root = new Context()
+    let web: FakeWebServer | undefined
+    await root.plugin({ name: 'role-web', apply: (ctx: Context) => { web = new FakeWebServer(ctx) } } as any)
+    let allow = true
+    class RoleAuth extends Service {
+      constructor(ctx: Context) { super(ctx, 'connection.authentication') }
+      authenticate() { return allow ? { peer: { principal: { kind: 'owner' } } } : { rejection: 401 } }
+    }
+    class RoleConnection extends Service {
+      constructor(ctx: Context) { super(ctx, 'connection') }
+      admit() {
+        if (modern) return (this.ctx as any)['connection.authentication'].authenticate()
+        return allow ? { peer: { principal: { kind: 'owner' } } } : { rejection: 401 }
+      }
+    }
+    await root.plugin({ name: 'role-conn', apply: (ctx: Context) => {
+      if (modern) {
+        new RoleAuth(ctx)
+        ctx.inject(['connection.authentication'], (inner: Context) => { new RoleConnection(inner) })
+      } else new RoleConnection(ctx)
+    } } as any)
+    const cleanup: Array<() => unknown> = []
+    await root.plugin({ name: 'role-mount', apply: (ctx: Context) => {
+      mountRoleplayWeb(ctx, null, { dbPath: join(dir, "test.db") }, cleanup, null)
+    } } as any)
+    await settle()
+    assert.equal((await get(web!, '/roleplay')).status, 200)
+    allow = false
+    assert.equal((await get(web!, '/roleplay/api/roles')).status, 401)
+    for (const dispose of cleanup) dispose()
+  })
+}
