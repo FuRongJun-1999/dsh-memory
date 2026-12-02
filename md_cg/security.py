@@ -775,3 +775,23 @@ def node_visible(cg, node_id) -> bool:
         return visible_to(cg, e)
     p = getattr(cg, "principal", None)
     return bool(p is not None and getattr(p, "can_admin", False))
+
+
+def current_node_visible(cg, node_id, nodes=None) -> bool:
+    """Check both the index and the current readable node before including it in a graph."""
+    if not callable(getattr(cg, "_readable", None)):
+        return True
+    if nodes is None:
+        nodes = (getattr(cg, "index", None) or {}).get("nodes") or {}
+    entry = nodes.get(node_id)
+    if not isinstance(entry, dict) or not visible_to(cg, entry):
+        return False
+    try:
+        node = cg.get(node_id)
+    except (OSError, ValueError, TypeError):
+        return False
+    fm = node.get("frontmatter") if isinstance(node, dict) else None
+    if not isinstance(fm, dict) or not fm:
+        return False
+    # 老节点可能没有显式密级。与 Secure.get 一样保留实际路径，供底层复核。
+    return visible_to(cg, {**fm, "path": node.get("path") or entry.get("path")})
