@@ -26,7 +26,13 @@ npm install && npm run build          # tsc → lib/
 dsh plugin --profile web add .        # 必须走 dsh plugin，勿用裸 npm install 装进 profile
 ```
 
-Then enable the configuration in `<profile>/cordis.yml` as described in `cordis.yml.example`.
+Then enable the configuration in `<profile>/cordis.yml` as described in `cordis.yml.example`. The complete Profile/Web override template is [`cordis-patch-profile-web.example.yml`](../../../dsh/cordis-patch-profile-web.example.yml).
+
+### Verified versions and optional environment variables
+
+As checked on 2026-12-02, npm `latest` is `@furongjun1999/dsh-memory@0.11.3` and `@deepseek-ai/dsh@0.2.2-rc.5`. This installed runtime combination was verified locally: Loader inventory reported `enabled: true` and `fiberPhase: active`, and the `md_cg.mcp_server` child process started. An actual startup was rejected because unset optional environment variables resolved to `undefined`; omitting those mappings fixed activation.
+
+Do not unconditionally write `OPTIONAL_KEY: !!js process.env.OPTIONAL_KEY`. Inject a value only when the variable is known to be present and nonempty; otherwise omit the key. The MCP child process inherits the host environment, so optional credentials do not need a duplicate config mapping that may evaluate to `undefined`. Keep the memory root, permissions, and retrieval settings as configured in the template.
 
 ## Hive MCP integration (task scheduling + multi-agent concurrency)
 

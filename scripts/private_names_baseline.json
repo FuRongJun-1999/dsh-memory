@@ -5,7 +5,7 @@
  ],
  "_scan_surface": "git ls-files（排除本守卫三件）",
  "totals": {
-  "AEIS": 1217
+  "AEIS": 1215
  },
  "files": {
   ".codebuddy/rules/lingshu-discipline/RULE.mdc": {
@@ -222,7 +222,7 @@
    "AEIS": 3
   },
   "dsh/cordis-patch-profile-web.example.yml": {
-   "AEIS": 12
+   "AEIS": 10
   },
   "dsh/cordis.yml.example": {
    "AEIS": 5

@@ -1,0 +1,41 @@
+{
+ "counts": {
+  "一致": 1,
+  "部分": 0,
+  "错位": 0,
+  "空白": 0
+ },
+ "rates": {
+  "一致": 1.0,
+  "部分": 0.0,
+  "错位": 0.0,
+  "空白": 0.0
+ },
+ "D_out": 0.0,
+ "misplaced_rate": 0.0,
+ "blank_rate": 0.0,
+ "rows": [
+  {
+   "subject": "proxy:echo-items-vs-source",
+   "qid": "all",
+   "bucket": "一致",
+   "items": [
+    "README.md"
+   ],
+   "unsupported": []
+  }
+ ],
+ "subjects": 0,
+ "items": 1,
+ "proxy": true,
+ "anchors": {
+  "理论": "compatibility-check-v1",
+  "架构": "0.11.3",
+  "本投影": "2026-12-02"
+ },
+ "material": {
+  "echo": "docs/output/echo/dsh-rc5-compat.md",
+  "source": "README.md"
+ },
+ "measured_at": "2026-12-02T12:39:05"
+}

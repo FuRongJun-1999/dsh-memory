@@ -20,6 +20,16 @@
     "架构": "上下文管理研究v2",
     "本投影": "v1"
    }
+  },
+  {
+   "id": "dsh-rc5-compat",
+   "source": "README.md",
+   "echo": "docs/output/echo/dsh-rc5-compat.md",
+   "anchors": {
+    "理论": "compatibility-check-v1",
+    "架构": "0.11.3",
+    "本投影": "2026-12-02"
+   }
   }
  ]
 }

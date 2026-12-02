@@ -12,7 +12,7 @@
 
 <div align="center">
 
-![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.3 · verified with LINGSHU 0.11.1](https://img.shields.io/badge/DSH_0.2.2--rc.3-verified_with_0.11.1-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.5 · verified with LINGSHU 0.11.3](https://img.shields.io/badge/DSH_0.2.2--rc.5-verified_with_0.11.3-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 </div>
 
@@ -33,7 +33,7 @@
 **[跟着官方教程安装和设置](docs/灵枢使用教程.md)**。如果你已经在用 DeepSeek Harness（DSH），可以运行这条命令：
 
 ```bash
-dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
+dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
 ```
 
 1. 在聊天里说：「请用灵枢记下这件事。我说累的时候，先听我说完。」
@@ -44,7 +44,9 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
 <details>
 <summary>给熟悉灵枢的读者：版本、写入权限与复核</summary>
 
-**当前版本 `0.11.2`**（npm `latest`）· 最近一次宿主实测基线：`0.11.1` × DSH `0.2.2-rc.3`
+**当前版本 `0.11.3`**（截至 2026-12-02 的 npm `latest`）· 最近一次宿主实测基线：`0.11.3` × DSH `0.2.2-rc.5`
+
+本机实测，灵枢在 DSH Web 中成功加载，MCP 后端也已启动。配置 profile 时，没设置的可选环境变量直接省略。详见 [DSH 配置指引](dsh/README.md#已验证版本与可选环境变量) 和 [验证记录](docs/output/echo/dsh-rc5-compat.md)。
 
 首次启动自动签发写入凭据，签发不可用时降级为只读 guest。DSH 默认自动召回本会话的近期记忆，跨会话查询用 `cg(op=read)` / `mdcg_recall`。
 

@@ -1,4 +1,4 @@
-# zcode-web profile 实际生效的 dsh-memory config override（备份模板）
+# DSH Web profile 的 dsh-memory config override 推荐模板（路径与密钥按需配置）
 #
 # ⚠️ 工程依赖（2026-09-04 dsh 端排查确认）：插件包内自带的 cordis.patch.yml
 # 只有裸 insert（id+name 无 config），完整 config 全靠 profile 层的
@@ -17,7 +17,7 @@
 # 本机生效值（2026-09-04 备份，2026-09-10 补 mdcg）：mdcg.root=data/mdcg /
 # dbPath=AEIS 主库 / tools=all / lifecycle=600s
 
-# 灵枢 dsh-memory 插件：注入密钥（密钥来自宿主进程环境变量，不入配置库）
+# 灵枢 dsh-memory 插件：推荐 override（可选密钥仅按条件显式注入）
 - id: furongjun1999-dsh-memory
   config:
     # ── 记忆唯一真源：md_cg 认知图（md 文档）──────────────────────────
@@ -64,11 +64,11 @@
       MDCG_DSH_SESSIONS_ROOT: '<DSH_HOME>/sessions'
       MDCG_HARNESS: 'dsh'
       MDCG_UNIT: 'agent'
-      BOCHA_API_KEY: !!js process.env.BOCHA_API_KEY
-      AEIS_DESIGNER_KEY: !!js process.env.AEIS_DESIGNER_KEY
-      # 角色扮演 LLM 续答密钥（插件桥 env 透传；优先从 .credentials.yaml 读取——
-      # 文件热加载，避免宿主进程环境变量快照导致的旧 key 问题；文件缺失才回退环境变量）
-      DEEPSEEK_API_KEY: !!js process.env.DEEPSEEK_API_KEY
+      # 可选密钥仅在已确认设置且非空时显式注入；不要把缺失的 process.env 值
+      # 映射进 config.env（会得到 undefined，并触发 Loader config validation failure）。
+      # 未设置时省略对应键；MCP 子进程继承宿主环境。
+      # 仅对已确认存在且非空的可选变量设置字符串值；不要注入 undefined。
+      # 例如：OPTIONAL_API_KEY: !!js process.env.OPTIONAL_API_KEY
 
       # ── 认知图写入凭据：默认【关闭】，由你决定是否打开 ──────────────
       # md_cg fail-closed：不配凭据 → 只读 guest（读/召回/时间线可用，

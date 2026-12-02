@@ -12,7 +12,7 @@
 
 <div align="center">
 
-![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.3 · verified with LINGSHU 0.11.1](https://img.shields.io/badge/DSH_0.2.2--rc.3-verified_with_0.11.1-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg) ![DSH 0.2.2-rc.5 · verified with LINGSHU 0.11.3](https://img.shields.io/badge/DSH_0.2.2--rc.5-verified_with_0.11.3-4E9BF1) ![Downloads](https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=downloads&color=4E9BF1) ![Protocol](https://img.shields.io/badge/Protocol-MCP-blue) ![Node](https://img.shields.io/badge/Node-%3E%3D22.19-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 </div>
 
@@ -33,7 +33,7 @@ Last night you told her, “When I'm tired, I'd like you to hear me out first.�
 **[Follow the official setup guide (Chinese)](docs/灵枢使用教程.md)**. If you already use DeepSeek Harness (DSH), run this command:
 
 ```bash
-dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.2
+dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
 ```
 
 1. In chat, say, “Please save this in LINGSHU. When I say I'm tired, hear me out first.”
@@ -44,7 +44,9 @@ If startup says “read-only,” you can only look up existing memories. Follow 
 <details>
 <summary>For experienced users: version, write access, and review</summary>
 
-**Current version `0.11.2`** (npm `latest`) · latest host verification baseline: `0.11.1` on DSH `0.2.2-rc.3`
+**Current version `0.11.3`** (npm `latest`, checked 2026-12-02) · latest host verification baseline: `0.11.3` on DSH `0.2.2-rc.5`
+
+In the local check, LINGSHU loaded in DSH Web and its MCP backend started. Leave any unset optional environment variables out of your profile. See the [DSH setup guide](docs/en/harnesses/dsh.md#verified-versions-and-optional-environment-variables) and the [verification record](docs/output/echo/dsh-rc5-compat.md).
 
 A write credential is issued automatically at first start. If that fails, the plugin falls back to read-only guest. DSH automatically recalls recent memories from the current session. Use `cg(op=read)` or `mdcg_recall` for cross-session queries.
 
