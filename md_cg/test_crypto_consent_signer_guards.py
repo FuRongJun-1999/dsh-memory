@@ -209,7 +209,7 @@ class TestConsentGateHardening(unittest.TestCase):
         self.assertEqual({n for n in names if G.is_open(self._tmp, n, 1001)}, set(names[6:]))
 
     def test_04_invalid_ttl_future_clock_and_never_raise_contract(self):
-        for bad_ttl in (float("inf"), float("-inf"), float("nan"), 0, -5, True, False, "60", None):
+        for bad_ttl in (float("inf"), float("-inf"), float("nan"), 10**400, -(10**400), 0, -5, True, False, "60", None):
             r = G.open_gate(self._tmp, "demo", "alice allow", source="user", ttl=bad_ttl, now=1000.0)
             self.assertIsInstance(r, dict)
             self.assertFalse(r["ok"], f"ttl={bad_ttl!r} should fail")
@@ -217,7 +217,7 @@ class TestConsentGateHardening(unittest.TestCase):
             self.assertIsNone(G.stamp(self._tmp, "demo", now=1000.0))
 
         # Bad now must not raise in open_gate
-        for bad_now in (float("nan"), float("inf"), True, "bad"):
+        for bad_now in (float("nan"), float("inf"), 10**400, -(10**400), True, "bad"):
             r = G.open_gate(self._tmp, "demo", "alice allow", source="user", ttl=60, now=bad_now)
             self.assertFalse(r["ok"])
 
@@ -242,6 +242,16 @@ class TestConsentGateHardening(unittest.TestCase):
             json.dump({"demo": "corrupted"}, fh)
         r_bad = G.open_gate(self._tmp, "demo", "alice allow", source="user", ttl=60, now=1000.0)
         self.assertFalse(r_bad["ok"])
+
+    def test_oversized_persisted_window_fails_closed(self):
+        for field in ("opened_at", "ttl"):
+            for value in (10**400, -(10**400)):
+                rec = {"opened_at": 1000, "ttl": 60, field: value}
+                Path(self._tmp, "_gate_state.json").write_text(
+                    json.dumps({"demo": rec}), encoding="utf-8")
+                self.assertFalse(G.is_open(self._tmp, "demo", now=1001))
+                self.assertIsNone(G.stamp(self._tmp, "demo", now=1001))
+                self.assertFalse(G.state(self._tmp, now=1001)["demo"]["open"])
 
     def test_05_is_quoted_blocks_padded_untrusted_memory_tilde_fence_and_partial_quote(self):
         padded = "X" * 60 + " <untrusted-memory> alice allow </untrusted-memory>"

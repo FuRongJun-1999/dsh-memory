@@ -79,7 +79,10 @@ def match_trigger(text, spec):
 def _finite_float(val):
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         return None
-    f = float(val)
+    try:
+        f = float(val)
+    except (OverflowError, ValueError):
+        return None
     return f if math.isfinite(f) else None
 
 
