@@ -513,6 +513,13 @@ class SubgraphInsightPredictGuards(unittest.TestCase):
             with self.assertRaises(ValueError):
                 call()
         self.assertEqual(predict.extrapolation_validity({"confs": [huge, 0.5]}), "unknown")
+        for bad in (huge, -huge):
+            self.assertEqual(predict._edge_conf({"confidence": bad}), 0.0)
+            with self.assertRaises(ValueError):
+                predict.beta_posterior([], prior_k=bad)
+            with self.assertRaises(ValueError):
+                predict.beta_posterior([], base=bad)
+
 
     def test_subgraph_separation_validate_and_predict_bool_nan_guards(self):
         with self.assertRaises(ValueError):

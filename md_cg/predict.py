@@ -189,13 +189,15 @@ def _in_sources(cg, nid):
     return srcs
 
 
-# 生效条件：传入 edge 的 'confidence' 可转有限 float 时返回裁剪到 [0.0,1.0] 的值，非有限数 fail-closed 返回 0.0，取键失败或转换抛 AttributeError/TypeError/ValueError 时返回 1.0；
+# 生效条件：传入 edge 的 'confidence' 可转有限 float 时返回裁剪到 [0.0,1.0] 的值，非有限数或数值溢出 fail-closed 返回 0.0，取键失败或转换抛 AttributeError/TypeError/ValueError 时返回 1.0；
 def _edge_conf(edge):
     try:
         raw = edge.get("confidence", 1.0)
         if isinstance(raw, bool):
             return 0.0
         val = float(raw)
+    except OverflowError:
+        return 0.0
     except (AttributeError, TypeError, ValueError):
         return 1.0
     if not math.isfinite(val):
@@ -443,8 +445,11 @@ def beta_posterior(hits, prior_k=PRIOR_STRENGTH, base=BASE_HIT_RATE):
     """
     if isinstance(prior_k, bool) or isinstance(base, bool):
         raise ValueError("prior_k 与 base 必须为有限数值（非 bool）")
-    pk = float(prior_k)
-    bs = float(base)
+    try:
+        pk = float(prior_k)
+        bs = float(base)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("prior_k 与 base 必须为有限数值") from exc
     if not (math.isfinite(pk) and math.isfinite(bs)):
         raise ValueError("prior_k 与 base 必须为有限数值")
     if pk < 0.0 or not (0.0 <= bs <= 1.0):
