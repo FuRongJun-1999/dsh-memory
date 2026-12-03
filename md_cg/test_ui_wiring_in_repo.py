@@ -85,6 +85,36 @@ def main():
             bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
             ok(not bad and "web/app.js" in detail,
                "B1h payload 哈希变异必须使 --check 转红", detail)
+            update_ui_integrity.regenerate(Path(probe), check=False)
+            extra = os.path.join(probe, "ui", "minimal", "payload", "unlisted-probe.txt")
+            with open(extra, "w", encoding="utf-8") as fh:
+                fh.write("probe")
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "unlisted payload files" in detail and "unlisted-probe.txt" in detail,
+               "B1i 新增 payload 文件未登记必须转红", detail)
+            os.remove(extra)
+            manifest_path = os.path.join(probe, "ui", "minimal", "integrity.json")
+            with open(manifest_path, encoding="utf-8") as fh:
+                manifest = json.load(fh)
+            manifest["files"].append({"path": "missing-probe.txt", "sha256": "0" * 64})
+            with open(manifest_path, "w", encoding="utf-8") as fh:
+                json.dump(manifest, fh)
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "manifest files absent from payload" in detail and "missing-probe.txt" in detail,
+               "B1j 清单多余条目必须转红", detail)
+            manifest["files"].append({"path": "../outside.txt", "sha256": "0" * 64})
+            with open(manifest_path, "w", encoding="utf-8") as fh:
+                json.dump(manifest, fh)
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "invalid manifest path" in detail,
+               "B1k 清单路径穿越必须在扫描前拒绝", detail)
+            manifest["files"].pop()
+            manifest["files"].append(dict(manifest["files"][0]))
+            with open(manifest_path, "w", encoding="utf-8") as fh:
+                json.dump(manifest, fh)
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "duplicate manifest path" in detail,
+               "B1l 清单重复路径必须 fail-closed", detail)
         finally:
             shutil.rmtree(probe, ignore_errors=True)
 

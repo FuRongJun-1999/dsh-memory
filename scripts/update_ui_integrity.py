@@ -17,8 +17,28 @@ def regenerate(root: Path = ROOT, check: bool = False) -> tuple[bool, str]:
     except (OSError, ValueError) as exc:
         return False, f"cannot read integrity manifest: {exc}"
     payload = root / "ui" / "minimal" / "payload"
+    entries = manifest.get("files", [])
+    listed = set()
+    for entry in entries:
+        rel = str(entry.get("path") or "")
+        path = Path(rel)
+        if not rel or path.is_absolute() or ".." in path.parts:
+            return False, f"invalid manifest path: {rel!r}"
+        if rel in listed:
+            return False, f"duplicate manifest path: {rel}"
+        listed.add(rel)
+    actual = {p.relative_to(payload).as_posix() for p in payload.rglob("*") if p.is_file()} if payload.is_dir() else set()
+    missing = sorted(actual - listed)
+    extra = sorted(listed - actual)
+    if missing or extra:
+        details = []
+        if missing:
+            details.append("unlisted payload files: " + ", ".join(missing))
+        if extra:
+            details.append("manifest files absent from payload: " + ", ".join(extra))
+        return False, "; ".join(details)
     changed = []
-    for entry in manifest.get("files", []):
+    for entry in entries:
         rel = str(entry.get("path") or "")
         if not rel or Path(rel).is_absolute() or ".." in Path(rel).parts:
             return False, f"invalid manifest path: {rel!r}"
