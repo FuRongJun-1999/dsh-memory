@@ -37,6 +37,17 @@ def regenerate(root: Path = ROOT, check: bool = False) -> tuple[bool, str]:
         if extra:
             details.append("manifest files absent from payload: " + ", ".join(extra))
         return False, "; ".join(details)
+    # The published integrity contract hashes Git-normalized LF bytes. Reject a
+    # CRLF working tree instead of recording platform-dependent hashes.
+    crlf = []
+    for rel in sorted(listed):
+        try:
+            if b"\r\n" in (payload / Path(rel)).read_bytes():
+                crlf.append(rel)
+        except OSError as exc:
+            return False, f"missing payload source {rel}: {exc}"
+    if crlf:
+        return False, "CRLF payload files are not allowed (normalize to LF): " + ", ".join(crlf)
     changed = []
     for entry in entries:
         rel = str(entry.get("path") or "")

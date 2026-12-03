@@ -96,6 +96,11 @@ test('Russian text localization handles whitespace, fixed badges, and dynamic to
   assert.equal(l.tText('21 个真实工具 ↗'), '21 реальный инструмент ↗')
   assert.equal(l.tText('25 个真实工具 ↗'), '25 реальных инструментов ↗')
   assert.equal(l.tText('用户自定义内容'), '用户自定义内容')
+  for (const [source, translated] of Object.entries({
+    '大脑桥': 'Мост к ядру', '写入权限': 'Права записи', '可见密级': 'Уровень доступа',
+    '自动召回': 'Авто-извлечение', '近期窗口': 'Окно контекста', '自我重要性': 'Важность профиля',
+    '信任': 'Уровень доверия', '信息差': 'Информационный разрыв', '情绪': 'Эмоциональный фон',
+  })) assert.equal(l.tText(source), translated, source)
 })
 
 test('document language tracks locale and localized tree excludes raw/data surfaces', () => {
@@ -103,21 +108,38 @@ test('document language tracks locale and localized tree excludes raw/data surfa
   assert.match(APP, /LOCALIZE_SKIP = .*\.row-title.*\.raw.*#result-json.*#confirm-body.*#detail-body/)
   assert.match(APP, /\.badge:not\(\[data-i18n-ui\]\)/)
   assert.match(APP, /NEXT_LANG_LABEL = \{ zh: 'EN', en: 'РУ', ru: '中文' \}/)
+  assert.match(APP, /<span data-i18n-ui>\$\{k\}<\/span>/, 'fixed status labels explicitly opt into localization')
+  assert.match(APP, /const KV=\(rows,localizeLabels=false\)/, 'KV labels opt in only at a fixed UI callsite')
+  assert.match(APP, /localizeLabels&&RU\[k\]\?' data-i18n-ui':''\}/, 'unrecognized/data labels remain protected')
 })
 
 test('localizeTree translates fixed badges but protects data badges, memory, schema and receipts', () => {
   const l = locale('ru')
-  const node = (text, blocked = false) => ({ nodeType: 3, nodeValue: text, parentElement: { closest: selector => blocked && selector.includes('.badge') ? {} : null } })
+  const node = (text, kind = '') => ({ nodeType: 3, nodeValue: text, parentElement: { closest: selector => {
+    if (kind === 'data-badge' && selector.includes('.badge')) return {}
+    if (kind === 'status-value' && selector.includes('.status-line span:not([data-i18n-ui])')) return {}
+    if (kind === 'protected' && selector.includes('#result-json')) return {}
+    return null
+  } } })
   const shellLabel = node('概览')
   const fixedBadge = node('真实连接')
-  const dataBadge = node('知识', true)
-  const memory = node('记忆', true)
-  const schema = node('查询内容', true)
-  const receipt = node('记忆节点已写入', true)
-  const root = { nodes: [shellLabel, fixedBadge, dataBadge, memory, schema, receipt], querySelectorAll: () => [] }
+  const fixedStatusLabel = node('大脑桥')
+  const protectedStatusValue = node('已就绪', 'status-value')
+  const dataBadge = node('知识', 'data-badge')
+  const memory = node('记忆', 'protected')
+  const schema = node('查询内容', 'protected')
+  const receipt = node('记忆节点已写入', 'protected')
+  const root = { nodes: [shellLabel, fixedBadge, fixedStatusLabel, protectedStatusValue, dataBadge, memory, schema, receipt], querySelectorAll: () => [] }
   l.localizeTree(root)
   assert.equal(shellLabel.nodeValue, 'Обзор')
   assert.equal(fixedBadge.nodeValue, 'Подключено')
+  assert.equal(fixedStatusLabel.nodeValue, 'Мост к ядру')
+  for (const [source, translated] of Object.entries({
+    '写入权限': 'Права записи', '可见密级': 'Уровень доступа', '自动召回': 'Авто-извлечение',
+    '近期窗口': 'Окно контекста', '自我重要性': 'Важность профиля', '信任': 'Уровень доверия',
+    '信息差': 'Информационный разрыв', '情绪': 'Эмоциональный фон',
+  })) assert.equal(l.tText(source), translated)
+  assert.equal(protectedStatusValue.nodeValue, '已就绪')
   assert.equal(dataBadge.nodeValue, '知识')
   assert.equal(memory.nodeValue, '记忆')
   assert.equal(schema.nodeValue, '查询内容')

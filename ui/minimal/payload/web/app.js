@@ -518,7 +518,7 @@ function cacheSet(key,value){
   // ---- 人类可读渲染（issue #UI-MD）：自我认知 / 审核与维护 不再直接甩 JSON ----
   // 原则：只显示核心内容；按「时间→会话」分组；原始回执折叠在 <details>（不隐藏、不篡改）。
   const CARD=(title,body,badge="")=>`<section class="panel"><div class="panel-head"><h3>${esc(title)}</h3>${badge?`<span class="badge">${esc(badge)}</span>`:""}</div>${body}</section>`
-  const KV=rows=>rows.length?`<div class="panel-body">${rows.map(([k,v])=>`<div class="status-line"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`:'<div class="empty">暂无数据。</div>'
+  const KV=(rows,localizeLabels=false)=>rows.length?`<div class="panel-body">${rows.map(([k,v])=>`<div class="status-line"><span${localizeLabels&&RU[k]?' data-i18n-ui':''}>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`:'<div class="empty">暂无数据。</div>'
   const EMPTY=msg=>`<div class="empty">${esc(msg)}</div>`
   function dayOf(ts){ if(!ts)return '未知时间'; const d=new Date(typeof ts==='number'?ts*1000:ts); if(Number.isNaN(d.getTime()))return '未知时间'
     const t=new Date(), same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
@@ -624,7 +624,7 @@ function cacheSet(key,value){
           ['身份面节点', esc(s.nodes??'—')+' <small class="hint">（锚点 / 特征 / 状态卡；不含 self 层其它记录）</small>'],
           ['位置', esc(humanState(s.position))],
           ['证据', esc(s.evidence_count??0)+' 条'],
-        ].map(([k,val])=>`<div class="status-line"><span>${k}</span><span>${val}</span></div>`).join('')
+        ].map(([k,val])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${val}</span></div>`).join('')
         return `<div class="panel-body"><div class="row-title">${esc(h.label)}</div><div style="margin-top:8px">${rows}</div><div class="actions"><button class="button" data-subject="${esc(s.subject_id||'')}">查看完整画像</button></div></div>`
       })
       return CARD('读取结果 · 身份档案', body.join(''), subs.length+' 个主体') },
@@ -632,7 +632,7 @@ function cacheSet(key,value){
       const rows=[['自我重要性',s.importance_self],['信任度',s.p_trust],['信息差',s.d_current],['情绪',s.emotion],['情感倾向',s.affect],['层',s.layer],['节点',s.node_id]].filter(([,x])=>x!==undefined&&x!==null&&x!=='').map(([k,x])=>[k,typeof x==='object'?json(x).slice(0,120):String(x)])
       const dims=s.dimensions&&typeof s.dimensions==='object'?Object.entries(s.dimensions).slice(0,8).map(([k,x])=>[k,typeof x==='object'?json(x).slice(0,80):String(x)]):[]
       const extra=dims.length?`<div class="panel-body"><div class="eyebrow">维度</div><div style="margin-top:8px">${dims.map(([k,x])=>`<div class="status-line"><span>${esc(k)}</span><span>${esc(x)}</span></div>`).join('')}</div></div>`:''
-      return CARD('自我状态', KV(rows)+extra, '快照') },
+      return CARD('自我状态', KV(rows,true)+extra, '快照') },
     meta_report:v=>{ const cal=v.calibration||{}, blind=rowsOf(v.blindspots), adv=Array.isArray(v.advice)?v.advice:rowsOf(v.advice)
       const parts=[CARD('校准',KV([['样本',cal.n??cal.samples??'—'],['平均误差',cal.error??cal.mean_error??'—'],['方向一致性',cal.signed??'—']]),'calibration'),
         CARD('盲区', blind.length?groupFeed(blind):EMPTY('没有记录到盲区。'), blind.length+' 条')]
@@ -711,7 +711,7 @@ function cacheSet(key,value){
     if(token!==generation)return
     const who=info0.whoami?.principal||{}
     $('ov-rest').outerHTML='<div id="ov-rest">'+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge" data-i18n-ui>真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span>${k}</span><span${['已就绪','未就绪','只读','开启','关闭'].includes(v)?' data-i18n-ui':''}>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge" data-i18n-ui>真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span${['已就绪','未就绪','只读','开启','关闭'].includes(v)?' data-i18n-ui':''}>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
       `<div class="panel section-gap"><div class="panel-body"><h3>认知图健康</h3><p class="hint" style="margin-top:10px">${info0.problems?.length?esc(info0.problems.join('；')):'快照模式：未跑全库健康扫描（点了才跑，避免首屏等十几秒）。'}</p><div class="path muted">${esc(info0.whoami?.root||'')}</div></div></div></div>`
     $('all-memory').onclick=()=>navigate('memory'); document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
     const _lt = $('lang-toggle'); if (_lt) _lt.onclick = () => setLang(nextLang()); bindNodes()
@@ -739,7 +739,7 @@ function cacheSet(key,value){
     // 四个优先区块并行、各自渲染；任一失败只影响自己
     const selfP=call('cg',{op:'self_state',action:'snapshot'}).then(r=>{ if(token!==generation)return; const s=r?.state||{}
       const rows=[['自我重要性',s.importance_self],['信任',s.p_trust],['信息差',s.d_current],['情绪',s.emotion??s.affect]].filter(([,v])=>v!==undefined&&v!==null)
-      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):'<div class="empty">自我层暂无状态卡。</div>'
+      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):'<div class="empty">自我层暂无状态卡。</div>'
       $('self-badge').textContent='已读取' }).catch(e=>{ if(token===generation){$('sec-self').innerHTML=errorHTML(e);$('self-badge').textContent='读取失败'} })
     const reviewP=call('cg',{op:'review',action:'list'}).then(r=>{ if(token!==generation)return; const pd=r?.pending||[]; $('review-count').textContent=`${pd.length} 条`
       $('sec-review').innerHTML=pd.length?pd.slice(0,20).map(p=>`<button type="button" class="row-item node-button" data-node="${esc(p.id||'')}"><span class="row-dot"></span><div class="row-content"><div class="row-title">${esc(String(p.content||'').slice(0,160))}</div><div class="row-meta"><span class="badge">${esc(layers[p.layer]||p.layer||'候选')}</span><span>${esc(time(p.t))}</span><span>${esc(p.pid||'')}</span></div></div></button>`).join('')+(pd.length>20?`<div class="panel-body"><span class="hint">还有 ${pd.length-20} 条未展示（渲染上限 20，避免一次铺 240 条 DOM）</span></div>`:'') : '<div class="empty">没有待裁决候选。</div>'

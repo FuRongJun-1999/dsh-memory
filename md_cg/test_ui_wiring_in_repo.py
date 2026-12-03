@@ -77,9 +77,29 @@ def main():
             os.makedirs(os.path.join(probe, "ui", "minimal"), exist_ok=True)
             shutil.copy2(os.path.join(ROOT, "ui", "minimal", "integrity.json"),
                          os.path.join(probe, "ui", "minimal", "integrity.json"))
+            victim = os.path.join(probe, "ui", "minimal", "payload", "web", "app.js")
+            # Seed the isolated probe manifest from the exact current payload snapshot.
+            seeded, _ = update_ui_integrity.regenerate(Path(probe), check=False)
+            ok(seeded, "B1g0 integrity 负例临时树基线可生成")
             good, _ = update_ui_integrity.regenerate(Path(probe), check=True)
             ok(good, "B1g 完整性负例夹具初始哈希为绿")
-            victim = os.path.join(probe, "ui", "minimal", "payload", "web", "app.js")
+            # CRLF must fail closed in both check and write modes; never bless a
+            # platform-specific digest into the manifest.
+            app_bytes = open(victim, "rb").read()
+            manifest_path = os.path.join(probe, "ui", "minimal", "integrity.json")
+            manifest_bytes = open(manifest_path, "rb").read()
+            with open(victim, "wb") as fh:
+                fh.write(app_bytes.replace(bytes([10]), bytes([13, 10])))
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "CRLF payload files are not allowed" in detail,
+               "B1g1 CRLF payload must fail --check closed", detail)
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=False)
+            ok(not bad and "CRLF payload files are not allowed" in detail
+               and open(manifest_path, "rb").read() == manifest_bytes,
+               "B1g2 --write must not bless CRLF or modify the manifest", detail)
+            with open(victim, "wb") as fh:
+                fh.write(app_bytes)
+
             with open(victim, "ab") as fh:
                 fh.write(b"\n/* mutation */")
             bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
