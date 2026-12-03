@@ -1524,7 +1524,7 @@ KERNEL_TOOLS = [
         "inputSchema": _s("",
             op=_p("string", _ot.op_enum(), True),
             ccg=_p("object", "CCG 六要素编译器入参：{action, node_id, dialog, marks, "
-                             "slots, strict_spans, role, verdict, verifier, compiled_by, "
+                             "slots, strict_spans, role, reflect_rows, verdict, verifier, compiled_by, "
                              "evidence, slot_corrections, model, jobs, blocking, wait_s, "
                              "allow_degrade, channel, doctor, apply, basis}"),
             intent=_p("string", "route 的查询意图"), query=_p("string", "read 的查询"),
@@ -5204,7 +5204,8 @@ def _ccg_call(cg, a):
                     "hint": "先 cg(op=ccg, action=compile, ccg={node_id, dialog}) 生成候选"}
         compiled = got["compiled"]
         role = str(o.get("role") or _units.REFLECT).strip().lower()
-        prompt = _units.prompt_for(role, compiled, dialog=str(o.get("dialog") or ""))
+        prompt = _units.prompt_for(role, compiled, dialog=str(o.get("dialog") or ""),
+                                   reflect_rows=o.get("reflect_rows") or "")
         # 第 17 条 D 案：不再透传 autostart（模型面已移除；能力留代码内/部署侧通道）。
         r = _units.review(prompt=prompt, role=role, node_id=node_id, jobs=jobs,
                           model=o.get("model") or "",
