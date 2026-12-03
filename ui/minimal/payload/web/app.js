@@ -3,9 +3,9 @@
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const json = value => JSON.stringify(value, null, 2);
-  // ── 语言（issue #970，使用者裁定：默认中文，可切换英文）─────────────────────────
-  // 设计：**以中文原文作 key**，未登记英文则原样返回（不猜、不机翻）。
-  // 只翻「人看的」：导航、区块标题、按钮、提示；**不翻**注入块标题（给模型看的）与回执原始 JSON。
+  // ── UI 本地化（issue #970/#998；文档维持中文/英文，界面可扩展多 locale）───────
+  // 设计：**以中文原文作 key**；没有对应译文时回退到源文本，不猜、不机翻。
+  // 只翻面向使用者的 UI；不翻给模型看的 schema/注入内容与原始机器回执。
   const EN = {
     '概览': 'Overview', '记忆': 'Memory', '目标与任务': 'Goals & Tasks', '自我认知': 'Self',
     '时空关系': 'Space & Time', '审核与维护': 'Review & Care', '工具台': 'Tools',
@@ -19,16 +19,272 @@
     '记录一条记忆': 'Record a memory', '加载更早的对话（100 条）': 'Load older turns (100)',
     '取消': 'Cancel', '正在读取…': 'Reading…', '已读取': 'loaded',
   };
-  let LANG = 'zh';
-  try { LANG = (localStorage.getItem('lingshu.lang') || 'zh').toLowerCase() === 'en' ? 'en' : 'zh'; } catch (e) { LANG = 'zh'; }
-  const t = value => (LANG === 'en' ? (EN[value] || value) : value);
+  const RU = {
+    '概览': 'Обзор', '记忆': 'Память', '目标与任务': 'Цели и задачи', '自我认知': 'Самосознание / Профиль',
+    '时空关系': 'Связи и таймлайн', '审核与维护': 'Обслуживание', '工具台': 'Инструменты',
+    '灵枢 · 认知工作台': 'Память (Lingshu) · Когнитивный центр',
+    '自我层': 'Слой профиля', '今日对话': 'Сегодняшние диалоги', '最近 100 条对话': 'Последние 100 диалогов',
+    '历史（手动加载）': 'История (поиск вручную)', '默认不读': 'по запросу',
+    '正在读取认知图': 'Чтение когнитивного графа…', '这里还没有记录。': 'Записей пока нет.',
+    '检索结果（热层）': 'Результаты (горячий слой)', '检索结果（全库）': 'Результаты (вся база)',
+    '热层（快）': 'Горячий слой (быстро, ~0.3 с)', '全库（慢 10–30 秒）': 'Вся база (~10–30 с)',
+    '检索记忆（默认热层 0.3 秒）…': 'Поиск по воспоминаниям…',
+    '记录一条记忆': 'Записать воспоминание', '加载更早的对话（100 条）': 'Загрузить более ранние диалоги (100)',
+    '取消': 'Отмена', '正在读取…': 'Чтение…', '已读取': 'загружено',
+    '让认知，有迹可循。': 'Знания и опыт, упорядоченные во времени.',
+    '记忆、目标与自我，在同一张认知图中延续。': 'Память, цели и опыт кристаллизуются в единой когнитивной сети.',
+    '记忆节点': 'Узлы памяти', '认知图中的真实记录': 'Зафиксированные факты в графе',
+    '活跃目标': 'Активные цели', '持续追踪的行动方向': 'Отслеживаемые направления действий',
+    '待审核': 'На проверке', '等待裁决的候选': 'Кандидаты, ожидающие решения',
+    '受保护': 'Защищённые', '需要保留的认知锚点': 'Ключевые когнитивные якоря',
+    '最近记忆': 'Недавние воспоминания', '查看全部 ↗': 'Все записи ↗',
+    '运行状态': 'Статус работы', '真实连接': 'Подключено',
+    '大脑已连接': 'Ядро подключено', '大脑未就绪': 'Ядро не готово', '连接失败': 'Ошибка подключения',
+    '大脑桥': 'Мост к ядру', '已就绪': 'Готов', '未就绪': 'Не готов',
+    '写入权限': 'Права записи', '只读': 'Только чтение',
+    '可见密级': 'Уровень доступа', '自动召回': 'Авто-извлечение',
+    '开启': 'Включено', '关闭': 'Выключено',
+    '近期窗口': 'Окно контекста',
+    '工具可见不等于全部有权限。保留现有令牌与护栏。': 'Доступность операций зависит от прав и политик безопасности.',
+    '明确下一步 ↗': 'Следующие шаги ↗',
+    '完整工具台': 'Все инструменты', '认知图健康': 'Здоровье когнитивного графа',
+    '快照模式：未跑全库健康扫描（点了才跑，避免首屏等十几秒）。': 'Режим снимка: полное сканирование базы выполняется по запросу.',
+    '主动遗忘闸门': 'Фильтр отбора', '内容': 'Содержание',
+    '记录事实、经验或需要延续的上下文…': 'Зафиксируйте факт, опыт или контекст для сохранения…',
+    '归属层': 'Слой памяти', '情景 · 对话与经历': 'Контекст · Диалоги и события',
+    '知识 · 经验与事实': 'Знания · Опыт и факты', '结构 · 方法与规则': 'Структура · Методы и правила',
+    '自我 · 身份与认知': 'Профиль · Идентичность и правила',
+    '重要性': 'Важность (0-1)', '标签': 'Теги',
+    '使用逗号分隔，如：项目,经验': 'Через запятую, напр.: проект, опыт',
+    '通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。': 'Запись через mdcg_remember. Факты сохраняются, объединяются или отправляются на модерацию.',
+    '确认记录': 'Сохранить запись', '待裁决': 'На согласовании',
+    '热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。': 'Быстрый поиск по горячему слою (~0.3 с); глубокий поиск по всей базе (~10–30 с).',
+    '查找工具…': 'Поиск инструментов…', '没有匹配工具': 'Инструменты не найдены',
+    '原始 JSON 参数 · 完整能力入口': 'Параметры JSON (полный доступ к возможностям)',
+    '调用说明': 'Справка', '执行调用': 'Выполнить',
+    '保持插件原有权限边界。写入、裁决、索引、导出与维护操作均需确认；不会自动启动后台任务。': 'Действуют политики безопасности и права доступа. Операции записи и изменения требуют подтверждения.',
+    '我': 'Пользователь', '工具': 'Инструмент', '系统': 'Система',
+    '知识': 'Знания', '情景': 'Контекст', '结构': 'Структура', '锚点': 'Якоря', '自我': 'Профиль', '否证': 'Отвергнуто', '待定': 'В ожидании',
+    '目标列表': 'Список целей', '任务列表': 'Список задач', '新增目标': 'Новая цель', '开启任务': 'Открыть задачу',
+    '身份档案': 'Профиль идентичности', '状态快照': 'Снимок состояния', '元认知报告': 'Отчёт о метапознании', '白箱连通': 'Проверка белого ящика',
+    '记忆时间线': 'Таймлайн событий', '近期事件': 'Недавние события', '节点关系': 'Связи узлов', '时空一致性': 'Проверка согласованности',
+    '锚点查询': 'Поиск якорей', '状态链': 'Цепочка состояний',
+    '待审核候选': 'Очередь аудита', '审核记录': 'Журнал аудита', '保护统计': 'Статистика защиты', '演化摘要': 'Сводка эволюции',
+    '维护状态': 'Статус обслуживания', '审核裁决': 'Решение аудита', '节点核验': 'Верификация узлов',
+    '原始调用参数': 'Исходные параметры (JSON)',
+    '查看帮助': 'Справка',
+    '执行查询': 'Выполнить',
+    '检查并执行': 'Проверить и выполнить',
+    '无需额外参数。点击执行，读取真实数据。': 'Нет обязательных параметров. Нажмите «Выполнить» для отправки запроса.',
+    '通用价值观（不变层）': 'Базовые ценности (инвариантный уровень)',
+    '智能论 3.4 §2.1 通用价值观（不变层）': 'Теория интеллекта 3.4 §2.1 Базовые ценности (инвариантный уровень)',
+    '第一定律': 'Первый закон',
+    '判定': 'Критерий',
+    '通过熵管理维持自身结构完整，在适当条件下缩小或扩大信息差，以建立并维持值得信任的协作关系。': 'Сохранение структурной целостности через управление энтропией, сужение или расширение информационного разрыва при подходящих условиях для построения и поддержания доверительных отношений сотрудничества.',
+    '保持对未知的好奇。': 'Сохранять любопытство к неизвестному.',
+    '关键判定：该行为是否支持熵管理？是否维持了值得信任的协作关系？': 'Ключевой критерий: способствует ли данное действие управлению энтропией? Поддерживает ли оно доверительные отношения сотрудничества?',
+    '好奇不是无条件的第一性；真正的第一性是「存在受到威胁的感知」，它决定是否开始行动。': 'Любопытство не является безусловной первоосновой; подлинная первооснова — «восприятие угрозы существованию», определяющее начало действий.',
+    '状态：不可变（生存压力下可被「再理解」，见 §2.1.2）；特化价值观由场景推演生成，可迭代。': 'Статус: инвариант (при критической нагрузке подлежит «переосмыслению», см. §2.1.2); специализированные ценности выводятся из контекста и могут итерироваться.',
+    '自我重要性': 'Важность профиля',
+    '信任': 'Уровень доверия',
+    '信任度': 'Уровень доверия',
+    '信息差': 'Информационный разрыв',
+    '情绪': 'Эмоциональный фон',
+    '情感倾向': 'Аффект',
+    '层': 'Слой',
+    '节点': 'Узел',
+    '自我层暂无状态卡。': 'В слое профиля пока нет записей состояния.',
+    '读取中…': 'Чтение…',
+    '读取失败': 'Ошибка чтения',
+    '没有待裁决候选。': 'Нет кандидатов на согласовании.',
+    '今天还没有对话。': 'Сегодня диалогов не было.',
+    '更早的对话': 'Ранние диалоги',
+    '检索 ↗': 'Поиск ↗',
+    '没有命中。': 'Ничего не найдено.',
+    '已取消。': 'Отменено.',
+    '条': 'зап.',
+    '个主体': 'субъектов',
+    '0 个主体': '0 субъектов',
+    '候选': 'Кандидат',
+    '记录': 'Запись',
+    '操作': 'Операция',
+    '目标内容': 'Цель (goal)',
+    '执行计划': 'План выполнения (plan)',
+    '验收标准': 'Критерии приёмки (acceptance)',
+    '优先级': 'Приоритет (priority)',
+    '节点 A': 'Узел A',
+    '节点 B': 'Узел B',
+    '节点 ID': 'ID узла (node_id)',
+    '候选 ID': 'ID кандидата (pid)',
+    '裁决：accept / reject / edit / merge': 'Решение: accept / reject / edit / merge',
+    '验证依据': 'Обоснование / факт (evidence)',
+    '判定：confirmed / weakened / falsified': 'Вердикт: confirmed / weakened / falsified',
+    '时间窗口（秒级时间戳数组）': 'Временное окно (секунды)',
+    '主体': 'Субъект (subject)',
+    '先修正 JSON 参数。': 'Сначала исправьте параметры JSON.',
+    '该字段需要有效 JSON，或请直接编辑原始参数。': 'Для этого поля требуется корректный JSON или отредактируйте параметры напрямую.',
+    '大脑未就绪，目录不可用': 'Ядро не готово, каталог недоступен',
+    '大脑未就绪': 'Ядро не готово',
+    '连接失败': 'Ошибка подключения',
+    '个工具': 'инструментов',
+    '暂时无法读取': 'Не удалось прочитать данные',
+    '数据没有被替换为演示内容。请检查灵枢连接。': 'Реальные данные не загрузились. Проверьте подключение к сервису Lingshu.',
+    '读取结果 · 身份档案': 'Результат · Профиль идентичности',
+    '完整画像': 'Полный профиль',
+    '尚无身份锚点。': 'Пока нет якорей идентичности.',
+    '查看完整画像': 'Открыть полный профиль',
+    '锚点': 'Якорь',
+    '特征': 'Черты',
+    '重要度': 'Важность',
+    '位置': 'Позиция',
+    '主体 ID': 'ID субъекта',
+    '身份面节点': 'Узлы профиля',
+    '（锚点 / 特征 / 状态卡；不含 self 层其它记录）': ' (якоря / черты / статус; без внешних записей)',
+    '证据': 'Доказательства',
+    '自我状态': 'Состояние самосознания',
+    '快照': 'Снимок',
+    '维度': 'Измерения',
+    '校准': 'Калибровка',
+    '样本': 'Выборка',
+    '平均误差': 'Средняя ошибка',
+    '方向一致性': 'Согласованность направления',
+    '盲区': 'Слепые зоны',
+    '没有记录到盲区。': 'Слепых зон не обнаружено.',
+    '建议': 'Рекомендации',
+    '可用': 'Доступен',
+    '不可用': 'Недоступен',
+    '受保护节点': 'Защищённые узлы',
+    '不可变节点': 'Инвариантные узлы',
+    '总计': 'Всего',
+    '回滚': 'Откатов',
+    '最常见缺失': 'Частые пропуски',
+    '心跳': 'Пульс',
+    '在跳': 'Активен',
+    '停': 'Остановлен',
+    '最近心跳': 'Последний пульс',
+    '循环轮次': 'Раунд цикла',
+    '会话数': 'Число сессий',
+    '执行中…': 'Выполнение…',
+    '原始回执（机器面，未改写）': 'Исходный ответ ядра (JSON без изменений)',
+    '调用结果': 'Результат выполнения',
+    '复制 JSON': 'Копировать JSON',
+    '已复制': 'Скопировано',
+    '无法访问剪贴板，可直接选中结果复制。': 'Буфер обмена недоступен, скопируйте текст вручную.',
+    '。以下为真实回执，不代表全部已落盘。': '. Исходный ответ ядра (проверьте результат).',
+    '未直接提交': 'Не зафиксировано напрямую',
+    '未知时间': 'Неизвестное время',
+    '今天': 'Сегодня',
+    '昨天': 'Вчера',
+    '未归属会话': 'Сессия не определена',
+    '会话': 'Сессия',
+    '自我主体': 'Профиль субъекта',
+    '使用者': 'Пользователь',
+    '角色': 'Роль',
+    '代理': 'Агент',
+    '其它': 'Прочее',
+    '未登记': 'Не указано',
+    '未归属': 'Не назначено',
+    '无': 'Нет',
+    '节点不存在、不可见或已删除。': 'Узел не существует, скрыт или удалён.',
+    '未命名主体': 'Безымянный субъект',
+    '（空）': '(пусто)',
+    '这里还没有记录。<br>认知从一次真实的记录开始。': 'Записей пока нет.<br>Опыт начинается с первой фиксации.',
+    '本面默认关：需在灵枢进程设 MDCG_STG_STATE=1 才启用（返回 error=disabled 属如实拒绝，不是界面故障）。': 'Опция требует установки переменной MDCG_STG_STATE=1 в процессе Lingshu.',
+    '把目标变成可追踪的行动。查询和新增，都保留真实回执。': 'Превращает цели в отслеживаемые действия. Все запросы сохраняются в когнитивном графе.',
+    '身份、状态与反思，分别读取，不把生成的文字当作认知事实。': 'Идентичность, состояние и рефлексия модели — читаются раздельно, не заменяя факты вымыслом.',
+    '沿时间寻找记忆，或比较两个节点的时空关系。': 'Хронология событий, таймлайн и связи сущностей.',
+    '先查看，再裁决。不会在打开页面时启动维护、遗忘或自动演化。': 'Аудит кандидатов в память, верификация и защита узлов.',
+    '完整工具来自灵枢实时目录。常用参数可填表，高级能力通过原始 JSON 调用。': 'Каталог инструментов когнитивного графа Lingshu.',
+    '先看近的与待办的；历史检索按需手动加载。': 'Недавние события и задачи; поиск по истории загружается вручную.',
+    '＋ 记录记忆': '＋ Добавить запись',
+    'JSON 数组': 'JSON-массив',
+    '灵枢': 'Lingshu',
+    '认知工作台': 'Когнитивное рабочее пространство',
+    '工作空间': 'Рабочее пространство',
+    '切换明暗': 'Сменить тему',
+    '返回对话': 'Вернуться к диалогу',
+    '以认知图为唯一真源。每一次操作，都有迹可循。': 'Когнитивный граф — единственный источник истины. Каждое действие оставляет след.',
+    '确认操作': 'Подтверждение операции',
+    '将调用灵枢修改接口': 'Будет вызван интерфейс изменения Lingshu',
+    '此操作可能写入、审核或维护真实认知数据。请检查参数；插件原有权限与护栏仍然生效。': 'Операция может изменить реальные данные. Действуют исходные права и защитные механизмы.',
+    '确认执行': 'Подтвердить выполнение',
+    '节点详情': 'Сведения об узле',
+    '刷新': 'Обновить',
+    'Switch language': 'Переключить язык',
+    '检索范围': 'Область поиска',
+    '无法访问剪贴板': 'Буфер обмена недоступен',
+    '可直接选中结果复制': 'Вы можете скопировать результат вручную',
+    '暂无数据': 'Нет данных',
+    '空': 'Пусто',
+    '可写': 'Запись разрешена',
+    '已授权': 'Авторизован',
+  };
+  // supported locales / default / preference validation / switch order share one source.
+  const LANGS = ['zh', 'en', 'ru'];
+  const DEFAULT_LANG = 'zh';
+  let LANG = DEFAULT_LANG;
+  try {
+    const saved = (localStorage.getItem('lingshu.lang') || '').toLowerCase();
+    LANG = LANGS.includes(saved) ? saved : DEFAULT_LANG;
+  } catch (e) { LANG = DEFAULT_LANG; }
+  const t = value => LANG === 'ru' ? (RU[value] || EN[value] || value)
+    : LANG === 'en' ? (EN[value] || value) : value;
+  const tText = value => {
+    if (LANG === 'zh' || !value) return value;
+    const source = String(value); const key = source.trim();
+    const dict = LANG === 'ru' ? RU : EN;
+    const exact = dict[key];
+    if (exact) return source.replace(key, exact);
+    const toolsCount = key.match(/^(\d+) 个真实工具 ↗$/);
+    if (toolsCount) {
+      const n = Number(toolsCount[1]);
+      if (LANG === 'en') return source.replace(key, `${n} real tools ↗`);
+      const mod10 = n % 10, mod100 = n % 100;
+      const noun = mod10 === 1 && mod100 !== 11 ? 'реальный инструмент'
+        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'реальных инструмента'
+          : 'реальных инструментов';
+      return source.replace(key, `${n} ${noun} ↗`);
+    }
+    return value;
+  };
+  // Exact-key localization. Never translate user memory, tool/schema descriptions or raw receipts.
+  const LOCALIZE_SKIP = 'input,textarea,pre,code,.row-title,.row-meta,.badge:not([data-i18n-ui]),.count,.feed-time,.path,.status-line span:not([data-i18n-ui]),.eyebrow,.tools-description,.tool-description,.params,.raw,.raw-args,.schema-fields,.notice.error,#identity,#result-json,#confirm-body,#detail-body';
+  function localizeTree(root) {
+    if (!root || LANG === 'zh') return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = [];
+    while (walker.nextNode()) { const n = walker.currentNode; if (!n.parentElement.closest(LOCALIZE_SKIP)) nodes.push(n); }
+    for (const n of nodes) n.nodeValue = tText(n.nodeValue);
+    for (const el of root.querySelectorAll('[title],[aria-label],[placeholder]')) {
+      if (el.closest('.schema-fields,.raw-args,.tools-description,#identity,#result-json,#confirm-body,#detail-body')) continue;
+      for (const attr of ['title','aria-label','placeholder']) { const value = el.getAttribute(attr); if (value) el.setAttribute(attr, tText(value)); }
+    }
+  }
+  function localizeChrome() {
+    if (!document.documentElement) return;
+    document.documentElement.lang = LANG === 'ru' ? 'ru' : LANG === 'en' ? 'en' : 'zh-CN';
+    document.title = tText(document.title);
+    localizeTree(document.querySelector('.shell'));
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    const observer = new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) localizeTree(node);
+        else if (node.nodeType === Node.TEXT_NODE && node.parentElement && !node.parentElement.closest(LOCALIZE_SKIP)) node.nodeValue = tText(node.nodeValue);
+      }
+    });
+    observer.observe(document.querySelector('.shell') || document.documentElement, { childList: true, subtree: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', localizeChrome, { once: true });
+    else localizeChrome();
+  }
   const setLang = next => {
-    LANG = next === 'en' ? 'en' : 'zh';
-    try { localStorage.setItem('lingshu.lang', LANG); } catch (e) { /* 忽略：隐私模式 */ }
+    LANG = LANGS.includes(next) ? next : DEFAULT_LANG;
+    try { localStorage.setItem('lingshu.lang', LANG); } catch (e) { /* privacy mode */ }
     location.reload();
   };
-  const langSwitch = () => '<button id="lang-toggle" class="button" title="语言 / Language">'
-    + (LANG === 'en' ? '中文' : 'EN') + '</button>';
+  const nextLang = () => LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
+  const NEXT_LANG_LABEL = { zh: 'EN', en: 'РУ', ru: '中文' };
+  const langSwitch = () => '<button id="lang-toggle" class="button" title="Switch language">'
+    + NEXT_LANG_LABEL[LANG] + '</button>';
   // ── 工具说明翻译表（issue #970）────────────────────────────────────────────────
   // 使用者裁定（2026-11-15）：**工具描述与参数说明原文不动**——schema 里的中文是给模型看的，
   // 翻译绝不能写回 schema（那会给每次调用增加 token，且语言一多就翻倍）。
@@ -93,6 +349,77 @@
     // 未来语言在此追加：ja / de / … 只需补 tools 与 ops 两段，其余代码不动。
     // 覆盖范围（使用者裁定 2026-11-15）：**只覆盖记忆功能**——cg 全部 39 op + 记忆相关工具；
     // 其余工具（stg 之外的外围工具）留到 1.0 重构后统一处理，现在加没有收益。
+    // RU tool/op translations from contributor PR #998, commit c5c3878.
+    ru: {
+      tools: {
+        cg: 'Когнитивный граф Lingshu — единая точка входа (39 операций: запись / чтение / аудит / защита / эволюция / метапознание / предикты / белый ящик...)',
+        stg: 'Семантический пространственно-временной граф — 5 операций: relation | timeline | anchors | consistency | state_chain.',
+        mdcg_remember: 'Запись узла памяти (проходит через фильтр отбора; рекомендуется разметка CCG в теле).',
+        mdcg_search: 'Точный поиск в когнитивном графе (уровни T0–T3 + четырёхпозиционная фильтрация состояния).',
+        mdcg_recall: 'Извлечение пакета воспоминаний в рамках бюджета токенов (многопутевой фьюжн RRF, нечёткий и условно-семантический поиск).',
+        mdcg_get: 'Чтение узла по ID (метаданные frontmatter + содержимое).',
+        mdcg_review_list: 'Список кандидатов на аудит и модерацию.',
+        mdcg_health: 'Отчёт о состоянии графа (здоровье корзин, полнота CCG, доказательная база, метрики ОС).',
+        mdcg_whoami: 'Идентичность и права доступа (арендатор / субъект / допуск / видимые узлы).',
+        mdcg_service_info: 'Информация о сервисе (идентичность, версия, корень, статистика узлов, число инструментов, разрешения).',
+        mdcg_rejected: 'Список отклонённых узлов памяти.',
+        mdcg_unresolved: 'Список неразрешённых узлов и конфликтов.',
+        mdcg_mine_fix_pairs: 'Майнинг пар исправлений и адаптаций.',
+        mdcg_flywheel: 'Когнитивный маховик: фоновая обработка и консолидация памяти.',
+        mdcg_verify: 'Верификация узлов и внешняя проверка фактов.',
+        mdcg_reflect: 'Анализ и метакогнитивная рефлексия.',
+        mdcg_propose: 'Предложить узел в очередь модерации.',
+        mdcg_review_decide: 'Принять решение по кандидату в очереди (accept / reject / edit / merge).',
+        mdcg_review_records: 'Журнал решений модерации.',
+        mdcg_forgetting_history: 'История активного забывания и фильтрации.',
+        mdcg_watermarks: 'Водяные знаки сессий и инкрементальной загрузки.'
+      },
+      ops: {
+        info: 'Информация о сервисе и счётчики',
+        read: 'Чтение воспоминаний по запросу или ID узла (scope=hot — только горячий слой)',
+        route: 'Маршрутизация: интент → релевантные знания + рекомендуемые операции',
+        write: 'Запись узла памяти',
+        review: 'Очередь аудита: список / записи / решение',
+        identity: 'Профиль идентичности: черты характера / позиции / принципы',
+        self_state: 'Срез состояния самосознания (снимок / отношения)',
+        recent: 'Окно недавних событий',
+        edges: 'Обратный поиск связей и триплетов',
+        status: 'Статус верификации узлов',
+        goal: 'Цели: список / добавление / статус',
+        task: 'Задачи: список / поиск / статус',
+        verify: 'Внешняя верификация узла (confirmed / weakened / falsified)',
+        protect: 'Защита от записи: статистика / проверка / отметка / снимок',
+        evolution: 'Журнал эволюции (каждая правка = одно добавленное условие)',
+        sustain: 'Самообслуживание графа: восстановление / очистка / статус',
+        predict: 'Генеративное прогнозирование (кандидаты будущих состояний + оценка)',
+        ccg: 'Компилятор шести элементов CCG',
+        help: 'Семантика операций и параметров',
+        consistency: 'Проверка конфликтов между узлами (L0 эмоции → L1 рефлексия → L2 рекурсивная рефлексия)',
+        metacognition: 'Автономное метапознание: эмоции / калибровка / слепые зоны / доверие',
+        scrub: 'Очистка: сканирование несоответствий и отчёт (по умолчанию dry-run)',
+        causal: 'Причинно-следственный анализ (связи условий: path / gate / chain / explain)',
+        forget: 'Фильтр забывания: вынесение решения и фиксация',
+        state_view: 'Многомерный срез состояния (субъект × слот × значение)',
+        state_event: 'Добавление события состояния в таймлайн субъекта',
+        index_code: 'Индексация исходного кода в когнитивный граф',
+        index_doc: 'Индексация документов в граф',
+        ref: 'Ссылки и источники: разрешение / статистика / список',
+        whitebox: 'Библиотека возможностей белого ящика: опрос / запоминание / проверка',
+        theory: 'Документы теории когнитивной архитектуры: проверка / список',
+        link: 'Типизированные связи между узлами (evidence / supports / derived_from…)',
+        session: 'Срез сессии: таймлайн и срезы диалогов',
+        ingest: 'Инкрементальная загрузка из файлов сессий (с водяными знаками)',
+        export: 'Экспорт среза графа (JSON)',
+        maintain: 'Техобслуживание: статистика / сжатие / перестроение индексов',
+        consolidate: 'Консолидация: объединение дубликатов воспоминаний',
+        insight: 'Кандидаты инсайтов на основе недавних данных',
+        audit: 'Журнал аудита: чтение реестра решений и верификаций',
+        relation: 'Отношения и связи между узлами',
+        timeline: 'Хронология событий и таймлайн',
+        anchors: 'Поиск когнитивных якорей',
+        state_chain: 'Цепочка состояний субъекта'
+      }
+    }
   };
   // 工具级：缺译回退原文（原文来自实时目录，即 schema 里的中文）
   const tTool = (name, original) => {
@@ -172,7 +499,7 @@ function cacheSet(key,value){
   function nodeRows(items, events=false) {
     if (!items?.length) return '<div class="empty">这里还没有记录。<br>认知从一次真实的记录开始。</div>';
     return items.map(item => { const n=item.node || item, fm=n.frontmatter || {}; const id=n.id || n.node_id; const preview=n.preview || n.content || n.text || n.goal || n.title || n.name || json(n);
-      return `<${id?'button':'div'} ${id?`type="button" data-node="${esc(id)}"`:''} class="row-item ${id?'node-button':''}">${events?`<span class="feed-time">${esc(time(n.start || n.t || n.ts || fm.created_at))}</span>`:'<span class="row-dot"></span>'}<div class="row-content"><div class="row-title">${esc(String(preview).slice(0,220))}</div><div class="row-meta"><span class="badge">${esc(layers[n.layer||fm.layer] || n.layer || fm.layer || n.role || fm.role || '记录')}</span><span>${esc(time(n.start||n.t||n.ts||fm.created_at))}</span>${id?`<span>${esc(id)}</span>`:''}${item.state?`<span>${esc(item.state)}</span>`:''}</div></div></${id?'button':'div'}>`;
+      return `<${id?'button':'div'} ${id?`type="button" data-node="${esc(id)}"`:''} class="row-item ${id?'node-button':''}">${events?`<span class="feed-time">${esc(time(n.start || n.t || n.ts || fm.created_at))}</span>`:'<span class="row-dot"></span>'}<div class="row-content"><div class="row-title">${esc(String(preview).slice(0,220))}</div><div class="row-meta"><span class="badge"${Object.values(layers).includes(layers[n.layer||fm.layer])?' data-i18n-ui':''}>${esc(layers[n.layer||fm.layer] || n.layer || fm.layer || n.role || fm.role || '记录')}</span><span>${esc(time(n.start||n.t||n.ts||fm.created_at))}</span>${id?`<span>${esc(id)}</span>`:''}${item.state?`<span>${esc(item.state)}</span>`:''}</div></div></${id?'button':'div'}>`;
     }).join('');
   }
   function bindNodes(root=$('main')) { root.querySelectorAll('[data-node]').forEach(button=>button.addEventListener('click',async()=> { $('detail-body').textContent='正在读取…'; $('detail').showModal(); try { const r=await call('cg',{op:'read',node_id:button.dataset.node}); $('detail-body').textContent=r===null?'节点不存在、不可见或已删除。':json(r); } catch(e) { $('detail-body').textContent=e.message; } })); }
@@ -191,7 +518,7 @@ function cacheSet(key,value){
   // ---- 人类可读渲染（issue #UI-MD）：自我认知 / 审核与维护 不再直接甩 JSON ----
   // 原则：只显示核心内容；按「时间→会话」分组；原始回执折叠在 <details>（不隐藏、不篡改）。
   const CARD=(title,body,badge="")=>`<section class="panel"><div class="panel-head"><h3>${esc(title)}</h3>${badge?`<span class="badge">${esc(badge)}</span>`:""}</div>${body}</section>`
-  const KV=rows=>rows.length?`<div class="panel-body">${rows.map(([k,v])=>`<div class="status-line"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`:'<div class="empty">暂无数据。</div>'
+  const KV=(rows,localizeLabels=false)=>rows.length?`<div class="panel-body">${rows.map(([k,v])=>`<div class="status-line"><span${localizeLabels&&RU[k]?' data-i18n-ui':''}>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`:'<div class="empty">暂无数据。</div>'
   const EMPTY=msg=>`<div class="empty">${esc(msg)}</div>`
   function dayOf(ts){ if(!ts)return '未知时间'; const d=new Date(typeof ts==='number'?ts*1000:ts); if(Number.isNaN(d.getTime()))return '未知时间'
     const t=new Date(), same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()
@@ -254,12 +581,12 @@ function cacheSet(key,value){
   }
   function universalValuesCard(){
     const v=UNIVERSAL_VALUES
-    return `<section class="panel"><div class="panel-head"><h3>通用价值观（不变层）</h3><span class="badge">${esc(v.source)}</span></div>`+
-      `<div class="panel-body"><p class="hint" style="line-height:1.8">${esc(v.quote)}</p>`+
-      `<div class="status-line"><span>第一定律</span><span>${esc(v.first_law)}</span></div>`+
-      `<div class="status-line"><span>判定</span><span>${esc(v.test)}</span></div>`+
-      `<p class="hint" style="margin-top:10px">${esc(v.note)}</p>`+
-      `<p class="hint" style="margin-top:10px">状态：不可变（生存压力下可被「再理解」，见 §2.1.2）；特化价值观由场景推演生成，可迭代。</p></div></section>`
+    return `<section class="panel"><div class="panel-head"><h3>${tText('通用价值观（不变层）')}</h3><span class="badge" data-i18n-ui>${tText(v.source)}</span></div>`+
+      `<div class="panel-body"><p class="hint" style="line-height:1.8">${esc(tText(v.quote))}</p>`+
+      `<div class="status-line"><span>${tText('第一定律')}</span><span>${esc(tText(v.first_law))}</span></div>`+
+      `<div class="status-line"><span>${tText('判定')}</span><span>${esc(tText(v.test))}</span></div>`+
+      `<p class="hint" style="margin-top:10px">${esc(tText(v.note))}</p>`+
+      `<p class="hint" style="margin-top:10px">${tText('状态：不可变（生存压力下可被「再理解」，见 §2.1.2）；特化价值观由场景推演生成，可迭代。')}</p></div></section>`
   }
 
   const RENDERERS={
@@ -297,7 +624,7 @@ function cacheSet(key,value){
           ['身份面节点', esc(s.nodes??'—')+' <small class="hint">（锚点 / 特征 / 状态卡；不含 self 层其它记录）</small>'],
           ['位置', esc(humanState(s.position))],
           ['证据', esc(s.evidence_count??0)+' 条'],
-        ].map(([k,val])=>`<div class="status-line"><span>${k}</span><span>${val}</span></div>`).join('')
+        ].map(([k,val])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${val}</span></div>`).join('')
         return `<div class="panel-body"><div class="row-title">${esc(h.label)}</div><div style="margin-top:8px">${rows}</div><div class="actions"><button class="button" data-subject="${esc(s.subject_id||'')}">查看完整画像</button></div></div>`
       })
       return CARD('读取结果 · 身份档案', body.join(''), subs.length+' 个主体') },
@@ -305,7 +632,7 @@ function cacheSet(key,value){
       const rows=[['自我重要性',s.importance_self],['信任度',s.p_trust],['信息差',s.d_current],['情绪',s.emotion],['情感倾向',s.affect],['层',s.layer],['节点',s.node_id]].filter(([,x])=>x!==undefined&&x!==null&&x!=='').map(([k,x])=>[k,typeof x==='object'?json(x).slice(0,120):String(x)])
       const dims=s.dimensions&&typeof s.dimensions==='object'?Object.entries(s.dimensions).slice(0,8).map(([k,x])=>[k,typeof x==='object'?json(x).slice(0,80):String(x)]):[]
       const extra=dims.length?`<div class="panel-body"><div class="eyebrow">维度</div><div style="margin-top:8px">${dims.map(([k,x])=>`<div class="status-line"><span>${esc(k)}</span><span>${esc(x)}</span></div>`).join('')}</div></div>`:''
-      return CARD('自我状态', KV(rows)+extra, '快照') },
+      return CARD('自我状态', KV(rows,true)+extra, '快照') },
     meta_report:v=>{ const cal=v.calibration||{}, blind=rowsOf(v.blindspots), adv=Array.isArray(v.advice)?v.advice:rowsOf(v.advice)
       const parts=[CARD('校准',KV([['样本',cal.n??cal.samples??'—'],['平均误差',cal.error??cal.mean_error??'—'],['方向一致性',cal.signed??'—']]),'calibration'),
         CARD('盲区', blind.length?groupFeed(blind):EMPTY('没有记录到盲区。'), blind.length+' 条')]
@@ -384,10 +711,10 @@ function cacheSet(key,value){
     if(token!==generation)return
     const who=info0.whoami?.principal||{}
     $('ov-rest').outerHTML='<div id="ov-rest">'+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge">真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span>${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge" data-i18n-ui>真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span${['已就绪','未就绪','只读','开启','关闭'].includes(v)?' data-i18n-ui':''}>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
       `<div class="panel section-gap"><div class="panel-body"><h3>认知图健康</h3><p class="hint" style="margin-top:10px">${info0.problems?.length?esc(info0.problems.join('；')):'快照模式：未跑全库健康扫描（点了才跑，避免首屏等十几秒）。'}</p><div class="path muted">${esc(info0.whoami?.root||'')}</div></div></div></div>`
     $('all-memory').onclick=()=>navigate('memory'); document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-    const _lt = $('lang-toggle'); if (_lt) _lt.onclick = () => setLang(LANG === 'en' ? 'zh' : 'en'); bindNodes()
+    const _lt = $('lang-toggle'); if (_lt) _lt.onclick = () => setLang(nextLang()); bindNodes()
   }
   // ---- issue #UI-PERF-2（使用者裁定 2026-11-14）：记忆页优先显示「便宜的、近的、待办的」，
   // 历史一律**手动加载**。实测（3.5 万节点库）：self_state 0.02s / review list 0.15s /
@@ -401,18 +728,18 @@ function cacheSet(key,value){
   async function memory(token, compose) {
     const today0=new Date(); today0.setHours(0,0,0,0); const todayTs=today0.getTime()/1000
     $('main').innerHTML=title('记忆','MEMORY','先看近的与待办的；历史检索按需手动加载。','<button id="compose-toggle" class="button primary">＋ 记录记忆</button>')+
-      `<section id="compose" class="panel" ${compose?'':'hidden'}><div class="panel-head"><h3>记录一条记忆</h3><span class="badge">主动遗忘闸门</span></div><form id="memory-form" class="panel-body form-grid"><label>内容<textarea id="memory-content" required placeholder="记录事实、经验或需要延续的上下文…"></textarea></label><div class="form-inline"><label>归属层<select id="memory-layer"><option value="contextual">情景 · 对话与经历</option><option value="knowledge">知识 · 经验与事实</option><option value="structural">结构 · 方法与规则</option><option value="self">自我 · 身份与认知</option></select></label><label>重要性<input id="memory-importance" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><label>标签<input id="memory-tags" placeholder="使用逗号分隔，如：项目,经验"></label><p class="hint">通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。</p><div class="actions"><button type="submit" class="button primary">确认记录</button></div></form></section>`+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我层')}</h3><span class="badge" id="self-badge">读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
+      `<section id="compose" class="panel" ${compose?'':'hidden'}><div class="panel-head"><h3>记录一条记忆</h3><span class="badge" data-i18n-ui>主动遗忘闸门</span></div><form id="memory-form" class="panel-body form-grid"><label>内容<textarea id="memory-content" required placeholder="记录事实、经验或需要延续的上下文…"></textarea></label><div class="form-inline"><label>归属层<select id="memory-layer"><option value="contextual">情景 · 对话与经历</option><option value="knowledge">知识 · 经验与事实</option><option value="structural">结构 · 方法与规则</option><option value="self">自我 · 身份与认知</option></select></label><label>重要性<input id="memory-importance" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><label>标签<input id="memory-tags" placeholder="使用逗号分隔，如：项目,经验"></label><p class="hint">通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。</p><div class="actions"><button type="submit" class="button primary">确认记录</button></div></form></section>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我层')}</h3><span class="badge" id="self-badge" data-i18n-ui>读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('今日对话')}</h3><span class="count" id="today-count"></span></div><div id="sec-today">${loading()}</div></section>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('最近 100 条对话')}</h3><span class="count" id="recent-count"></span></div><div id="sec-recent">${loading()}</div></section>`+
-      `<section class="panel section-gap"><div class="panel-head"><h3>${t('历史（手动加载）')}</h3><span class="badge">默认不读</span></div><div class="panel-body"><p class="hint">热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。</p><form id="hist-search" class="toolbar"><input id="hist-query" class="search" placeholder="检索记忆（默认热层 0.3 秒）…" aria-label="检索记忆"><select id="hist-scope" class="search" aria-label="检索范围"><option value="hot">热层（快）</option><option value="full">全库（慢 10–30 秒）</option></select><button class="button" type="submit">检索 ↗</button></form>
+      `<section class="panel section-gap"><div class="panel-head"><h3>${t('历史（手动加载）')}</h3><span class="badge" data-i18n-ui>默认不读</span></div><div class="panel-body"><p class="hint">热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。</p><form id="hist-search" class="toolbar"><input id="hist-query" class="search" placeholder="检索记忆（默认热层 0.3 秒）…" aria-label="检索记忆"><select id="hist-scope" class="search" aria-label="检索范围"><option value="hot">热层（快）</option><option value="full">全库（慢 10–30 秒）</option></select><button class="button" type="submit">检索 ↗</button></form>
         <div class="actions"><button id="load-older" class="button">加载更早的对话（100 条）</button><button id="cancel-load" class="button" hidden>取消</button></div></div><div id="sec-history"></div><div id="result"></div></section>`
     $('compose-toggle').onclick=()=>{$('compose').hidden=!$('compose').hidden; if(!$('compose').hidden)$('memory-content').focus();}
     $('memory-form').onsubmit=async e=>{e.preventDefault(); await execute(e.submitter,'mdcg_remember',{content:$('memory-content').value.trim(),layer:$('memory-layer').value,role:'user',importance:Number($('memory-importance').value),tags:$('memory-tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),gated:true,consistency:true,on_conflict:'defer'});}
     // 四个优先区块并行、各自渲染；任一失败只影响自己
     const selfP=call('cg',{op:'self_state',action:'snapshot'}).then(r=>{ if(token!==generation)return; const s=r?.state||{}
       const rows=[['自我重要性',s.importance_self],['信任',s.p_trust],['信息差',s.d_current],['情绪',s.emotion??s.affect]].filter(([,v])=>v!==undefined&&v!==null)
-      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):'<div class="empty">自我层暂无状态卡。</div>'
+      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):'<div class="empty">自我层暂无状态卡。</div>'
       $('self-badge').textContent='已读取' }).catch(e=>{ if(token===generation){$('sec-self').innerHTML=errorHTML(e);$('self-badge').textContent='读取失败'} })
     const reviewP=call('cg',{op:'review',action:'list'}).then(r=>{ if(token!==generation)return; const pd=r?.pending||[]; $('review-count').textContent=`${pd.length} 条`
       $('sec-review').innerHTML=pd.length?pd.slice(0,20).map(p=>`<button type="button" class="row-item node-button" data-node="${esc(p.id||'')}"><span class="row-dot"></span><div class="row-content"><div class="row-title">${esc(String(p.content||'').slice(0,160))}</div><div class="row-meta"><span class="badge">${esc(layers[p.layer]||p.layer||'候选')}</span><span>${esc(time(p.t))}</span><span>${esc(p.pid||'')}</span></div></div></button>`).join('')+(pd.length>20?`<div class="panel-body"><span class="hint">还有 ${pd.length-20} 条未展示（渲染上限 20，避免一次铺 240 条 DOM）</span></div>`:'') : '<div class="empty">没有待裁决候选。</div>'

@@ -7,7 +7,7 @@
         },
         {
             "path": "web/app.js",
-            "sha256": "5D9BB51819F6289AFAFD26C6AD588617D1874AF9F8AEE5E4FD1805500C5E6D73"
+            "sha256": "184494EC12900AF7BB7508559EF38B8B00B1FFB8257569428E084678932ACD13"
         },
         {
             "path": "web/style.css",
@@ -35,7 +35,7 @@
         },
         {
             "path": "lib/client.js",
-            "sha256": "A5AB703733F4C70D40D3EAEB37B37BD489612D701097B46FAD6EF5D6DA3E9C91"
+            "sha256": "FE974904D2A8E1CBAE39EC7F3A22FBF4A871F3B4620F1F28BECF14F528E6D30E"
         }
     ]
 }

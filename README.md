@@ -1,4 +1,6 @@
 > **Languages:** 中文 · [English](README.en.md)
+>
+> 文档仅提供中文与英文版本；界面可按用户偏好切换已提供的语言。
 
 <h1 align="center">灵枢 LINGSHU</h1>
 
