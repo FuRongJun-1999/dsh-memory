@@ -1,4 +1,6 @@
 > **Languages:** [中文](README.md) · English
+>
+> Documentation is maintained in Chinese and English; the UI can offer additional user-selectable locales.
 
 <h1 align="center">LINGSHU</h1>
 

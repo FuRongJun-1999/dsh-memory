@@ -9,6 +9,7 @@
 import json
 import os
 import re
+from pathlib import Path
 import shutil
 import sys
 import tempfile
@@ -54,8 +55,47 @@ def main():
 
     print("== B 分发面（npm 包要带上安装器与静态资源）")
     files = pkg.get("files") or []
-    for item in ("ui", "web", "CHANGELOG.md"):
-        ok(item in files, "B1 files 含 " + item, files[-6:])
+    for item in ("ui", "web", "CHANGELOG.md", "README.md", "README.en.md"):
+        ok(item in files, "B1 files 含 " + item, files[-8:])
+    ok("README.ru.md" not in files and not os.path.exists(os.path.join(ROOT, "README.ru.md")),
+       "B1a 文档仅保留中英文 README，不发布俄文 README")
+
+    integrity_update = os.path.join(ROOT, "scripts", "update_ui_integrity.py")
+    ok(os.path.isfile(integrity_update), "B1b integrity.json 源侧更新脚本存在")
+    scr = pkg.get("scripts") or {}
+    ok("update_ui_integrity.py" in str(scr.get("build", ""))
+       and "update_ui_integrity.py" in str(scr.get("prepublishOnly", "")),
+       "B1c build 和 prepublishOnly 自动从 payload 重算 integrity 哈希")
+    ok("update_ui_integrity.py --check" in str(scr.get("gate", "")),
+       "B1d gate 对陈旧完整性清单 fail-closed")
+    if os.path.isfile(integrity_update):
+        import update_ui_integrity
+        probe = tempfile.mkdtemp(prefix="uiintegrity_")
+        try:
+            shutil.copytree(os.path.join(ROOT, "ui", "minimal", "payload"),
+                            os.path.join(probe, "ui", "minimal", "payload"))
+            os.makedirs(os.path.join(probe, "ui", "minimal"), exist_ok=True)
+            shutil.copy2(os.path.join(ROOT, "ui", "minimal", "integrity.json"),
+                         os.path.join(probe, "ui", "minimal", "integrity.json"))
+            good, _ = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(good, "B1g 完整性负例夹具初始哈希为绿")
+            victim = os.path.join(probe, "ui", "minimal", "payload", "web", "app.js")
+            with open(victim, "ab") as fh:
+                fh.write(b"\n/* mutation */")
+            bad, detail = update_ui_integrity.regenerate(Path(probe), check=True)
+            ok(not bad and "web/app.js" in detail,
+               "B1h payload 哈希变异必须使 --check 转红", detail)
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
+
+    app = open(os.path.join(ROOT, "ui", "minimal", "payload", "web", "app.js"),
+               encoding="utf-8").read()
+    ok("const LANGS = ['zh', 'en', 'ru']" in app
+       and "const DEFAULT_LANG = 'zh'" in app
+       and "LANGS.includes(saved) ? saved : DEFAULT_LANG" in app,
+       "B1e 多语言 UI 使用单一 locale 白名单，默认中文并恢复 RU 偏好")
+    ok("setLang(nextLang())" in app and "const RU = {" in app,
+       "B1f 语言按钮循环可扩展 locale 且俄语留在 UI 字典")
 
     print("== B2 跨面一致性（2026-10-27 双单元复核指出的系统性漏项）")
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -77,6 +117,14 @@ def main():
        "C1 build 链末尾包含 build_ui", scr.get("build"))
     ok("build_ui.py" in str(scr.get("prepublishOnly", "")),
        "C2 prepublishOnly 包含 build_ui（发布前必生成）", scr.get("prepublishOnly"))
+    for name in ("build", "prepare", "prepublishOnly", "build:ui"):
+        command = str(scr.get(name, ""))
+        ok("node ui/minimal/payload/build-ui.mjs" in command,
+           "C2a " + name + " 先从 payload/web 生成 bundle", command)
+        bundle_at = command.find("node ui/minimal/payload/build-ui.mjs")
+        hash_at = command.find("scripts/update_ui_integrity.py")
+        ok(hash_at >= 0 and bundle_at < hash_at,
+           "C2b " + name + " 在 bundle 源生成后刷新完整性清单", command)
     ok(os.path.exists(os.path.join(ROOT, "scripts", "build_ui.py")),
        "C3 scripts/build_ui.py 存在")
 

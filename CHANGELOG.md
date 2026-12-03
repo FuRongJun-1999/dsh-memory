@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **#998 UI 多语言与完整性清单**：文档只保留中文和英文；俄语翻译保留在 UI locale，不新增俄语 README。语言默认中文，`zh/en/ru` 共用一个白名单，保存的俄语偏好可恢复，按钮按 locale 列表循环；工具/操作说明缺译时依次回退英语或原文。`ui/minimal/integrity.json` 由 payload 源的 SHA-256 生成器更新，build/prepublish 自动重算，gate 检出陈旧哈希。
+
 ### 文档
 
 - **#1085 复核链路澄清**：README 中英文版与权限模型文档明确 `MDCG_REVIEW_CHANNELS` 仅声明部署能力，不构成写入复核证据；CCG `verify` 可显式接收 `reflect_rows`，但不自动编排 reflect→verify。

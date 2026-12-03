@@ -1,18 +1,18 @@
 # echo 页：极简前端增量包（ui/minimal）
 
-版本锚: 理论=v1.1，架构=v0.9.14，本投影=v0.9.14
+版本锚: 理论=v1.1，架构=v0.9.14，本投影=issue998-ui-locale-integrity
 
 ## 1 解决什么问题
 
-想有界面又不想装整套 Web 的人，只能在终端敲命令。
+UI 支持中、英、俄；文档仅中英。
 
 ## 2 凭什么可信
 
-check_publish_artifact 的 R4 拦打包越界；integrity.json 记清单哈希，装时逐文件校验，改一字节即失败。
+判据：`test_ui_wiring_in_repo.py:87` B1h 变异使 stale hash 检查转红；locale 测试验证 zh/ru。
 
 ## 3 怎么用一次
 
-解压 ui/minimal/，跑 install.ps1 -CheckOnly 自检，再去掉参数安装。
+构建重算 payload hash；npm run gate 复核。
 
 ---
 真源: docs/UI_极简前端.md

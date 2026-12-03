@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+### Fixed
+
+- **#998 UI localization and integrity manifest**: keep published docs in Chinese and English only; retain Russian as a selectable UI locale without adding a Russian README. Chinese remains the default; `zh/en/ru` share one allowlist, saved Russian preferences are restored, and the switch cycles through supported locales. Tool/op text falls back to English or source text. Regenerate `ui/minimal/integrity.json` SHA-256 entries from payload sources during build/prepublish and fail the gate on stale hashes.
+
 ### Documentation
 
 - **README (zh/en), official usage guide and evaluation overview brought up to 0.11.2**: the version block still said `0.11.1` (the English page was on `0.10.2` / `0.10.1` with a DSH 0.2.1-rc.5 badge), while npm `latest` is `0.11.2`; the tutorial's install command still pinned `@0.9.23`. Documentation only — no code changes, and `0.11.2` is deliberately **not** labelled "host-verified on its own": the latest host run remains `0.11.1` on DSH `0.2.2-rc.3`.
