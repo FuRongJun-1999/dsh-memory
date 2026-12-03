@@ -218,7 +218,6 @@
     '空': 'Пусто',
     '可写': 'Запись разрешена',
     '已授权': 'Авторизован',
-    '个真实工具 ↗': 'реальных инструментов ↗',
   };
   // supported locales / default / preference validation / switch order share one source.
   const LANGS = ['zh', 'en', 'ru'];
@@ -232,10 +231,24 @@
     : LANG === 'en' ? (EN[value] || value) : value;
   const tText = value => {
     if (LANG === 'zh' || !value) return value;
-    const dict = LANG === 'ru' ? RU : EN; return dict[String(value)] || value;
+    const source = String(value); const key = source.trim();
+    const dict = LANG === 'ru' ? RU : EN;
+    const exact = dict[key];
+    if (exact) return source.replace(key, exact);
+    const toolsCount = key.match(/^(\d+) 个真实工具 ↗$/);
+    if (toolsCount) {
+      const n = Number(toolsCount[1]);
+      if (LANG === 'en') return source.replace(key, `${n} real tools ↗`);
+      const mod10 = n % 10, mod100 = n % 100;
+      const noun = mod10 === 1 && mod100 !== 11 ? 'реальный инструмент'
+        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'реальных инструмента'
+          : 'реальных инструментов';
+      return source.replace(key, `${n} ${noun} ↗`);
+    }
+    return value;
   };
   // Exact-key localization. Never translate user memory, tool/schema descriptions or raw receipts.
-  const LOCALIZE_SKIP = 'input,textarea,pre,code,.row-title,.row-meta,.badge,.count,.feed-time,.path,.status-line span:not(:first-child),.eyebrow,.tools-description,.tool-description,.params,.raw,.raw-args,.schema-fields,.notice.error,#identity,#result-json,#confirm-body,#detail-body';
+  const LOCALIZE_SKIP = 'input,textarea,pre,code,.row-title,.row-meta,.badge:not([data-i18n-ui]),.count,.feed-time,.path,.status-line span:not([data-i18n-ui]),.eyebrow,.tools-description,.tool-description,.params,.raw,.raw-args,.schema-fields,.notice.error,#identity,#result-json,#confirm-body,#detail-body';
   function localizeTree(root) {
     if (!root || LANG === 'zh') return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = [];
@@ -486,7 +499,7 @@ function cacheSet(key,value){
   function nodeRows(items, events=false) {
     if (!items?.length) return '<div class="empty">这里还没有记录。<br>认知从一次真实的记录开始。</div>';
     return items.map(item => { const n=item.node || item, fm=n.frontmatter || {}; const id=n.id || n.node_id; const preview=n.preview || n.content || n.text || n.goal || n.title || n.name || json(n);
-      return `<${id?'button':'div'} ${id?`type="button" data-node="${esc(id)}"`:''} class="row-item ${id?'node-button':''}">${events?`<span class="feed-time">${esc(time(n.start || n.t || n.ts || fm.created_at))}</span>`:'<span class="row-dot"></span>'}<div class="row-content"><div class="row-title">${esc(String(preview).slice(0,220))}</div><div class="row-meta"><span class="badge">${esc(layers[n.layer||fm.layer] || n.layer || fm.layer || n.role || fm.role || '记录')}</span><span>${esc(time(n.start||n.t||n.ts||fm.created_at))}</span>${id?`<span>${esc(id)}</span>`:''}${item.state?`<span>${esc(item.state)}</span>`:''}</div></div></${id?'button':'div'}>`;
+      return `<${id?'button':'div'} ${id?`type="button" data-node="${esc(id)}"`:''} class="row-item ${id?'node-button':''}">${events?`<span class="feed-time">${esc(time(n.start || n.t || n.ts || fm.created_at))}</span>`:'<span class="row-dot"></span>'}<div class="row-content"><div class="row-title">${esc(String(preview).slice(0,220))}</div><div class="row-meta"><span class="badge"${Object.values(layers).includes(layers[n.layer||fm.layer])?' data-i18n-ui':''}>${esc(layers[n.layer||fm.layer] || n.layer || fm.layer || n.role || fm.role || '记录')}</span><span>${esc(time(n.start||n.t||n.ts||fm.created_at))}</span>${id?`<span>${esc(id)}</span>`:''}${item.state?`<span>${esc(item.state)}</span>`:''}</div></div></${id?'button':'div'}>`;
     }).join('');
   }
   function bindNodes(root=$('main')) { root.querySelectorAll('[data-node]').forEach(button=>button.addEventListener('click',async()=> { $('detail-body').textContent='正在读取…'; $('detail').showModal(); try { const r=await call('cg',{op:'read',node_id:button.dataset.node}); $('detail-body').textContent=r===null?'节点不存在、不可见或已删除。':json(r); } catch(e) { $('detail-body').textContent=e.message; } })); }
@@ -568,12 +581,12 @@ function cacheSet(key,value){
   }
   function universalValuesCard(){
     const v=UNIVERSAL_VALUES
-    return `<section class="panel"><div class="panel-head"><h3>通用价值观（不变层）</h3><span class="badge">${esc(v.source)}</span></div>`+
-      `<div class="panel-body"><p class="hint" style="line-height:1.8">${esc(v.quote)}</p>`+
-      `<div class="status-line"><span>第一定律</span><span>${esc(v.first_law)}</span></div>`+
-      `<div class="status-line"><span>判定</span><span>${esc(v.test)}</span></div>`+
-      `<p class="hint" style="margin-top:10px">${esc(v.note)}</p>`+
-      `<p class="hint" style="margin-top:10px">状态：不可变（生存压力下可被「再理解」，见 §2.1.2）；特化价值观由场景推演生成，可迭代。</p></div></section>`
+    return `<section class="panel"><div class="panel-head"><h3>${tText('通用价值观（不变层）')}</h3><span class="badge" data-i18n-ui>${tText(v.source)}</span></div>`+
+      `<div class="panel-body"><p class="hint" style="line-height:1.8">${esc(tText(v.quote))}</p>`+
+      `<div class="status-line"><span>${tText('第一定律')}</span><span>${esc(tText(v.first_law))}</span></div>`+
+      `<div class="status-line"><span>${tText('判定')}</span><span>${esc(tText(v.test))}</span></div>`+
+      `<p class="hint" style="margin-top:10px">${esc(tText(v.note))}</p>`+
+      `<p class="hint" style="margin-top:10px">${tText('状态：不可变（生存压力下可被「再理解」，见 §2.1.2）；特化价值观由场景推演生成，可迭代。')}</p></div></section>`
   }
 
   const RENDERERS={
@@ -698,7 +711,7 @@ function cacheSet(key,value){
     if(token!==generation)return
     const who=info0.whoami?.principal||{}
     $('ov-rest').outerHTML='<div id="ov-rest">'+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge">真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span>${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>最近记忆</h3><button class="button text" id="all-memory">查看全部 ↗</button></div>${tl instanceof Error?errorHTML(tl):nodeRows(tl.items)}</section><div><section class="panel"><div class="panel-head"><h3>运行状态</h3><span class="badge" data-i18n-ui>真实连接</span></div><div class="panel-body">${[['大脑桥',meta.ready?'已就绪':'未就绪'],['写入权限',who.can_write?'可写 · '+(who.role||'已授权'):'只读'],['可见密级',who.clearance||'—'],['自动召回',meta.memory?.autoRecall?'开启':'关闭'],['近期窗口',meta.memory?.contextWindow?.enabled?(meta.memory.contextWindow.turns+' 条'):'关闭']].map(([k,v])=>`<div class="status-line"><span>${k}</span><span${['已就绪','未就绪','只读','开启','关闭'].includes(v)?' data-i18n-ui':''}>${esc(v)}</span></div>`).join('')}<div class="permission">工具可见不等于全部有权限。保留现有令牌与护栏。</div></div></section><div class="quick-actions"><button class="button quick-action" data-page="goals">目标与任务 <span>明确下一步 ↗</span></button><button class="button quick-action" data-page="tools">完整工具台 <span>${(meta.tools||[]).length} 个真实工具 ↗</span></button></div></div></div>`+
       `<div class="panel section-gap"><div class="panel-body"><h3>认知图健康</h3><p class="hint" style="margin-top:10px">${info0.problems?.length?esc(info0.problems.join('；')):'快照模式：未跑全库健康扫描（点了才跑，避免首屏等十几秒）。'}</p><div class="path muted">${esc(info0.whoami?.root||'')}</div></div></div></div>`
     $('all-memory').onclick=()=>navigate('memory'); document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
     const _lt = $('lang-toggle'); if (_lt) _lt.onclick = () => setLang(nextLang()); bindNodes()
@@ -715,11 +728,11 @@ function cacheSet(key,value){
   async function memory(token, compose) {
     const today0=new Date(); today0.setHours(0,0,0,0); const todayTs=today0.getTime()/1000
     $('main').innerHTML=title('记忆','MEMORY','先看近的与待办的；历史检索按需手动加载。','<button id="compose-toggle" class="button primary">＋ 记录记忆</button>')+
-      `<section id="compose" class="panel" ${compose?'':'hidden'}><div class="panel-head"><h3>记录一条记忆</h3><span class="badge">主动遗忘闸门</span></div><form id="memory-form" class="panel-body form-grid"><label>内容<textarea id="memory-content" required placeholder="记录事实、经验或需要延续的上下文…"></textarea></label><div class="form-inline"><label>归属层<select id="memory-layer"><option value="contextual">情景 · 对话与经历</option><option value="knowledge">知识 · 经验与事实</option><option value="structural">结构 · 方法与规则</option><option value="self">自我 · 身份与认知</option></select></label><label>重要性<input id="memory-importance" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><label>标签<input id="memory-tags" placeholder="使用逗号分隔，如：项目,经验"></label><p class="hint">通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。</p><div class="actions"><button type="submit" class="button primary">确认记录</button></div></form></section>`+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我层')}</h3><span class="badge" id="self-badge">读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
+      `<section id="compose" class="panel" ${compose?'':'hidden'}><div class="panel-head"><h3>记录一条记忆</h3><span class="badge" data-i18n-ui>主动遗忘闸门</span></div><form id="memory-form" class="panel-body form-grid"><label>内容<textarea id="memory-content" required placeholder="记录事实、经验或需要延续的上下文…"></textarea></label><div class="form-inline"><label>归属层<select id="memory-layer"><option value="contextual">情景 · 对话与经历</option><option value="knowledge">知识 · 经验与事实</option><option value="structural">结构 · 方法与规则</option><option value="self">自我 · 身份与认知</option></select></label><label>重要性<input id="memory-importance" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><label>标签<input id="memory-tags" placeholder="使用逗号分隔，如：项目,经验"></label><p class="hint">通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。</p><div class="actions"><button type="submit" class="button primary">确认记录</button></div></form></section>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我层')}</h3><span class="badge" id="self-badge" data-i18n-ui>读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('今日对话')}</h3><span class="count" id="today-count"></span></div><div id="sec-today">${loading()}</div></section>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('最近 100 条对话')}</h3><span class="count" id="recent-count"></span></div><div id="sec-recent">${loading()}</div></section>`+
-      `<section class="panel section-gap"><div class="panel-head"><h3>${t('历史（手动加载）')}</h3><span class="badge">默认不读</span></div><div class="panel-body"><p class="hint">热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。</p><form id="hist-search" class="toolbar"><input id="hist-query" class="search" placeholder="检索记忆（默认热层 0.3 秒）…" aria-label="检索记忆"><select id="hist-scope" class="search" aria-label="检索范围"><option value="hot">热层（快）</option><option value="full">全库（慢 10–30 秒）</option></select><button class="button" type="submit">检索 ↗</button></form>
+      `<section class="panel section-gap"><div class="panel-head"><h3>${t('历史（手动加载）')}</h3><span class="badge" data-i18n-ui>默认不读</span></div><div class="panel-body"><p class="hint">热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。</p><form id="hist-search" class="toolbar"><input id="hist-query" class="search" placeholder="检索记忆（默认热层 0.3 秒）…" aria-label="检索记忆"><select id="hist-scope" class="search" aria-label="检索范围"><option value="hot">热层（快）</option><option value="full">全库（慢 10–30 秒）</option></select><button class="button" type="submit">检索 ↗</button></form>
         <div class="actions"><button id="load-older" class="button">加载更早的对话（100 条）</button><button id="cancel-load" class="button" hidden>取消</button></div></div><div id="sec-history"></div><div id="result"></div></section>`
     $('compose-toggle').onclick=()=>{$('compose').hidden=!$('compose').hidden; if(!$('compose').hidden)$('memory-content').focus();}
     $('memory-form').onsubmit=async e=>{e.preventDefault(); await execute(e.submitter,'mdcg_remember',{content:$('memory-content').value.trim(),layer:$('memory-layer').value,role:'user',importance:Number($('memory-importance').value),tags:$('memory-tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),gated:true,consistency:true,on_conflict:'defer'});}

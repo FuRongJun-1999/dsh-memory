@@ -26,14 +26,14 @@ function locale(saved, throwsOnRead = false) {
   const end = APP.indexOf('  const pages = [', begin)
   assert.ok(begin >= 0 && end > begin, 'locale block must remain extractable for deterministic tests')
   runInNewContext(APP.slice(begin, end) + String.fromCharCode(10) +
-    'globalThis.__locale = { LANGS, DEFAULT_LANG, LANG, t, setLang, nextLang, tTool, tOp, RU, EN, TOOL_I18N, localizeTree };', ctx)
+    'globalThis.__locale = { LANGS, DEFAULT_LANG, LANG, t, tText, setLang, nextLang, tTool, tOp, RU, EN, TOOL_I18N, localizeTree };', ctx)
   return { ...ctx.__locale, values }
 }
 
 const RU_BLOCK = APP.slice(APP.indexOf('  const RU = {'), APP.indexOf('  // supported locales'))
 const LOCALE_BLOCK = APP.slice(APP.indexOf('  const EN = {'), APP.indexOf('  // supported locales'))
 const SOURCE_AFTER_LOCALES = APP.slice(APP.indexOf('  // supported locales')) + HTML
-const DYNAMIC_LOCALE_KEYS = new Set(['个真实工具 ↗', '检索结果（热层）'])
+const DYNAMIC_LOCALE_KEYS = new Set(['检索结果（热层）'])
 
 function dictionaryKeys(block, name) {
   const start = block.indexOf(`const ${name} = {`)
@@ -87,22 +87,38 @@ test('RU dictionary has only unique Chinese source keys referenced outside the d
   assert.ok(keys.length > 150, `expected broad RU UI coverage; got ${keys.length}`)
 })
 
+test('Russian text localization handles whitespace, fixed badges, and dynamic tool counts', () => {
+  const l = locale('ru')
+  assert.equal(l.tText('目标与任务 '), 'Цели и задачи ')
+  assert.equal(l.tText('完整工具台'), 'Все инструменты')
+  assert.equal(l.tText('真实连接'), 'Подключено')
+  assert.equal(l.tText('3 个真实工具 ↗'), '3 реальных инструмента ↗')
+  assert.equal(l.tText('21 个真实工具 ↗'), '21 реальный инструмент ↗')
+  assert.equal(l.tText('25 个真实工具 ↗'), '25 реальных инструментов ↗')
+  assert.equal(l.tText('用户自定义内容'), '用户自定义内容')
+})
+
 test('document language tracks locale and localized tree excludes raw/data surfaces', () => {
   assert.match(APP, /document\.documentElement\.lang = LANG === 'ru' \? 'ru' : LANG === 'en' \? 'en' : 'zh-CN'/)
   assert.match(APP, /LOCALIZE_SKIP = .*\.row-title.*\.raw.*#result-json.*#confirm-body.*#detail-body/)
+  assert.match(APP, /\.badge:not\(\[data-i18n-ui\]\)/)
   assert.match(APP, /NEXT_LANG_LABEL = \{ zh: 'EN', en: 'РУ', ru: '中文' \}/)
 })
 
-test('localizeTree translates shell text but leaves memory, schema and receipt values intact', () => {
+test('localizeTree translates fixed badges but protects data badges, memory, schema and receipts', () => {
   const l = locale('ru')
-  const node = (text, blocked = false) => ({ nodeType: 3, nodeValue: text, parentElement: { closest: () => blocked ? {} : null } })
+  const node = (text, blocked = false) => ({ nodeType: 3, nodeValue: text, parentElement: { closest: selector => blocked && selector.includes('.badge') ? {} : null } })
   const shellLabel = node('概览')
+  const fixedBadge = node('真实连接')
+  const dataBadge = node('知识', true)
   const memory = node('记忆', true)
   const schema = node('查询内容', true)
   const receipt = node('记忆节点已写入', true)
-  const root = { nodes: [shellLabel, memory, schema, receipt], querySelectorAll: () => [] }
+  const root = { nodes: [shellLabel, fixedBadge, dataBadge, memory, schema, receipt], querySelectorAll: () => [] }
   l.localizeTree(root)
   assert.equal(shellLabel.nodeValue, 'Обзор')
+  assert.equal(fixedBadge.nodeValue, 'Подключено')
+  assert.equal(dataBadge.nodeValue, '知识')
   assert.equal(memory.nodeValue, '记忆')
   assert.equal(schema.nodeValue, '查询内容')
   assert.equal(receipt.nodeValue, '记忆节点已写入')
