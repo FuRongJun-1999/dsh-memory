@@ -35,7 +35,7 @@
 **[跟着官方教程安装和设置](docs/灵枢使用教程.md)**。如果你已经在用 DeepSeek Harness（DSH），可以运行这条命令：
 
 ```bash
-dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
+dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.4
 ```
 
 1. 在聊天里说：「请用灵枢记下这件事。我说累的时候，先听我说完。」
@@ -46,7 +46,7 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.3
 <details>
 <summary>给熟悉灵枢的读者：版本、写入权限与复核</summary>
 
-**当前版本 `0.11.3`**（截至 2026-12-02 的 npm `latest`）· 最近一次宿主实测基线：`0.11.3` × DSH `0.2.2-rc.5`
+**当前 npm 版本 `0.11.4`** · 最近一次宿主实测基线仍为 `0.11.3` × DSH `0.2.2-rc.5`；尚无 0.11.4 的独立宿主实测记录。
 
 本机实测，灵枢在 DSH Web 中成功加载，MCP 后端也已启动。配置 profile 时，没设置的可选环境变量直接省略。详见 [DSH 配置指引](dsh/README.md#已验证版本与可选环境变量) 和 [验证记录](docs/output/echo/dsh-rc5-compat.md)。
 

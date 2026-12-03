@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-03
+
+### Security and privacy
+
+- Strengthen private-domain and sensitive-memory isolation across profile cards, retrieval indexes, graph expansion, and export; fail closed on authorization windows, signer rotation, and review-chain checks.
+- Tighten role-session principal binding and web admission; constrain Hive repository writes, snapshots, interop paths, and export temporary-file ownership.
+
+### Correctness and stability
+
+- Fix stale-index/canonical-expiry mismatches, concurrent graph-topology changes, oversized prediction inputs, and profile rebuild progress/orphan-card handling.
+- Restore Russian UI resources and integrity-manifest provenance checks; add Windows stability and related security, isolation, and regression guards.
+
+### Documentation and scope
+
+- Add a memory-feedback theory reference and clarify that declaring a review channel is not evidence that a write was actually reviewed.
+- **#1005 remains unresolved**: this release does not claim independent raw/derived evidence channels or a passing external twin holdout; the issue remains OPEN.
+
 ### Fixed
 
 - **#998 UI localization and integrity manifest**: keep published docs in Chinese and English only; retain Russian as a selectable UI locale without adding a Russian README. Chinese remains the default; `zh/en/ru` share one allowlist, saved Russian preferences are restored, and the switch cycles through supported locales. Tool/op text falls back to English or source text. Regenerate `ui/minimal/integrity.json` SHA-256 entries from payload sources during build/prepublish and fail the gate on stale hashes.
