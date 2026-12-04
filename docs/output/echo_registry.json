@@ -40,6 +40,16 @@
     "架构": "0.11.3",
     "本投影": "2026-12-02"
    }
+  },
+  {
+   "id": "beginner-memory-guide",
+   "source": "docs/新手指南_让灵枢记住并找回.md",
+   "echo": "docs/output/echo/beginner-memory-guide.md",
+   "anchors": {
+    "理论": "图书馆入门教学",
+    "架构": "dsh-memory-0.11.4",
+    "本投影": "2026-12-03-draft"
+   }
   }
  ]
 }
