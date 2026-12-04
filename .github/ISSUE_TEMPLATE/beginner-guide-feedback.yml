@@ -49,7 +49,7 @@ body:
     id: actual
     attributes:
       label: 实际发生了什么？
-      description: 可描述脱敏后的错误码或回执字段；不要贴原始日志/记忆正文。
+      description: 请记录脱敏后的精确 query、layer/session 等过滤参数、错误码或回执字段；复现对比时尽量一次只改一个参数。不要贴原始日志/记忆正文。
     validations:
       required: true
   - type: textarea
