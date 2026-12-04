@@ -1,0 +1,60 @@
+name: 新手指南体验反馈
+description: 分享你实际使用灵枢新手指南时的体验、卡点或未完成步骤
+title: "[新手指南反馈] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        指南目前仍是草稿。请只提供可公开的信息。**不要粘贴令牌、密码、个人隐私、真实记忆正文、原始会话或未脱敏日志。**真实写入只应在管理员确认的隔离练习库、匹配权限和留存安排下进行；条件不全时请安全跳过。
+  - type: input
+    id: host
+    attributes:
+      label: 宿主与版本
+      description: 不知道可填写“不知道”。
+      placeholder: 例如 DeepSeek Harness 0.2.x
+    validations:
+      required: false
+  - type: input
+    id: plugin-version
+    attributes:
+      label: dsh-memory 版本
+      description: 不知道可填写“不知道”。
+    validations:
+      required: false
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: 本次体验结果
+      options:
+        - 完成
+        - 安全跳过（缺少隔离或授权前置）
+        - 卡住
+        - 未尝试
+    validations:
+      required: true
+  - type: textarea
+    id: step
+    attributes:
+      label: 指南哪一章、哪一步？
+      description: 写章节名、步骤号或你看到的文字。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你原本以为会发生什么？
+    validations:
+      required: false
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际发生了什么？
+      description: 可描述脱敏后的错误码或回执字段；不要贴原始日志/记忆正文。
+    validations:
+      required: true
+  - type: textarea
+    id: confusion
+    attributes:
+      label: 哪段最难理解，为什么？
+    validations:
+      required: false
