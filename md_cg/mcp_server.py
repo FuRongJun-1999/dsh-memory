@@ -3404,10 +3404,70 @@ _HOT_MIN_SCORE = 2.0
 
 
 # 生效条件：cg 与 read 参数 a、query q 传入；返回 dict（热层直答）或 None（回落主库）
+#: 自评命中判据必须与**打分口径**同量纲。
+#: 修前 `_self_resolve` 用 `top >= 0.5` 判命中，而 read 的结果分是 RRF 融合分
+#: `1/(60+rank)`，第 1 名恒为 1/61≈0.0164，**上界远低于 0.5** ⇒ 命中在数学上
+#: 永不可能发生，自评每次都记成失败（实测多次检索均 hit=false、delta 恒为
+#: (conf-0)²，如 conf=0.55 时恒为 0.3025）。
+#: 现口径：**不假设绝对分**，按可用信息分三级判——
+#:   ① 结果行自带门控结论（usable / state）时以门控为准：usable=False 或
+#:      state=BLINDSPOT ⇒ 不命中。这是最可靠的信号（条件闸门已经算过一遍）。
+#:   ② 无门控时退回**尺度无关**的排序判据：top1 严格大于尾部均分
+#:      （RRF 下 1/61 vs 1/62 亦成立；全员同分则不成立）。
+#:   ③ 单条正分结果视为命中。
+#: 三级判据都与「分数绝对值」无关，换 RRF / BM25 / 余弦都成立。
+#: 注意：**不能用乘法分离度阈值**（如 top1 >= 1.5×尾部均分）——RRF 下
+#: 1/61 与 1/62 的比值只有 1.04，任何乘法阈值都会失效。
+_SELF_HIT_EPS = 1e-12
+
+
+def _self_hit(rows):
+    """判定「本次检索给出可用结果」。返回 (hit: bool, why: str)。"""
+    if not rows:
+        return False, "no_rows"
+
+    def _score(r):
+        try:
+            v = r[1] if isinstance(r, (tuple, list)) else (r.get("score") or 0.0)
+            return float(v)
+        except Exception:
+            return 0.0
+
+    def _gate(r):
+        """取结果行自带的门控 dict（read 的 (node, score, q2) 三元组）。"""
+        if isinstance(r, (tuple, list)):
+            for x in r[2:]:
+                if isinstance(x, dict):
+                    return x
+            return {}
+        return r if isinstance(r, dict) else {}
+
+    top = _score(rows[0])
+    if top <= 0:
+        return False, "top_score_zero"
+
+    g = _gate(rows[0])
+    if isinstance(g, dict) and "usable" in g:
+        if not g.get("usable"):
+            return False, "gate_unusable"
+        return True, "gate_usable"
+    if isinstance(g, dict) and str(g.get("state") or "") == "BLINDSPOT":
+        return False, "gate_blindspot"
+
+    tail = [_score(r) for r in rows[1:]]
+    if not tail:
+        return True, "single_result"
+    mean_tail = sum(tail) / len(tail)
+    if top > mean_tail + _SELF_HIT_EPS:
+        return True, "ranked_above_tail"
+    return False, "no_separation"
+
+
+# 生效条件：cg 与 read 参数 a、query q 传入；返回 dict（热层直答）或 None（回落主库）
 def _self_forecast(q, a):
     """检索前的自我预测（控制论闭环，2026-11-17）。
 
-    预测内容：本次检索能否给出「可用结果」（top 分 ≥ 0.5）。
+    预测内容：本次检索能否给出「可用结果」（top1 正分且相对尾部有分离度）。
     依据（basis）**必须给**：查询长度、是否走专用路（理论/自指）、k 的大小。
     置信度不是拍脑袋——从这些特征推一个初值，然后在同一轮内被实际结果检验，
     差额（Brier）就是这一轮的自我修正量。**不跨轮等待外部反馈。**
@@ -3423,19 +3483,14 @@ def _self_forecast(q, a):
     if any(w in q for w in ("我", "我们", "约定", "身份")):
         conf += 0.10; basis.append("self_route")
     conf = min(0.85, max(0.20, conf))
-    return _pl.make_prediction(basis, "本次检索能给出 top 分 ≥ 0.5 的结果", conf)
+    return _pl.make_prediction(basis, "本次检索能给出 top1 正分且相对尾部有分离度的结果", conf)
 
 
 def _self_resolve(forecast, rows):
-    """同轮内检验预测：命中＝有结果且 top 分 ≥ 0.5。返回 Brier δ 与命中。"""
+    """同轮内检验预测：命中＝有结果且 top1 相对尾部有分离度。返回 Brier δ 与命中。"""
     from . import predict_loop as _pl
-    top = 0.0
-    if rows:
-        try:
-            top = float(rows[0][1] if isinstance(rows[0], tuple) else rows[0].get("score") or 0.0)
-        except Exception:
-            top = 0.0
-    return _pl.resolve(forecast, bool(rows) and top >= 0.5)
+    hit, _why = _self_hit(rows)
+    return _pl.resolve(forecast, hit)
 
 def _theory_pass(cg, q, k=3):
     """理论问法专用路（2026-11-17）：只在「理论真源」域内按字面重合度排序。
