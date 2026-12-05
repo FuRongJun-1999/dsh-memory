@@ -50,6 +50,16 @@
     "架构": "dsh-memory-0.11.4",
     "本投影": "2026-12-03-draft"
    }
+  },
+  {
+   "id": "companion-integration-tutorial",
+   "source": "docs/mdcg/通用接线教程_自我关系情绪与上下文隔离_v0.1.md",
+   "echo": "docs/output/echo/companion-integration-tutorial.md",
+   "anchors": {
+    "理论": "智能论3.4",
+    "架构": "自我层与护栏宪章v2.0",
+    "本投影": "通用接线教程v0.1"
+   }
   }
  ]
 }
