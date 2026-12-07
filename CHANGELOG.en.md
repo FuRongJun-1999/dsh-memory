@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.12.0] - Unreleased
+
+> Preparation status: code, tests, and static gates are in the local worktree; no commit, tag, or npm publish. This release does not promise #1097, #1101, or #1105; the #1095 reporter-environment root cause still needs same-parameter reproduction.
+
+### Fixed
+
+- #1090: close the resident-loop intent tick scheduling and guards.
+- #1091/#1092/#1093: align config registration, range validation, AST environment checks, and regenerated artifacts.
+- #1095/#1096/#1099/#1102: document the environment discrepancy, Memory-RSI contract, fail-closed session recall, identity layer separation, and full-body boundary.
+- #1103: add generation to mutation deduplication so a post-restore deletion gets a new PID.
+- #1104: stop fabricating effective time windows from observation timestamps.
+- #1106: nightly induction writes contextual candidates only; knowledge promotion requires reflection, independent verification, AI-use feedback, and human confirmation.
+
+
 ## [0.11.4] - 2026-12-03
 
 ### Security and privacy

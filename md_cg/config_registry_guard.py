@@ -233,6 +233,16 @@ def g1_schema(cr):
             bad += 1
             ok(False, f"G1 key 重复：{e['key']}")
         seen.add(e["key"])
+        # issue #1091/#1092/#1093：每个有登记默认值的配置都必须通过自身校验器。
+        if e.get("kind") == "env" and e.get("value") is not None:
+            # 生成校验器作为真源渲染的 runtime，由当前登记默认值逐条回放。
+            from . import config_validate
+            raw = e.get("value")
+            name = e.get("env_name") or e["name"]
+            valid, _, err = config_validate.validate(name, raw)
+            if not valid:
+                bad += 1
+                ok(False, f"G1 {name} 默认值不通过自身校验：{err}")
         # tunable 的数值型判断：str 值须带显式语义（开关/枚举/数值语义）才算
         if e["tunable"] and e["value_type"] == "str" and e.get("semantic") not in (
                 "value", "enum", "on", "off", "fail-open", "unset"):

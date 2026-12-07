@@ -362,6 +362,16 @@ def t4():
         seen["stamp"] = SUS.read_stamp(lp.name, lp.d)
 
     lp._wrap_tick("scrub", fn)()
+    # #1090：第七档 intent 也必须共享同一进度/异常包装闭集。
+    ok(lp.last_tick_done is not None and lp.last_tick_done.get("name") == "scrub"
+       and lp.last_tick_done.get("ok") is True,
+       "T4b2 tick 出口记 last_tick_done={name, t, ok}", lp.last_tick_done)
+    intent_seen = {}
+    lp._tick_intent = lambda: intent_seen.update(intent="ran")
+    lp._wrap_ticks()
+    lp._tick_intent()
+    ok(intent_seen.get("intent") == "ran" and lp.last_tick_done.get("name") == "intent",
+       "T4-intent #1090 intent 档纳入进度闭集", lp.last_tick_done)
     ct = seen.get("mem") or {}
     ok(ct.get("name") == "scrub" and "started_at" in ct
        and ct.get("pid") == os.getpid(),
@@ -373,10 +383,10 @@ def t4():
     ok(lp.current_tick is None,
        "T4b  tick 出口清 current_tick", lp.current_tick)
     ok(lp.last_tick_done is not None
-       and lp.last_tick_done.get("name") == "scrub"
+       and lp.last_tick_done.get("name") == "intent"
        and lp.last_tick_done.get("ok") is True
        and "t" in lp.last_tick_done,
-       "T4b2 tick 出口记 last_tick_done={name, t, ok}", lp.last_tick_done)
+       "T4-intent 入口/出口进度字段齐全", lp.last_tick_done)
 
     lp._wrap_tick("heal", lambda: (_ for _ in ()).throw(ValueError("t4-e")))()
     ok(lp.last_tick_error is not None

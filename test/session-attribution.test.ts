@@ -27,7 +27,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { installMemoryHooks, type MemoryHooksOptions } from '../src/hooks.ts'
+import { formatTimelineDecayed, installMemoryHooks, type MemoryHooksOptions } from '../src/hooks.ts'
 
 interface Assembly {
   contexts: Array<{ name: string; text: string }>
@@ -112,9 +112,16 @@ const toolEvent = (text: string) => ({
   data: { message: { content: [{ type: 'text', text }] } },
 })
 
+test('1099 timeline 格式显式标注来源 session、时间与检索路径', () => {
+  const body = formatTimelineDecayed({ items: [{ id: 'x', layer: 'contextual', session: 'sess-A', start: 1796400000, end: 1796400010, preview: '历史项' }] })
+  assert.ok(body.includes('workspace=unknown') && body.includes('harness=unknown') && body.includes('session=sess-A') && body.includes('via=timeline') && body.includes('time='), body)
+  const missing = formatTimelineDecayed({ items: [{ id: 'y', layer: 'contextual', preview: '缺来源' }] })
+  assert.ok(missing.includes('session=unknown') && missing.includes('time=unknown..unknown'), missing)
+})
+
 test('① 写入带会话身份：user/assistant/tool 三路都打上 session 归属', async () => {
   const { graph, rememberCalls, readCalls } = makeGraph()
-  const { send } = makeHarness(graph)
+  const { send, assemble } = makeHarness(graph)
 
   send({ id: 'sess_A' }, userEvent('我喜欢猫'))
   send({ id: 'sess_A' }, assistantEvent('好的，记住了'))
@@ -129,9 +136,12 @@ test('① 写入带会话身份：user/assistant/tool 三路都打上 session �
   assert.equal(rememberCalls[0]!.extra['role'], 'user')
   assert.equal(rememberCalls[2]!.extra['role'], 'tool-output')
   // ②′（H2③）：user 路那次语义召回必须显式带会话槽，且与写入同一取值
-  assert.equal(readCalls.length, 1, 'user 路各发起一次语义召回')
-  assert.equal(readCalls[0]!.extra['session'], 'sess_A', '语义召回显式带会话（H2③）')
-  assert.equal(readCalls[0]!.extra['k'], 3, '召回条数语义不变')
+  await assemble({ agent: { session: { id: 'sess_A' } } })
+  assert.equal(readCalls.length, 2, '写入预热一次、当前会话 assemble 再发起一次语义召回')
+  const knowledgeRead = readCalls[readCalls.length - 1]!
+  assert.equal(knowledgeRead.extra['session'], undefined, '跨会话 knowledge 路径不携带 session 过滤')
+  assert.equal(knowledgeRead.extra['k'], 4, '召回条数取 autoRecallLimit')
+  assert.equal(knowledgeRead.extra['layer'], 'knowledge', '跨会话路径只查询明确共享的 knowledge 层')
 })
 
 test('② 宿主未给出会话标识：不编造宿主 id → 显式 unassigned（不落进程随机 sess_*）', async () => {
@@ -150,7 +160,7 @@ test('② 宿主未给出会话标识：不编造宿主 id → 显式 unassigned
     '语义召回同样显式带 unassigned（H2③：不因无标识而变成全库召回）')
 
   await assemble(undefined)
-  assert.deepEqual(timelineCalls[0]!.extra, {}, '自动召回无标识 → 不加过滤（向后兼容）')
+  assert.equal(timelineCalls.length, 0, '自动召回无标识 → fail-closed，不访问未过滤时间线')
 })
 
 test('③ 自动召回按会话隔离：只读 ctx 上标明的本会话', async () => {
@@ -165,7 +175,7 @@ test('③ 自动召回按会话隔离：只读 ctx 上标明的本会话', async
   assert.deepEqual(timelineCalls[1]!.extra, { session: 'sess_B' })
 })
 
-test('④ 取值每步稳定：ctx 缺省回落最近会话，且不中途翻转', async () => {
+test('④ 每步只用当前 assemble ctx 身份：缺失时不回落到最近会话', async () => {
   const { graph, timelineCalls } = makeGraph()
   const { send, assemble } = makeHarness(graph)
 
@@ -174,12 +184,10 @@ test('④ 取值每步稳定：ctx 缺省回落最近会话，且不中途翻转
 
   await assemble(undefined)
   await assemble(undefined)
-  assert.deepEqual(timelineCalls[0]!.extra, { session: 'sess_S' }, 'ctx 缺省 → 回落最近会话')
-  assert.deepEqual(timelineCalls[1]!.extra, { session: 'sess_S' },
-    '连续两步取值必须一致（否则宿主每步新增快照）')
+  assert.equal(timelineCalls.length, 0, 'ctx 缺省不得复用 session/event 的旧身份')
 
   await assemble({ agent: { session: { id: 'sess_T' } } })
-  assert.deepEqual(timelineCalls[2]!.extra, { session: 'sess_T' }, 'ctx 上的会话优先于回落值')
+  assert.deepEqual(timelineCalls[0]!.extra, { session: 'sess_T' }, 'ctx 上明确给出的身份生效')
 })
 
 test('⑤ 同会话重复召回提示未变，新会话仍收到全文', async () => {

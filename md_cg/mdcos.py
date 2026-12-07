@@ -6289,10 +6289,15 @@ class MdCGOS(MdCG):
             autonomy_modes.D_DELETE, node_id, after="",
             reason=reason or "删除（MCP forget 工具面）", primitive="forget",
             meta={"override": bool(override)})
+        # 删除账本条数作为 generation：首次删除为 0；恢复后再次删除至少为 1，
+        # 不会与已经裁决的旧删除单复用幂等键。
+        generation = sum(1 for row in read_jsonl(self.deletions_log)
+                         if row.get("id") == node_id)
         pr = autonomy_modes.propose_mutation(
             self, autonomy_modes.D_DELETE, node_id, payload=pay,
             layer=e.get("layer") or "knowledge",
-            sensitivity=e.get("sensitivity"), info=True)
+            sensitivity=e.get("sensitivity"), info=True,
+            dedup_generation=generation)
         # 协议 gate_short_circuit：补 verdict 键（无校验裁决 ⇒ None，与写链面同口径）
         # issue #426-A：入队回执透出 dedup 归因（同键既有单时不再只回 pid）。
         return autonomy_modes.apply_dedup(

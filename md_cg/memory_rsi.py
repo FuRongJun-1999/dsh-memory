@@ -90,7 +90,20 @@ class MemoryRSILab:
             principal.require_op(op)
 
     def record_experience(self, trace):
-        """Record raw structured events in the SAME contextual graph."""
+        """Record one bounded raw trace in the same contextual graph.
+
+        Minimum schema: non-empty ``scope`` and ``conditions``; 1..MAX_EVENTS
+        unique event IDs; every event is a dict with kind=error/action/check,
+        non-empty id and text. A reflection candidate additionally needs an
+        ordered error -> action -> check chain: action.error_id and check
+        error_id/action_id must point to earlier events, and the check must be
+        a successful tool-sourced check for that action. Recording is stage 1;
+        it does not authenticate execution or qualify knowledge. Receipt binding
+        separately requires passed, task_id, candidate_sha256, context, trace
+        hash and an independently configured verifier. Reflected candidates
+        remain unverified until independent verification, AI-use feedback and
+        human confirmation are all present.
+        """
         self._require('write')
         value = json.loads(canonical(trace))  # detach mutable caller objects
         if not isinstance(value, dict) or not isinstance(value.get('events'), list):

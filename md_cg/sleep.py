@@ -1496,10 +1496,13 @@ def iterate(sh_root: str, *, scrub_apply: bool = False) -> dict:
     cg = _open_cg(sh_root)
     out = {}
     try:
+        # #1106：归纳只可写入 contextual 候选；正式 knowledge 的 promote 内部
+        # 逐项要求反思、独立验证、AI 自用反馈和人工确认，未完成者 fail-closed。
         r2 = _cd.induce_memories(cg, apply=True)
         out["induce"] = {"written": r2.get("written"),
                          "clusters": r2.get("clusters"),
                          "note": r2.get("note")}
+        # 热度与重要度只作候选排序；资格链由 promote 的统一闸门裁决。
         r3 = _cd.promote_memories(sh_root, apply=True)
         out["promote"] = {"written": r3.get("written"),
                           "promoted": (r3.get("promoted") or [])[:8],

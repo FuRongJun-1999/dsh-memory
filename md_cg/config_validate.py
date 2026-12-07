@@ -21,6 +21,7 @@ RULES = {
     'IMGSKILL_BACKEND': {'enum': ['auto', 'magick', 'pillow'], 'type': 'str'},
     'IMGSKILL_PILLOW': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_ACTOR': {'type': 'str'},
+    'MDCG_AFFECT': {'bool_like': True, 'type': 'bool'},
     _ENV_AUTONOMY_MODE: {'enum': ['plan', 'confirm', 'full'], 'type': 'str'},
     'MDCG_AUTO_EVOLVE': {'bool_like': True, 'type': 'bool'},
     'MDCG_AUTO_SCRUB': {'bool_like': True, 'type': 'bool'},
@@ -37,14 +38,15 @@ RULES = {
     'MDCG_CN_GRAMS': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_DET_MODE': {'type': 'str'},
     'MDCG_DET_RERANK': {'type': 'str'},
-    'MDCG_D_META': {'bool_like': True, 'type': 'bool'},
-    'MDCG_EN_ATOMS': {'enum': ['norm', 'raw'], 'type': 'str'},
+    'MDCG_D_META': {'allow_empty': True, 'bool_like': True, 'type': 'bool'},
+    'MDCG_EN_ATOMS': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_EXPLORE_BUDGET_MAX': {'type': 'str'},
     'MDCG_EXPLORE_BUDGET_WINDOW': {'type': 'str'},
     'MDCG_EXPORT_ROOT': {'bool_like': True, 'type': 'bool'},
     'MDCG_FRESHNESS': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_GATE_S1B_BUCKET': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_GATE_S1_DOMAIN': {'bool_like': True, 'type': 'bool'},
+    'MDCG_GATE_S1_MIN_COVERAGE': {'max': 1.0, 'min': 0.0, 'type': 'float'},
     'MDCG_GATE_S2_COND': {'bool_like': True, 'type': 'bool'},
     'MDCG_GATE_S3_SPREAD': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_GATE_S4_LAYER': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
@@ -56,9 +58,10 @@ RULES = {
     'MDCG_HOTCACHE_MAX_NODES': {'min': 1, 'type': 'int'},
     'MDCG_HOTCACHE_MAX_QUERIES': {'min': 1, 'type': 'int'},
     'MDCG_INGEST_ROOT': {'bool_like': True, 'type': 'bool'},
-    'MDCG_INTENT_INTERVAL': {'bool_like': True, 'type': 'bool'},
-    'MDCG_INTENT_TICK': {'bool_like': True, 'type': 'bool'},
+    'MDCG_INTENT_INTERVAL': {'min': 0.0, 'type': 'float'},
+    'MDCG_INTENT_TICK': {'enum': ['observe', 'off'], 'type': 'str'},
     'MDCG_LAYER_BOOST': {'type': 'str'},
+    'MDCG_MAX_COMPARE_CAP': {'min': 1, 'type': 'int'},
     'MDCG_MCP_SURFACE': {'enum': ['kernel', 'full'], 'type': 'str'},
     'MDCG_MIN_SCORE': {'type': 'str'},
     'MDCG_NEG_LAMBDA': {'max': 1.0, 'min': 0.0, 'type': 'float'},
@@ -75,11 +78,11 @@ RULES = {
     'MDCG_READ_CACHE': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
     'MDCG_RECALL_MIN_SCORE': {'type': 'str'},
     'MDCG_RECENT_TAIL': {'type': 'str'},
-    'MDCG_RECONCILE': {'bool_like': True, 'type': 'bool'},
+    'MDCG_RECONCILE': {'allow_empty': True, 'bool_like': True, 'type': 'bool'},
     'MDCG_RECONCILE_BG': {'type': 'str'},
     'MDCG_RELOAD_MIN_INTERVAL': {'type': 'str'},
     'MDCG_RETRIEVAL_PIPELINE': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
-    'MDCG_S7_FRESHNESS': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
+    'MDCG_S7_FRESHNESS': {'type': 'str'},
     'MDCG_SCOPESEL_COOC': {'type': 'str'},
     'MDCG_SCOPE_SELECT': {'type': 'str'},
     'MDCG_SCORE_MODE': {'enum': ['legacy', 'jaccard'], 'type': 'str'},
@@ -107,7 +110,7 @@ RULES = {
     'MDCG_TOPIC_AGG': {'type': 'str'},
     'MDCG_TOPIC_AGG_TAGFALLBACK': {'type': 'str'},
     'MDCG_UNIFY_QUERY': {'bool_like': True, 'true_literals': ['1'], 'type': 'bool'},
-    'MDCG_VALUES_GATE': {'bool_like': True, 'type': 'bool'},
+    'MDCG_VALUES_GATE': {'enum': ['off', 'observe', 'enforce'], 'type': 'str'},
     'MDCG_WARM_SEARCH': {'type': 'str'},
     'MDCG_WRITELIMIT': {'bool_like': True, 'type': 'bool'},
     'MDCG_WRITE_ATTEMPT_LEDGER': {'bool_like': True, 'type': 'bool'},
@@ -350,9 +353,6 @@ RULES = {
     'dsh-memory-main::scripts/verify_open_encoding.py::_FLOORS': {'type': 'str'},
     'dsh-memory-main::scripts/zcode_window_hook.py::REMINDER_TMPL': {'type': 'str'},
     'dsh-memory-main::scripts/zcode_window_hook.py::WINDOW_ACK_KEY': {'type': 'str'},
-    'issue #929 问题2：big_domain 覆盖率低于此值时不收敛（跳过并标注 skipped_reason）': {'bool_like': True, 'type': 'bool'},
-    'issue #929 问题4：重复度比对自适应上限的封顶；置 240 等价旧硬截断（回退开关）': {'bool_like': True, 'type': 'bool'},
-    'issue 情绪接线：情绪/情感闭环总开关（0=关，1=落盘）。默认关，不接主链路；开启后每次观测追加 _affect.jsonl': {'bool_like': True, 'type': 'bool'},
 }
 
 
@@ -367,12 +367,14 @@ def coerce(name, raw):
     """
     r = RULES.get(name)
     if r is None:
-        return True, raw, None
+        return False, None, f"{name}: 未登记校验规则"
     t = r["type"]
     if isinstance(raw, bool):
         return True, raw, None
     if t == "bool" and r.get("bool_like"):
         s = str(raw)
+        if s == "" and r.get("allow_empty"):
+            return True, True, None
         tl = r.get("true_literals")
         if tl:
             # 严格开关：源码判 == "<lit>"，故真值只认该词表、假值只认明确假值，其余**拒收**
@@ -438,6 +440,20 @@ CASES = (
     ("MDCG_HOTCACHE", "1", True),
     ("MDCG_HOTCACHE", "0", True),
     ("MDCG_HOTCACHE", "maybe", False),
+    ("MDCG_INTENT_TICK", "observe", True),
+    ("MDCG_INTENT_TICK", "off", True),
+    ("MDCG_VALUES_GATE", "enforce", True),
+    ("MDCG_VALUES_GATE", "invalid", False),
+    ("MDCG_INTENT_INTERVAL", "1800.0", True),
+    ("MDCG_INTENT_INTERVAL", "-1", False),
+    ("MDCG_EN_ATOMS", "1", True),
+    ("MDCG_EN_ATOMS", "0", True),
+    ("MDCG_EN_ATOMS", "norm", False),
+    ("MDCG_MAX_COMPARE_CAP", "abc", False),
+    ("MDCG_GATE_S1_MIN_COVERAGE", "abc", False),
+    ("MDCG_D_META", "", True),
+    ("MDCG_RECONCILE", "", True),
+    ("NOT_REGISTERED_CONFIG", "1", False),
 )
 
 

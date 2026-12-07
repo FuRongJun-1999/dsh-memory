@@ -70,6 +70,7 @@ function makeGraph(opts: {
   /** issue #715：timeline 返回项（缺省一条 contextual）。用于构造 self/anchor 节点，
    *  验「身份块能取到永久层」——修前因复用带会话过滤的 payload 而恒空。 */
   timelineItems?: Array<Record<string, unknown>>
+  getItems?: Record<string, Record<string, unknown>>
   /** 服务端 `session_recall` 的 `degraded` 标注（会话标识缺失 → 全局窗口）。
    *  用于验注入侧 fail-closed：降级窗口**不得**冒充「本会话近期对话」注入。 */
   sessionRecallDegraded?: string[]
@@ -81,11 +82,12 @@ function makeGraph(opts: {
     isReady: (): boolean => true,
     async timeline(limit?: number, extra: Record<string, unknown> = {}) {
       timelineCalls.push({ limit, extra })
-      return {
-        count: opts.timelineItems?.length ?? 1, limit: limit ?? 4,
-        items: opts.timelineItems ?? [{ id: 'n1', layer: 'contextual', start: 1, end: 2, preview: '会话记忆预览' }],
-      }
+      const source = opts.timelineItems ?? [{ id: 'n1', layer: 'contextual', start: 1, end: 2, preview: '会话记忆预览' }]
+      const layer = extra['layer']
+      const items = layer ? source.filter((item) => item.layer === layer) : source
+      return { count: items.length, limit: limit ?? 4, items }
     },
+    async get(id: string) { return opts.getItems?.[id] ?? null },
     async sessionRecall(session: string, recentLimit: number, budgetTokens: number) {
       sessionRecallCalls.push({ session, recentLimit, budgetTokens })
       if (opts.sessionRecallThrows) throw new Error('session recall 模拟失败')
@@ -377,15 +379,15 @@ test('W715 身份块必须**不带会话过滤**取数（self/anchor 恒 unattri
 
   const a = await assemble({ agent: { session: { id: 'sess_A' } } })
 
-  // 判据 ①：两次取数——最近记忆块带 session，身份块**不带**。
-  assert.equal(timelineCalls.length, 2, 'autoRecallIdentity 开启后应有两次 timeline 取数')
+  // 判据 ①：最近记忆按会话查询，身份分别按 self / anchor 查询，避免全局窗口截断挤出旧锚点。
+  assert.equal(timelineCalls.length, 3, 'autoRecallIdentity 开启后应有最近记忆及两类身份查询')
   const hasSid = (c: Record<string, unknown>): boolean =>
     Boolean((c['extra'] as Record<string, unknown> | undefined)?.['session'])
   const withSid = timelineCalls.filter(hasSid)
   const withoutSid = timelineCalls.filter((c) => !hasSid(c))
   assert.equal(withSid.length, 1, '「最近记忆」块带会话隔离（工作记忆跟会话走）')
-  assert.equal(withoutSid.length, 1,
-    '**「身份锚点」块不带会话过滤**——self/anchor 的 session 恒为 unattributed，带过滤会全被滤掉（#715 病灶）')
+  assert.equal(withoutSid.length, 2, '身份查询不带会话过滤')
+  assert.deepEqual(withoutSid.map((c) => (c['extra'] as Record<string, unknown>)['layer']).sort(), ['anchor', 'self'])
 
   // 判据 ②：身份块**真的出现**了（修前：payload 里没有永久层 ⇒ idText 空 ⇒ 静默无块）。
   const idBlock = a.contexts.find((c) => c.name === 'lingshu:identity-anchor')
@@ -441,8 +443,7 @@ test('W7 降级保护：服务端标注 recent_global_window 时 fail-closed，�
   const a = await assemble({})
 
   assert.equal(sessionRecallCalls.length, 1, '仍应发起一次窗口取数（不因怕降级而不取）')
-  assert.equal(a.contexts.length, 1, '降级时只保留既有块，不注入第二块')
-  assert.equal(a.contexts[0]!.name, 'lingshu:auto-recall', '既有 block 不受影响')
+  assert.equal(a.contexts.length, 0, '无 SID 时自动召回与窗口块均 fail-closed')
   assert.ok(!a.contexts.some((c) => c.name === 'lingshu:session-window'),
     '降级窗口不得以 lingshu:session-window 注入')
   assert.ok(warns.some((w) => w.includes('降级为全局窗口')), '降级须显式留痕（不得静默）')

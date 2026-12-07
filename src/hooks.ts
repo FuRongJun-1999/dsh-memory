@@ -76,7 +76,7 @@ import { escapePromptBraces, renderUntrustedMemoryBlock, stripLoneSurrogates, tr
 import { HookAuditRecorder, kindOf, type HookWriteRole } from './lib/hook_audit.js'
 // 运行期会话状态单点（B 治本批）：观测在 hooks 面，写归因注入在工具面
 // （src/tools.ts）——两处共用同一状态，见 lib/session_state.ts 头注。
-import { currentSession, noteSession, UNASSIGNED_SESSION } from './lib/session_state.js'
+import { noteSession, UNASSIGNED_SESSION } from './lib/session_state.js'
 import { isSession5, makeSession5 } from './lib/session5.js'
 
 /** 自动记忆开关。 */
@@ -586,6 +586,11 @@ export function formatTimelineDecayed(payload: unknown, opts?: { includeIdentity
   let rank = 0
   for (const it of items) {
     const layer = String(it['layer'] ?? '')
+    // issue #1099：每条注入记忆显式标注其来源会话与时间；不可得字段标为 unknown，
+    // 不把跨会话内容伪装成本会话原话。
+    const sourceSession = String(it['session'] ?? 'unknown') || 'unknown'
+    const sourceTime = [it['start'], it['end']].map((v) =>
+      typeof v === 'number' && Number.isFinite(v) ? String(v) : 'unknown').join('..')
     // issue #635：includeIdentity=true 时，永久层**在本块仍不渲染**（它们走独立块），
     // 这里只放宽"跳过"以便调用方取到它们——真正的分流在 renderIdentityAnchors。
     if (recallSkipItem(it, opts?.unit) && !opts?.includeIdentity) continue
@@ -605,7 +610,7 @@ export function formatTimelineDecayed(payload: unknown, opts?: { includeIdentity
     const safe = redactKeepPlaceholders(preview)
     // issue #762：预算落在 emoji 中间时 `slice` 会劈出孤立代理（宿主 JSON.stringify
     // 产出 "\ud83d" ⇒ 整条请求 400、会话永久废）。改走码元安全截断（不拆代理对）。
-    out.push(`- [${layer}] ` + (safe.length > budget ? truncateSafe(safe, budget) + '…' : safe))
+    out.push(`- [${layer}] [来源 workspace=unknown harness=unknown session=${sourceSession} time=${sourceTime} via=timeline] ` + (safe.length > budget ? truncateSafe(safe, budget) + '…' : safe))
     rank += 1
     if (out.join('\n').length >= RECALL_MAX_CHARS) break
   }
@@ -620,6 +625,33 @@ export const IDENTITY_MAX_ITEMS = 3
 export const IDENTITY_MAX_CHARS = 640
 export const IDENTITY_ITEM_CHARS = 160
 
+export function identityPreview(raw: unknown): string {
+  const text = String(raw ?? '').replace(/\r\n?/g, '\n')
+  const lines = text.split('\n')
+  const marks = ['功能名', '生效条件', '子功能', '执行', '验证方式', '不适用条件']
+  const isCcg = (line: string): boolean => marks.some((mark) => line.startsWith('# ' + mark + '：') || line.startsWith('# ' + mark + ':'))
+  // CCG 正文前可能带长 frontmatter/元数据预览；先定位真正的功能名标题，
+  // 否则直接按首行压缩会把正文标记截在身份预算之外（#1102）。
+  const first = lines.findIndex((line) => line.startsWith('# 功能名：') || line.startsWith('# 功能名:'))
+  if (first < 0) return text.replace(/\s+/g, ' ').trim()
+  const title = lines[first] ?? ''
+  let end = first + 1
+  while (end < lines.length && (!lines[end]!.trim() || isCcg(lines[end]!))) end++
+  return [title, ...lines.slice(end)].join(' ').replace(/\s+/g, ' ').trim()
+}
+
+export function mergeIdentityTimelines(payloads: unknown[]): { items: Array<Record<string, unknown>> } {
+  const rows = payloads.flatMap((payload) =>
+    payload && typeof payload === 'object' && Array.isArray((payload as { items?: unknown }).items)
+      ? (payload as { items: Array<Record<string, unknown>> }).items : [])
+  const items = rows.filter((item) => IDENTITY_LAYERS.has(String(item['layer'] ?? ''))).sort((a, b) => {
+    const av = typeof a['start'] === 'number' ? a['start'] as number : 0
+    const bv = typeof b['start'] === 'number' ? b['start'] as number : 0
+    return bv - av || String(a['id'] ?? '').localeCompare(String(b['id'] ?? ''))
+  })
+  return { items }
+}
+
 export function renderIdentityAnchors(payload: unknown): string {
   const items = (payload && typeof payload === 'object'
     && Array.isArray((payload as { items?: unknown }).items))
@@ -629,7 +661,7 @@ export function renderIdentityAnchors(payload: unknown): string {
   for (const it of items) {
     const layer = String(it['layer'] ?? '')
     if (!IDENTITY_LAYERS.has(layer)) continue
-    const preview = String(it['preview'] ?? '').replace(/\s+/g, ' ').trim()
+    const preview = identityPreview(it['preview'])
     if (!preview) continue
     const safe = redactKeepPlaceholders(preview)
     out.push('  - [' + layer + '] ' + (safe.length > IDENTITY_ITEM_CHARS ? truncateSafe(safe, IDENTITY_ITEM_CHARS) + '…' : safe))
@@ -943,6 +975,10 @@ export function normalizeReadItems(payload: unknown): Array<Record<string, unkno
     out.push({
       id: node['id'],
       layer: node['layer'] ?? fm['layer'] ?? '',
+      session: node['session'] ?? fm['session'] ?? 'unknown',
+      created_at: node['created_at'] ?? fm['created_at'] ?? fm['valid_from'] ?? 'unknown',
+      workspace: node['workspace'] ?? fm['workspace'] ?? 'unknown',
+      harness: node['harness'] ?? fm['harness'] ?? 'unknown',
       tags,
       preview: truncateSafe(safePreview, READ_PREVIEW_MAX),
       score: typeof raw['score'] === 'number' ? raw['score'] : node['score'],
@@ -1068,14 +1104,13 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
    *  session/event 之前模块状态为空，之后回落值恒为同一单点值。
    *
    *  ⚠️ 这是**经 owner 裁定的契约字面偏离（dwfq-7b3a555e-1）**：契约给的形态是
-   *  下方回落处直接 `|| currentSession()`（无本门）；但字面形态与硬边界
+   *  下方仅信任本次 assemble ctx；不使用进程级最近会话回退，避免旧身份串台。
    *  「test/session-attribution.test.ts 逐字未动且全绿」互斥——该守卫 ② 以
    *  「新建 harness = 未观测」为前提，字面回落会读成前一实例的 sess_B。裁定
    *  接受本门，两条理由：① 保留原闭包变量「新实例 = 干净状态」的**有意**语义
    *  （新装钩子未观测时不加召回过滤）；② 冻结守卫零误伤。真机单实例与字面
    *  **逐位等价**（差异窗口「本实例未观测 ∧ 模块单点非空」单实例下不可达；
    *  HMR 重载时新实例回落 '' 属更保守行为）。 */
-  let observedSession = false
   let warnedEmptySid = false
   // issue #739：注入块的逐轮去重状态（按会话 + 块名记上一轮正文）。
   // **实例级**（不是模块级）：一个插件实例=一份状态，测试/多实例天然隔离；
@@ -1191,12 +1226,10 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     ctx.on('system-prompt/assemble', async (assembly, _ctx, next) => {
       try {
         // 异步取最近记忆节点（失败静默——不阻塞模型请求）
-        // 会话标识：门控内外都要用（提醒消费 + 自动召回），故先解析。
+        // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
         const hostCtx = (_ctx as unknown) as { agent?: { session?: unknown } } | undefined
         const sid = sessionIdOf(hostCtx?.agent?.session)
-          || (observedSession ? currentSession() : '')
-        // 会话 id 为空时后端会退回全局滚动窗口（跨会话串台）。只告警一次，
-        // 避免每个 assemble step 刷日志；不改注入内容或数据路径。
+        // 会话 id 为空时，短期时间线 fail-closed；只告警一次，避免每步刷日志。
         if (!sid && !warnedEmptySid) {
           warnedEmptySid = true
           ctx.logger.warn('dsh-memory: 会话 id 为空，短期窗口可能退回全局滚动窗口（跨会话串台）；请检查 host.agent.session 或会话观测是否可用')
@@ -1213,12 +1246,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           }
         }
         if (opts.autoRecall && graph.isReady()) {
-          // 会话隔离（P45）：自动召回只注入**本会话**的记忆，防多会话串台；
-          // 取不到会话标识则退回旧行为（不加过滤），不做半吊子猜测。
-          // ⚠️ 取值必须**每步稳定**：本块按 v0.4.8 契约每步都 push，内容一旦与上
-          // 一步不同宿主就 append 一份新快照——会话标识若中途才出现，会让「无过滤
-          // → 有过滤」翻转一次，白付两份快照。故优先取 ctx 上的会话（首步即在），
-          // 退回「最近一次 session/event 的会话」。
+          // 会话隔离（P45）：自动召回只注入**本会话**的记忆；当前 assemble 没有明确
+          // 会话标识时 fail-closed，不用旧 session/event 猜当前归属，防多会话串台。
           // 想读**所有**会话做了什么：别走自动召回（它会串台），显式调
           // `stg(op=timeline, session="*")`，返回项带 session 归属。
           // sid 已在门控外解析（提醒消费与召回共用同一份，避免两次口径漂移）。
@@ -1229,9 +1258,10 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           // （提醒消费已在门控外做掉，见上；此处不再重复——重复块是 #657 修复的残留。）
           // 非永久层 → 既有「最近记忆」块；self/anchor → 独立「身份锚点」块（独立预算）。
           const identityOn = opts.autoRecallIdentity === true
-          const timelinePayload = await graph.timeline(
-            recallLimit,
-            sid ? { session: sid } : {})
+          // #1099：缺少当前 session 时不得退回全库 timeline；工作记忆无归属即不注入。
+          const timelinePayload = sid
+            ? await graph.timeline(recallLimit, { session: sid })
+            : { count: 0, items: [] }
           // issue #749：**跨会话 knowledge 浮现**。
           // 病象：注入面只拉 timeline（按本会话过滤）⇒ knowledge 层永不自动浮现，跨会话等于「完全记不住」。
           // 实测 0.9.22：注入块 4/4 条 contextual、64 个 knowledge 零浮现；同一 query 显式 read 能 rank 命中
@@ -1241,8 +1271,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           let knowItems: Array<Record<string, unknown>> = []
           try {
             const q749 = sid ? lastUserText.get(sid) : undefined
-            if (q749) {
-              const kr = await graph.read(q749.slice(0, 200), { k: recallLimit })
+            if (sid && q749) {
+              const kr = await graph.read(q749.slice(0, 200), { k: recallLimit, layer: 'knowledge' })
               // issue #749 修复：主库形态是 `{meta, results:[{node}]}`、热层是 `{items}`，
               // 旧实现只认后者（而热层运行时从未构建）⇒ 本块恒空。归一后两条路径都能浮现。
               const unit749 = sessionUnitOf(sid)
@@ -1271,8 +1301,25 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           // 故身份块改为**不带会话过滤**取数（不传 session ⇒ 跨会话视图），
           // 再由 `renderIdentityAnchors` 只挑 self/anchor（其余层照样被它跳过）。
           // 「最近记忆」块保持会话隔离不变——那是工作记忆，本就该跟会话走。
-          const identityPayload = identityOn
-            ? await graph.timeline(IDENTITY_MAX_ITEMS * 3, {})
+          const identityPayload = identityOn && sid
+            ? await Promise.all([
+                graph.timeline(IDENTITY_MAX_ITEMS * 3, { layer: 'self' }),
+                graph.timeline(IDENTITY_MAX_ITEMS * 3, { layer: 'anchor' }),
+              ]).then(async (payloads) => {
+                const merged = mergeIdentityTimelines(payloads)
+                if (typeof graph.get !== 'function') return merged
+                const items = await Promise.all(merged.items.map(async (item) => {
+                  const id = String(item['id'] ?? '')
+                  if (!id) return item
+                  const raw = await graph.get(id)
+                  const node = raw && typeof raw === 'object' && 'node' in raw
+                    ? (raw as { node?: unknown }).node : raw
+                  if (!node || typeof node !== 'object') return item
+                  const body = (node as Record<string, unknown>)['content']
+                  return typeof body === 'string' && body ? { ...item, preview: body } : item
+                }))
+                return { items }
+              })
             : null
           // issue #739：同一会话内同一条最多注入 2 次（见 dedupeRepeatedItems 的实测数据）。
           const seenKey = sid || '__no_sid__'
@@ -1293,7 +1340,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
               const layer749 = String((it || {})['layer'] ?? '')
               const prev749 = String((it || {})['preview'] ?? '').replace(/\s+/g, ' ').trim()
               if (!prev749) continue
-              lines749.push(`- [${layer749 || 'knowledge'}] ${prev749}`)
+              lines749.push(`- [${layer749 || 'knowledge'}] [来源 workspace=${String((it || {})['workspace'] ?? 'unknown')} harness=${String((it || {})['harness'] ?? 'unknown')} session=${String((it || {})['session'] ?? 'unknown')} time=${String((it || {})['created_at'] ?? 'unknown')} via=knowledge-read] ${prev749}`)
               if (lines749.length >= recallLimit) break
             }
             if (lines749.length) knowText = lines749.join('\n')
@@ -1452,7 +1499,6 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     // （src/tools.ts 的写归因转发）读同一个状态；位置不动（H1 子代理闸之后）。
     if (sid) {
       noteSession(sid)
-      observedSession = true
     }
     // 「有归属会话」判据单点（#730 复核）：`sid` 非空**且不等于占位哨兵**——
     // 宿主若把 `unassigned` 当 id 传进来，旧写法会「标 private + 归属=哨兵」⇒ 写丢。

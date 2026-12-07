@@ -74,7 +74,7 @@ test('① 记忆不变时：注入块每步照旧 push，渲染文本逐字节�
 
   for (let step = 0; step < 12; step++) {
     const assembly: Assembly = { contexts: [{ name: 'clock', text: '当前时间 12:00' }], variables: {} }
-    await handler(assembly, {}, async () => assembly)
+    await handler(assembly, { agent: { session: { id: 'sess-stability' } } }, async () => assembly)
     const rendered = renderContextSnapshot(assembly)
     if (hostAppends(retained, rendered)) { appends++; retained = rendered }
     assert.ok(rendered.includes('【灵枢最近记忆】'), `第 ${step} 步应注入召回块`)
@@ -142,7 +142,7 @@ test('② 记忆真变了才追加：内容变化 → 恰好多一份；之后�
   const handler = listeners.get('system-prompt/assemble')!
   const run = async (): Promise<string> => {
     const assembly: Assembly = { contexts: [{ name: 'clock', text: '当前时间 12:00' }], variables: {} }
-    await handler(assembly, {}, async () => assembly)
+    await handler(assembly, { agent: { session: { id: 'sess-stability' } } }, async () => assembly)
     return renderContextSnapshot(assembly)
   }
 

@@ -208,8 +208,8 @@ test('D1 子代理会话不得刷新 lastSession（顶层会话的召回必须�
   send({ id: 'sess_sub', header: { origin: 'subagent' } }, userEvent('委派指令'))
   await Promise.resolve()
   await assemble(undefined)
-  assert.deepEqual(timelineCalls[0]!.extra, { session: 'sess_top' },
-    '子代理会话被拦后不得成为 lastSession（否则顶层会话召回读错会话）')
+  assert.equal(timelineCalls.length, 0,
+    '子代理会话被拦后不得成为 lastSession；无当前 assemble SID 时自动召回 fail-closed')
 })
 
 // ---------------------------------------------------------------- E H2③ 会话槽

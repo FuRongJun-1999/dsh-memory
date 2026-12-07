@@ -1053,6 +1053,20 @@ def _relocate_layer(cg, nid, e, fm, content, target_layer):
 
 
 # 生效条件：给定 root，把 source_layer 中命中次数不小于 min_merge 或 importance 不小于 min_importance 且**六要素完整**（真源 nodefile.CCG_REQUIRED，经模块常量 CCG_REQUIRED 转发）的节点提升到 target_layer，返回统计 rep；require_conditions 为真时六要素不全者计入 skipped_incomplete 不提升。
+def _knowledge_qualification(fm):
+    """知识层四项资格链：反思、独立验证、AI 自用反馈、人类确认缺一不可。"""
+    if not isinstance(fm, dict):
+        return False, "missing_frontmatter"
+    checks = {
+        "reflection": fm.get("reflection_verified") is True or bool(fm.get("reflection_id")),
+        "independent_verification": fm.get("independent_verified") is True,
+        "ai_use_feedback": fm.get("ai_use_feedback") is True,
+        "human_confirmation": fm.get("human_confirmed") is True,
+    }
+    missing = [name for name, ok in checks.items() if not ok]
+    return not missing, ",".join(missing)
+
+
 def promote_memories(root, source_layer="contextual", target_layer="knowledge",
                      min_merge=2, min_importance=0.6, require_conditions=True,
                      limit=None, apply=False, actor="maintain") -> dict:
@@ -1086,6 +1100,12 @@ def promote_memories(root, source_layer="contextual", target_layer="knowledge",
                    int(fm.get("recall_count") or 0))
         imp = float(fm.get("importance") or e.get("importance") or 0.0)
         complete = all(_has_ccg_line(content, f) for f in CCG_REQUIRED)
+        qualified, missing_qualification = _knowledge_qualification(fm)
+        if target_layer == "knowledge" and not qualified:
+            rep["skipped_unqualified"] = rep.get("skipped_unqualified", 0) + 1
+            if len(rep["samples"]) < 8:
+                rep["samples"].append({"id": nid, "qualification_missing": missing_qualification})
+            continue
         if require_conditions and not complete:
             rep["skipped_incomplete"] += 1  # 六要素不全 → 不可判定，不升格
             continue
@@ -1552,6 +1572,7 @@ def induce_memories(cg_or_root, source_layer="contextual", target_layer="knowled
 
     rep = {"ok": True, "action": "induce", "op": "consolidate",
            "source_layer": source_layer, "target_layer": target_layer,
+           "skipped_unqualified": 0,
            "dry_run": not apply, "nodes_scanned": len(pool), "indexed": len(keys),
            "truncated": truncated, "min_cluster": int(min_cluster),
            "min_jaccard": float(min_jaccard),
@@ -1617,7 +1638,7 @@ def induce_memories(cg_or_root, source_layer="contextual", target_layer="knowled
         content = _concept_payload(p["members"], p["common_conditions"],
                                    p["non_applicable"])
         _consolidated_at = time.time()   # 概念形成时刻 = 巩固时刻（单一取值，禁两处取时）
-        cg.add(cid, content, layer=target_layer, tags=list(CONCEPT_TAGS),
+        cg.add(cid, content, layer=("contextual" if target_layer == "knowledge" else target_layer), tags=list(CONCEPT_TAGS),
                importance=CONCEPT_IMPORTANCE, verification_basis="other",
                sensitivity=sens,
                induced_from=list(p["members"]), induced_at=_consolidated_at,
