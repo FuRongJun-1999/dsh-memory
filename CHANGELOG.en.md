@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+- Expanded the tutorial with a memory-lifecycle flowchart, daily hot-tier maintenance, weekly knowledge extraction, person trees, work memory, chat/work separation, and a definition of knowledge; clarified the source-tree versus npm install boundary.
+
 ## [0.12.0] - Unreleased
 
 > Preparation status: code, tests, and static gates are in the local worktree; no commit, tag, or npm publish. This release does not promise #1097, #1101, or #1105; the #1095 reporter-environment root cause still needs same-parameter reproduction.
