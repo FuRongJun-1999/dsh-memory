@@ -1,0 +1,115 @@
+{
+ "arm": "lingshu_char_atoms",
+ "corpus": "bench6 pool.jsonl (137 gold turns, English text only)",
+ "cells": {
+  "zh_kw": {
+   "hit@1": 0.27,
+   "hit@5": 0.46,
+   "mrr": 0.3573995726495726,
+   "by_qtype": {
+    "adversarial": {
+     "n": 23,
+     "hit@1": 0.17391304347826086
+    },
+    "multi_hop": {
+     "n": 14,
+     "hit@1": 0.5
+    },
+    "open_domain": {
+     "n": 4,
+     "hit@1": 0.25
+    },
+    "single_hop": {
+     "n": 43,
+     "hit@1": 0.27906976744186046
+    },
+    "temporal_reasoning": {
+     "n": 16,
+     "hit@1": 0.1875
+    }
+   }
+  },
+  "zh_nat": {
+   "hit@1": 0.09,
+   "hit@5": 0.26,
+   "mrr": 0.17908282769002581,
+   "by_qtype": {
+    "adversarial": {
+     "n": 23,
+     "hit@1": 0.0
+    },
+    "multi_hop": {
+     "n": 14,
+     "hit@1": 0.2857142857142857
+    },
+    "open_domain": {
+     "n": 4,
+     "hit@1": 0.0
+    },
+    "single_hop": {
+     "n": 43,
+     "hit@1": 0.09302325581395349
+    },
+    "temporal_reasoning": {
+     "n": 16,
+     "hit@1": 0.0625
+    }
+   }
+  },
+  "en_nat": {
+   "hit@1": 0.63,
+   "hit@5": 0.82,
+   "mrr": 0.720036075036075,
+   "by_qtype": {
+    "adversarial": {
+     "n": 23,
+     "hit@1": 0.5652173913043478
+    },
+    "multi_hop": {
+     "n": 14,
+     "hit@1": 0.7142857142857143
+    },
+    "open_domain": {
+     "n": 4,
+     "hit@1": 0.25
+    },
+    "single_hop": {
+     "n": 43,
+     "hit@1": 0.6744186046511628
+    },
+    "temporal_reasoning": {
+     "n": 16,
+     "hit@1": 0.625
+    }
+   }
+  },
+  "en_kw": {
+   "hit@1": 0.55,
+   "hit@5": 0.81,
+   "mrr": 0.6763746710805535,
+   "by_qtype": {
+    "adversarial": {
+     "n": 23,
+     "hit@1": 0.5217391304347826
+    },
+    "multi_hop": {
+     "n": 14,
+     "hit@1": 0.7142857142857143
+    },
+    "open_domain": {
+     "n": 4,
+     "hit@1": 0.25
+    },
+    "single_hop": {
+     "n": 43,
+     "hit@1": 0.5116279069767442
+    },
+    "temporal_reasoning": {
+     "n": 16,
+     "hit@1": 0.625
+    }
+   }
+  }
+ },
+ "interaction_hit1": -0.26
+}
