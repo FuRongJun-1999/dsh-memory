@@ -28,7 +28,7 @@ dsh plugin --profile web add .        # 必须走 dsh plugin，勿用裸 npm ins
 
 ### 已验证版本与可选环境变量
 
-截至 2026-12-02，npm `latest` 为 `@furongjun1999/dsh-memory@0.11.3` 与 `@deepseek-ai/dsh@0.2.2-rc.5`。本机已验证此安装运行时组合：Loader inventory 返回 `enabled: true` / `fiberPhase: active`，且 `md_cg.mcp_server` 子进程已启动。一次实际启动因 profile 将未设置的可选环境变量解析为 `undefined` 而被拒；移除这些未设置映射后恢复。
+截至 2026-12-07，项目已发布 [v0.12.0 GitHub Release](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v0.12.0)；npm 包发布后可能经历短暂的安全扫描，公开注册表可见性以实际读回为准。最近一次宿主实测基线为 `@deepseek-ai/dsh@0.2.2-rc.5` × 灵枢 `0.11.3`；本机已验证此安装运行时组合：Loader inventory 返回 `enabled: true` / `fiberPhase: active`，且 `md_cg.mcp_server` 子进程已启动。一次实际启动因 profile 将未设置的可选环境变量解析为 `undefined` 而被拒；移除这些未设置映射后恢复。
 
 推荐配置：不要无条件写 `OPTIONAL_KEY: !!js process.env.OPTIONAL_KEY`。仅当变量确定存在且非空时才注入；未配置就省略该键。MCP 子进程继承宿主环境，因此可选凭据无需为“透传”重复写成可能为 `undefined` 的 config 值。记忆真源、权限和检索设置按模板原样配置。
 
