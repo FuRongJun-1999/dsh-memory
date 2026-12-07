@@ -5939,6 +5939,10 @@ class MdCGOS(MdCG):
                 layer = edits.get("layer", layer)
             extra = dict(item.get("extra") or {})
             extra.pop("reviewed_by", None)
+            # issue #1107：BLINDSPOT 入队的是普通提案，不经过 mutation 执行桥。
+            # 提案 extra 里的 override 不能替代裁决者本次显式授权；否则普通
+            # proposal 的 accept 无法把 contextual→knowledge 的受保护迁移传到 add。
+            extra.pop("override", None)
             # issue #186（C 兜底）：以提案记录**顶层** rec["sensitivity"] 兜底
             # （extra 有则用 extra，没有则回落顶层）——即使将来某个入队点漏把密级
             # 放进 extra，accept 也不会把已记录在提案顶层的密级丢掉（顶层 sensitivity
@@ -6010,7 +6014,7 @@ class MdCGOS(MdCG):
                 # 层白名单与密级检查照常；dual_check 仍在 accept 之前，复核不被削弱。
                 nid = self.add(item["id"], content, layer=layer, tags=tags,
                                condition_space=item.get("condition_space"),
-                               reviewed_by=reviewed_by, **extra)
+                               reviewed_by=reviewed_by, override=override, **extra)
             finally:
                 self._seal_override = None
                 self._review_grant = None

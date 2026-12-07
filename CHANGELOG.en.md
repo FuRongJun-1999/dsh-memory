@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 - #1103: add generation to mutation deduplication so a post-restore deletion gets a new PID.
 - #1104: stop fabricating effective time windows from observation timestamps.
 - #1106: nightly induction writes contextual candidates only; knowledge promotion requires reflection, independent verification, AI-use feedback, and human confirmation.
+- #1107: ordinary proposal acceptance now passes the decision maker’s explicit `override`, unblocking protected contextual-to-knowledge promotion.
+- #1108: write-gate denial text now distinguishes missing review credentials and names `MDCG_REVIEWERS=reflect,verify,human`.
 
 
 ## [0.11.4] - 2026-12-03
