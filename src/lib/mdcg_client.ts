@@ -267,6 +267,11 @@ export class MdcgClient {
     return this.cg({ op: 'read', query, ...extra })
   }
 
+  /** DSH 自动注入：走经安全过滤的预算装包读面，不附全局近期事件。 */
+  readEvidence(query: string, session: string, k: number): Promise<unknown> {
+    return this.read(query, { session, k, budget_tokens: k * 2000, bm25: false, exclude_doc: true })
+  }
+
   /** 按 id 精确读取单个节点。 */
   get(nodeId: string): Promise<unknown> {
     return this.cg({ op: 'read', node_id: nodeId })

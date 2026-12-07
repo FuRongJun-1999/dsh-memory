@@ -90,6 +90,8 @@ function makeHarness(o: {
   installMemoryHooks(ctx as never, graph as never, {
     userMessage: true, assistantMessage: true, toolResult: true,
     importance: 0.6, autoRecall: true, autoRecallLimit: 4,
+    // 本组验证显式短窗口的限幅和脱敏；默认成对窗口另有回归。
+    contextWindow: { enabled: true, turns: 10 },
     desensitize: o.desensitize ?? true,
     auditPath: join(tmpdir(), `u20-hook-audit-${process.pid}.json`),
   })

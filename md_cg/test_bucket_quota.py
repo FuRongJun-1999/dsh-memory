@@ -16,7 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from md_cg import bucketindex as bi  # noqa: E402
 from md_cg import bucketscope as bs  # noqa: E402
-from md_cg.mdcos import MdCGOS  # noqa: E402
+from md_cg.mdcos import MdCGOS, est_tokens  # noqa: E402
+from md_cg.mcp_server import _cg_call  # noqa: E402
 
 CCG = ('# 功能名：{n}\n# 生效条件：c\n# 子功能：s\n# 执行：e\n'
        '# 验证方式：test\n# 不适用条件：无\n\n{body}\n')
@@ -69,6 +70,19 @@ def main():
        "Q5 bucket_scope 条目 metadata 结构完整", bucket_metas[:2])
     ok(all(("fallback" in m) or ("resolved_dates" in m) or True for m in bucket_metas),
        "Q6 resolved_dates/fallback 字段可透传（结构位已留）", [sorted(m) for m in bucket_metas][:2])
+
+    g.add("long_cn", CCG.format(n="陪爸开药", s="w", e="l",
+                                body="昨天陪爸开药，保留原句。" * 400),
+          created_at=now, session="s")
+    bi.build(g, write=True, with_content=True)
+    result = _cg_call(g, {"op": "read", "query": "陪爸开药", "session": "s",
+                          "budget_tokens": 40000, "k": 20, "bm25": False})
+    row = next((item for item in result.get("pack", []) if item["id"] == "long_cn"), {})
+    ok(bool(row.get("truncated")) and 1500 <= est_tokens(row.get("content", "")) <= 2000,
+       "Q7 总预算充足时仍执行单条 2000 token 上限", row.get("tokens"))
+    ok(row.get("created_at_date") == "2026-07-10" and "昨天陪爸开药" in row.get("content", "")
+       and (row.get("frontmatter") or {}).get("session") == "s",
+       "Q8 MCP 瘦身包保留日期、会话归属和原话", sorted(row))
 
     print()
     print("全部通过" if not FAILS else "失败 %d 项" % len(FAILS))

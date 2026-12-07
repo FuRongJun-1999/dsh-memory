@@ -37,7 +37,9 @@ def _sample():
         'path_fingerprint': {'x': 1},
         'skipped': [],
         'pack': [{'id': 'n1', 'content': '正文一', 'state': 'ACCEPT', 'score': 0.5,
-                  'tokens': 12, 'frontmatter': {'importance': 0.7, 'score_raw': 'x'}}],
+                  'tokens': 12, 'frontmatter': {'importance': 0.7, 'score_raw': 'x',
+                                                 'session': 'sess-A', 'layer': 'knowledge',
+                                                 'created_at': 1700000000}}],
         'results': [{'node': {'id': 'n2', 'path': 'knowledge/x.md', 'content': '正文二',
                               'frontmatter': {'layer': 'knowledge', 'tags': ['a'],
                                               'importance': 0.7, 'score_raw': 'y',
@@ -86,8 +88,11 @@ def main():
         ok(o['pack'][0].get('frontmatter') is not None, '③ 原对象未被就地修改（纯函数）')
 
         # ④ 白名单裁剪
-        ok(set(s['pack'][0].keys()) <= set(M._READ_SLIM_KEEP_ITEM), '④ pack 只留白名单键',
-           sorted(s['pack'][0].keys()))
+        ok(set(s['pack'][0].keys()) <= set(M._READ_SLIM_KEEP_ITEM) | {'frontmatter'},
+           '④ pack 只留白名单键与精简来源元数据', sorted(s['pack'][0].keys()))
+        ok(s['pack'][0].get('frontmatter') == {'importance': 0.7, 'session': 'sess-A',
+                                               'layer': 'knowledge', 'created_at': 1700000000},
+           '④ pack 保留会话、层与日期来源，剔除调试字段', s['pack'][0].get('frontmatter'))
         fm = s['results'][0]['node'].get('frontmatter') or {}
         ok('score_raw' not in fm and 'condition_space' not in fm, '④ frontmatter 评分字段被摘', fm)
         ok('layer' in fm and 'tags' in fm and 'importance' in fm, '④ frontmatter 可读字段保留', fm)
