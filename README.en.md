@@ -35,7 +35,7 @@ Last night you told her, “When I'm tired, I'd like you to hear me out first.�
 **[Follow the official setup guide (Chinese)](docs/灵枢使用教程.md)**. If you already use DeepSeek Harness (DSH), run this command:
 
 ```bash
-dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.4
+dsh plugin --profile web add @furongjun1999/dsh-memory@0.12.0
 ```
 
 1. In chat, say, “Please save this in LINGSHU. When I say I'm tired, hear me out first.”
@@ -43,10 +43,20 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.11.4
 
 If startup says “read-only,” you can only look up existing memories. Follow [Installation and operations](docs/en/ops/README.md) to enable writes, then try saving a memory.
 
+## 0.12.0 Default Recall
+
+The Chinese default retrieval profile in `0.12.0` is:
+
+- fill the evidence pack from the current session bucket first, then the day bucket, with at most 20 memories;
+- cap each evidence item at 2,000 estimated tokens, prefix dates from source metadata, and leave the original body unchanged;
+- keep the current session’s six most recent complete Q&A rounds (up to 12 messages) in the automatic context window.
+
+This describes retrieval evidence and the context window, not end-to-end answer accuracy. See the [official guide (Chinese)](docs/灵枢使用教程.md) and the [0.12.0 Release](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v0.12.0).
+
 <details>
 <summary>For experienced users: version, write access, and review</summary>
 
-**Current npm version `0.11.4`** · the latest host verification baseline remains `0.11.3` on DSH `0.2.2-rc.5`; no independent host verification for 0.11.4 is recorded yet.
+**Release version `0.12.0`** · [GitHub Release](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v0.12.0). npm packages may undergo a short security scan after publishing; treat the public registry readback as the source of truth for availability. The latest host verification baseline remains `0.11.3` on DSH `0.2.2-rc.5`; no independent host verification for `0.12.0` is recorded yet.
 
 In the local check, LINGSHU loaded in DSH Web and its MCP backend started. Leave any unset optional environment variables out of your profile. See the [DSH setup guide](docs/en/harnesses/dsh.md#verified-versions-and-optional-environment-variables) and the [verification record](docs/output/echo/dsh-rc5-compat.md).
 
