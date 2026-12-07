@@ -265,10 +265,16 @@ def main():
         # ---------------------------------------------- ⑦ promote
         print("\n【7】consolidate.promote：分流 → 迁移 → 追溯 → 回滚")
         cg.add("promo_hot", PROMO_HOT, layer="contextual", importance=0.5,
-               merge_count=3)
-        cg.add("promo_cold", PROMO_COLD, layer="contextual", importance=0.2)
+               merge_count=3, reflection_verified=True,
+               independent_verified=True, ai_use_feedback=True,
+               human_confirmed=True)
+        cg.add("promo_cold", PROMO_COLD, layer="contextual", importance=0.2,
+               reflection_verified=True, independent_verified=True,
+               ai_use_feedback=True, human_confirmed=True)
         cg.add("promo_bad", PROMO_BAD, layer="contextual", importance=0.5,
-               merge_count=3)
+               merge_count=3, reflection_verified=True,
+               independent_verified=True, ai_use_feedback=True,
+               human_confirmed=True)
         cg.flush()
         r1 = call_tool(cg, "cg", {"op": "consolidate", "action": "promote"})
         check("dry-run 未写盘", r1.get("dry_run") and r1.get("written") == 0)
