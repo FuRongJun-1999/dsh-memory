@@ -12,7 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [0.12.0] - Unreleased
 
-> Preparation status: code, tests, and static gates are in the local worktree; no commit, tag, or npm publish. This release does not promise #1097, #1101, or #1105; the #1095 reporter-environment root cause still needs same-parameter reproduction.
+> #1097 and #1105 are out of scope; the #1095 reporter-environment root cause still needs same-parameter reproduction.
+
+### Changed
+
+- #1101: DSH automatic recall now packs original evidence, up to 20 items at 2,000 estimated tokens each. Session buckets precede day buckets; date prefixes come from source metadata without rewriting relative dates. A separate current-session window holds up to six complete Q&A rounds. These defaults do not imply the benchmark’s end-to-end scores.
 
 ### Fixed
 

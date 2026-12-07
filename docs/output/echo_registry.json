@@ -60,6 +60,16 @@
     "架构": "自我层与护栏宪章v2.0",
     "本投影": "通用接线教程v0.1"
    }
+  },
+  {
+   "id": "0.12.0-default-recall",
+   "source": "CHANGELOG.md",
+   "echo": "docs/output/echo/0.12.0-default-recall.md",
+   "anchors": {
+    "理论": "#1101检索装包作答分离",
+    "架构": "dsh-memory-0.12.0",
+    "本投影": "中文默认召回"
+   }
   }
  ]
 }

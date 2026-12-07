@@ -1080,8 +1080,8 @@ TOOLS = [
                        "与第 8 路时间路（时间邻近度）——按裁定「全进默认检索」缺省开，"
                        "可用 causal=false / temporal=false 单独关。",
         "inputSchema": _s("", query=_p("string", "描述当前任务的查询", True),
-                          budget_tokens=_p("integer", "token 预算（默认 1200）"),
-                          max_item_tokens=_p("integer", "单条上限（默认 250）；超限条目截断纳入。"
+                          budget_tokens=_p("integer", "token 预算（默认 40000；中文默认最多 20 条 × 2000 token）"),
+                          max_item_tokens=_p("integer", "单条上限（默认 2000 token）；超限条目截断纳入。"
                                                         "传 0 关闭截断、回到「超大一律跳过」的旧行为"),
                           excerpt_strategy=_p("string", "超预算条目摘录方式：prefix（默认，正文开头）或 query（按查询选择原文片段，附字符位置）"),
                           k=_p("integer", "候选上限"), context=_p("object", "当前情境条件空间"),
@@ -2184,6 +2184,10 @@ def _slim_read_out(out, detail=None):
                     if k in node:
                         nn[k] = node[k]
                 row["node"] = nn
+            if key == "pack" and isinstance(it.get("frontmatter"), dict):
+                fm = it["frontmatter"]
+                row["frontmatter"] = {k: fm[k] for k in (*_READ_SLIM_KEEP_FM,
+                                      "session", "workspace", "harness") if k in fm}
             trimmed.append(row)
         slim[key] = trimmed
     return slim
@@ -6669,6 +6673,7 @@ def _dispatch(cg, name, args):
             use_fuzzy, use_semantic, use_goal, use_causal)
         # 默认单条上限从 mdcos 取（该模块只在 main() 里惰性导入，模块级没有名字，
         # 直接引用 mdcos.DEFAULT_MAX_ITEM_TOKENS 会 NameError —— 故此处按需导入）。
+        from .mdcos import DEFAULT_BUDGET as _DEFAULT_BUDGET
         from .mdcos import DEFAULT_MAX_ITEM_TOKENS as _DEFAULT_MAX_ITEM
         # 注入面强制闸（使用者裁定 2026-10-21「未验证、未信任的信息本来就不应该执行」）：
         # recall 是**进上下文**的通路，故此处把带 untrusted 标记的条目剔出 pack，
@@ -6678,7 +6683,7 @@ def _dispatch(cg, name, args):
             return cg.recall(a.get("query", ""),
                              # `is not None`：显式 0 不再被吞成默认 1200（2026-09-24 修复）
                              budget_tokens=int(a["budget_tokens"])
-                             if a.get("budget_tokens") is not None else 1200,
+                             if a.get("budget_tokens") is not None else _DEFAULT_BUDGET,
                              max_item_tokens=int(a["max_item_tokens"])
                              if a.get("max_item_tokens") is not None
                              else _DEFAULT_MAX_ITEM,

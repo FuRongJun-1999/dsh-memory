@@ -168,7 +168,7 @@ def session_scope(store, query, session, cap=CAP, validity=False, now=None):
 #: 通用默认：桶作用域**默认开启**（日期 + 会话是记忆的基本坐标，不是可选优化）。
 DEFAULT_ON = True
 #: 桶召回默认条数（会话桶 + 日桶合计）。
-DEFAULT_CAP = 8
+DEFAULT_CAP = 20  # 0.12.0 中文默认：会话桶+日桶合计最多 20 条
 
 #: **会话桶独占条数**（2026-11-10 外测 v2.1）：早先会话桶与日桶共享 cap=8，
 #: 会话桶先取满 ⇒ 日桶一条都挤不进去（P17 的锚点日已被选中却 0 条进 pack）。

@@ -91,7 +91,7 @@ export interface MemoryHooksOptions {
   importance: number
   /** 自动召回注入：模型请求前自动注入灵枢最近记忆（默认 true，失败静默）。 */
   autoRecall: boolean
-  /** 自动召回条数（默认 4）。 */
+  /** 自动召回条数（默认 20）。 */
   autoRecallLimit: number
   /** 逢十轮提醒（纪律第 16 条；issue #645）。缺省 10 = 每 10 个真实用户回合提醒一次；
    *  数字 = 自定义间隔（1~100）；false = 关闭。
@@ -137,7 +137,7 @@ export interface MemoryHooksOptions {
    *  绝不冒泡进记忆路径。不改任何既有选项语义。 */
   auditPath?: string
   /** **短期会话窗口**（滑动窗口，2026-10-06）：enabled（缺省 true）控制整条
-   *  机制（写侧 + 注入侧同时静默）；turns（缺省 10）= 窗口取数条数
+   *  机制（写侧 + 注入侧同时静默）；turns（缺省 12）= 窗口消息上限
    *  （`session_recall` 的 `recent_limit`，语义是**条**不是轮）。
    *
    *  ⚠️ **两轨关系（勿混，头注有详述）**：`userMessage` / `assistantMessage`
@@ -145,7 +145,7 @@ export interface MemoryHooksOptions {
    *  （`_recent.jsonl`：滚动淘汰、不占知识层、不进正排、不是知识节点）。
    *  两轨独立开关、互不替代——知识面开关关掉时窗口照常工作。
    *
-   *  可选（缺省视为 `{ enabled: true, turns: 10 }`）：既有调用方不传本项时
+   *  可选（缺省视为 `{ enabled: true, turns: 12 }`）：既有调用方不传本项时
    *  行为与缺省一致，不改变任何既有选项语义。 */
   contextWindow?: { enabled: boolean; turns: number }
 }
@@ -717,6 +717,8 @@ export interface SessionWindowOptions {
   session?: string
   /** 是否渲染归因前缀（默认 true）。设 false 可得旧格式（仅测试/回退用）。 */
   attribution?: boolean
+  /** 只保留相邻 user/assistant 完整问答。 */
+  completeRounds?: boolean
 }
 
 export function formatSessionWindow(
@@ -764,7 +766,21 @@ export function formatSessionWindow(
     if (v === 'public' || v === 'internal' || v === 'restricted') return '共'
     return '?'
   }
-  for (const it of items.slice(0, max)) {
+  let selected = items.slice(0, max)
+  if (opts.completeRounds) {
+    selected = []
+    // 服务端返回新到旧：assistant 后紧邻 user 才是一轮。
+    for (let i = 0; i + 1 < items.length && selected.length + 2 <= max; i++) {
+      const answer = items[i]
+      const question = items[i + 1]
+      if (!answer || !question) continue
+      if (answer.role !== 'assistant' || question.role !== 'user') continue
+      if (![answer, question].every((it) => typeof it.text === 'string' && it.text.trim())) continue
+      selected.push(answer, question)
+      i++
+    }
+  }
+  for (const it of selected) {
     // issue #354 [P1-12]：role 与 text 同受单条上限约束——只限 text 时一条超长
     // role 就能让首行突破整块预算并把后续历史全部挤出（首行 used===0 绕过了
     // 下方总预算判据）。role 截断后再判空，仍为空则回落 'user'。
@@ -783,7 +799,7 @@ export function formatSessionWindow(
     const next = used === 0 ? row.length : used + 1 + row.length
     // issue #354 [P1-12]：单条超预算时不再「首条整放」——超过 WINDOW_MAX_CHARS 的
     // 行一律不放（截断 body 已在上面做完，理论上不可达，作 fail-closed 兜底）。
-    if (next > WINDOW_MAX_CHARS) {
+    if (next > (opts.completeRounds ? 2400 : WINDOW_MAX_CHARS)) {
       if (used === 0) continue
       break
     }
@@ -988,6 +1004,37 @@ export function normalizeReadItems(payload: unknown): Array<Record<string, unkno
   return out
 }
 
+/** 渲染已装包的原文，不取改写日期后的 content_dated。 */
+export function formatEvidencePack(payload: unknown, session: string, limit: number): string | undefined {
+  if (!session || session === '*' || !payload || typeof payload !== 'object') return undefined
+  const pack = (payload as { pack?: unknown }).pack
+  if (!Array.isArray(pack)) return undefined
+  const lines: string[] = []
+  const seen = new Set<string>()
+  const unit = sessionUnitOf(session)
+  const rank = (it: { metadata?: { bucket?: unknown } } | null): number => {
+    const bucket = it?.metadata?.bucket
+    return bucket === 'session' ? 0 : typeof bucket === 'string' && bucket.startsWith('day:') ? 1 : 2
+  }
+  for (const item of [...pack].sort((a, b) => rank(a) - rank(b))) {
+    if (!item || typeof item !== 'object' || item.usable === false || item.untrusted) continue
+    const fm = item.frontmatter ?? {}
+    if (recallSkipItem(fm, unit) || item.state === 'REJECT' || item.state === 'BLINDSPOT') continue
+    // 仅共享知识可跨会话，其他日桶记录仍须属于当前会话。
+    if (fm.session !== session && (fm.layer !== 'knowledge'
+      || !['public', 'internal'].includes(fm.sensitivity))) continue
+    const id = typeof item.id === 'string' ? item.id : ''
+    const content = typeof item.content === 'string' ? item.content.trim() : ''
+    if (!id || seen.has(id) || !content) continue
+    const date = item.created_at_date
+    const prefix = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `[${date}] ` : ''
+    seen.add(id)
+    lines.push(`${prefix}- [${String(fm.layer ?? 'unknown')}] [来源 workspace=${String(fm.workspace ?? 'unknown')} harness=${String(fm.harness ?? 'unknown')} session=${String(fm.session ?? 'unknown')} via=${String(item.metadata?.bucket ?? 'recall')}] ${redactKeepPlaceholders(content)}`)
+    if (lines.length >= limit) break
+  }
+  return lines.join('\n')
+}
+
 function isRelayedMessage(source: unknown): boolean {
   const s = source as { form?: unknown } | null | undefined
   return !!s && typeof s === 'object' && s.form === 'relay'
@@ -1031,12 +1078,12 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   }
 
   // ── 短期会话窗口（contextWindow）：与知识面写入**独立成轨**（见文件头）──
-  // 缺省开启（{ enabled: true, turns: 10 }）；enabled=false → 写侧与注入侧
+  // 缺省开启（{ enabled: true, turns: 12 }）；enabled=false → 写侧与注入侧
   // **同时静默**。turns = 窗口取数条数（session_recall 的 recent_limit 语义是
   // **条**不是轮）；clamp 到 1~50（与既有 recallLimit 同款纪律，防配置失手）。
-  const cw = opts.contextWindow ?? { enabled: true, turns: 10 }
+  const cw = opts.contextWindow ?? { enabled: true, turns: 12 }
   const cwEnabled = cw.enabled !== false
-  const cwTurns = Math.max(1, Math.min(50, Math.floor(cw.turns || 10)))
+  const cwTurns = Math.max(1, Math.min(50, Math.floor(cw.turns || 12)))
 
   /** 窗口条目判定（contextWindow 写侧）：这条事件是否值得进「近期对话」窗口。
    *  返回 null = 不写。
@@ -1222,13 +1269,14 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   {
     // 本 handler **恒定注册**（#657）：提醒是独立配置（memory.turnReminder），
     // 关掉自动召回不该让它只写不读；召回部分在内部按 opts.autoRecall 门控。
-    const recallLimit = Math.max(1, Math.min(10, opts.autoRecallLimit || 4))
+    const recallLimit = Math.max(1, Math.min(20, opts.autoRecallLimit || 20))
     ctx.on('system-prompt/assemble', async (assembly, _ctx, next) => {
       try {
         // 异步取最近记忆节点（失败静默——不阻塞模型请求）
         // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
         const hostCtx = (_ctx as unknown) as { agent?: { session?: unknown } } | undefined
-        const sid = sessionIdOf(hostCtx?.agent?.session)
+        const rawSid = sessionIdOf(hostCtx?.agent?.session)
+        const sid = rawSid === '*' ? '' : (s5For(rawSid, '') || rawSid)
         // 会话 id 为空时，短期时间线 fail-closed；只告警一次，避免每步刷日志。
         if (!sid && !warnedEmptySid) {
           warnedEmptySid = true
@@ -1259,7 +1307,17 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           // 非永久层 → 既有「最近记忆」块；self/anchor → 独立「身份锚点」块（独立预算）。
           const identityOn = opts.autoRecallIdentity === true
           // #1099：缺少当前 session 时不得退回全库 timeline；工作记忆无归属即不注入。
-          const timelinePayload = sid
+          const query = sid ? lastUserText.get(sid) : undefined
+          let evidenceText: string | undefined
+          if (query && typeof graph.readEvidence === 'function') {
+            try {
+              const pack = await graph.readEvidence(truncateSafe(query, 200), sid, recallLimit)
+              evidenceText = formatEvidencePack(pack, sid, recallLimit) || undefined
+            } catch (err) {
+              ctx.logger.info(`dsh-memory: 装包召回未生效（退回会话预览）: ${redactForLog(err)}`)
+            }
+          }
+          const timelinePayload = sid && evidenceText === undefined
             ? await graph.timeline(recallLimit, { session: sid })
             : { count: 0, items: [] }
           // issue #749：**跨会话 knowledge 浮现**。
@@ -1271,7 +1329,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           let knowItems: Array<Record<string, unknown>> = []
           try {
             const q749 = sid ? lastUserText.get(sid) : undefined
-            if (sid && q749) {
+            if (sid && q749 && evidenceText === undefined) {
               const kr = await graph.read(q749.slice(0, 200), { k: recallLimit, layer: 'knowledge' })
               // issue #749 修复：主库形态是 `{meta, results:[{node}]}`、热层是 `{items}`，
               // 旧实现只认后者（而热层运行时从未构建）⇒ 本块恒空。归一后两条路径都能浮现。
@@ -1348,8 +1406,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           const timelineText = formatTimelineDecayed(dedupeRepeatedItems(timelinePayload, seenMap, 2),
             { unit: sessionUnitOf(sid) })
           // issue #749：knowledge 条目在前（跨会话知识），时间线在后（本会话工作记忆）
-          const text = [knowText, timelineText].filter(Boolean).join('\n')
-            + (timelineText && !timelineText.includes('身份未登记') ? '\n' + identityHint(sessionUnitOf(sid)) : '')
+          const text = evidenceText ?? ([knowText, timelineText].filter(Boolean).join('\n')
+            + (timelineText && !timelineText.includes('身份未登记') ? '\n' + identityHint(sessionUnitOf(sid)) : ''))
           if (text) {
             // 注入边界转义（issue #16）：宿主 system-prompt 对 context 文本做严格
             // `{{variable}}` 插值，裸 `{{` 会 throw → 该轮请求整体失败。记忆原文
@@ -1373,7 +1431,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
             // 注入**，内容是前缀 + `[已过滤:密钥]`。真正的保证是**凭据原文不出现在上下文**
             // （一定被替换成占位），而不是「不注入」；`if (recallBody)` 只是兜底，
             // 覆盖渲染文本本身即纯凭据（无前缀）的形态。
-            const recallBody = desensitize(truncateSafe(text, RECALL_MAX_CHARS))   // issue #762
+            const recallBody = desensitize(evidenceText === undefined ? truncateSafe(text, RECALL_MAX_CHARS) : text)   // issue #762
             // issue #739：同一批记忆每轮原样重贴会诱发整段复述 => 块级去重/增量。
             const _rb = deltaBlock(prevInjected(sid, 'auto-recall'), recallBody || '', '【灵枢最近记忆】')
             if (_rb.mode !== 'stub') noteInjected(sid, 'auto-recall', recallBody || '')
@@ -1423,7 +1481,9 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           // contextWindow.enabled。
           if (cwEnabled) {
             try {
-              const win = await graph.sessionRecall(sid, cwTurns, WINDOW_BUDGET_TOKENS)
+              const completeRounds = cwTurns === 12
+              const win = await graph.sessionRecall(sid, completeRounds ? 13 : cwTurns,
+                completeRounds ? 8000 : WINDOW_BUDGET_TOKENS)
               // issue #712：sid 交服务端**按会话取数**（真值时严格过滤）与行内归因；
               // 前端不再二次过滤（两份判据会分裂，本仓已多次栽在这上面）。
               // 2026-11-01 实测补充：服务端在**会话标识缺失**时会把 recent 段降级为
@@ -1439,7 +1499,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
                 ctx.logger.warn('dsh-memory: 会话窗口取数已降级为全局窗口（缺会话标识），'
                   + '为避免跨会话注入已跳过本会话窗口块')
               } else {
-                const winText = formatSessionWindow(win, cwTurns, { session: sid })
+                const winText = formatSessionWindow(win, cwTurns, { session: sid, completeRounds })
                 if (winText) {
                   // 注入边界同规（文件头硬约束）：不可信内容边界 + `{{` 转义，
                   // 都只改注入副本——窗口原文在库内保真。

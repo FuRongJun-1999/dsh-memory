@@ -36,7 +36,42 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { installMemoryHooks, type MemoryHooksOptions } from '../src/hooks.ts'
+import { formatEvidencePack, installMemoryHooks, type MemoryHooksOptions } from '../src/hooks.ts'
+
+test('默认原文证据：来源日期、会话桶优先、共享日桶、20 条封顶', () => {
+  const entry = (id: string, bucket: string, session = 'A', layer = 'contextual', sensitivity = 'internal') => ({
+    id, created_at_date: '2026-11-01', content: '昨天见面 ' + id,
+    content_dated: '不应使用的改写', frontmatter: { session, layer, sensitivity }, metadata: { bucket },
+  })
+  const pack = [entry('foreign', 'day:2026-11-01', 'B'),
+    entry('private', 'day:2026-11-01', 'B', 'knowledge', 'private'),
+    entry('shared', 'day:2026-11-01', 'B', 'knowledge'), entry('local', 'session'),
+    ...Array.from({ length: 22 }, (_, i) => entry('extra-' + i, 'recall'))]
+  const result = formatEvidencePack({ pack }, 'A', 20) ?? ''
+  const lines = result.split('\n')
+  assert.equal(lines.length, 20)
+  assert.match(lines[0]!, /^\[2026-11-01\].*昨天见面 local$/)
+  assert.match(lines[1]!, /昨天见面 shared$/)
+  assert.doesNotMatch(result, /foreign|private|不应使用的改写/)
+})
+
+test('自动注入通过预算读面消费原文，不再取时间线预览', async () => {
+  const { graph, timelineCalls } = makeGraph()
+  const calls: unknown[][] = []
+  graph.readEvidence = async (...args: unknown[]) => {
+    calls.push(args)
+    return { pack: [{ id: 'quoted', frontmatter: { session: 'sess_A', layer: 'contextual' },
+      created_at_date: '2026-11-01', content: '昨天出发。' + '原文'.repeat(800), metadata: { bucket: 'session' } }] }
+  }
+  const { send, assemble } = makeHarness(graph, { autoRecallLimit: 20 })
+  send({ id: 'sess_A' }, userEvent('我何时出发？'))
+  const result = await assemble({ agent: { session: { id: 'sess_A' } } })
+  assert.deepEqual(calls, [['我何时出发？', 'sess_A', 20]])
+  assert.equal(timelineCalls.length, 0)
+  const recall = result.contexts.find((block) => block.name === 'lingshu:auto-recall')?.text ?? ''
+  assert.match(recall, /\[2026-11-01\].*昨天出发。/)
+  assert.ok(recall.includes('原文'.repeat(800)), '原文不再被旧预览的 1,400 字符预算截断')
+})
 
 interface Assembly {
   contexts: Array<{ name: string; text: string }>
@@ -94,7 +129,7 @@ function makeGraph(opts: {
       return {
         ok: true,
         recent: opts.recentItems
-          ?? [winItem('user', '近窗口条目一'), winItem('assistant', '近窗口条目二')],
+          ?? [winItem('assistant', '近窗口条目二'), winItem('user', '近窗口条目一')],
         degraded: opts.sessionRecallDegraded ?? [],
       }
     },
@@ -225,8 +260,9 @@ test('W2 双闸：子代理会话 / relay / 注入类 kind 一律不写窗口（
 // ---------------------------------------------------------------- W3 注入侧
 
 test('W3 注入侧：两块齐 + 取数参数面 + 条数/单条截断', async () => {
-  // 12 条（> 缺省 turns=10）；服务端序新→旧，第 1 条（最新）故意超长。
+  // 当前问题未回答；向前多取一条，仍得到六轮完整问答。
   const items = [
+    winItem('user', '当前未回答的问题'),
     winItem('assistant', '长'.repeat(300)),
     ...Array.from({ length: 11 }, (_, i) => winItem(i % 2 ? 'assistant' : 'user', `第${i + 2}条窗口内容`)),
   ]
@@ -240,13 +276,18 @@ test('W3 注入侧：两块齐 + 取数参数面 + 条数/单条截断', async (
   assert.equal(a.contexts[1]!.name, 'lingshu:session-window', '第二块块名独立（不与既有块混）')
   assert.ok(a.contexts[1]!.text.includes('【本会话近期对话】'))
 
-  // 取数参数面（兼容性核心）：session=sid、recent_limit=缺省 turns=10、budget_tokens=600
+  // 默认多取一个事件用于对齐问答边界，渲染仍最多 12 条。
   assert.equal(sessionRecallCalls.length, 1)
   assert.deepEqual(sessionRecallCalls[0],
-    { session: 'sess_A', recentLimit: 10, budgetTokens: 600 })
+    { session: 'sess_A', recentLimit: 13, budgetTokens: 8000 })
 
   const rows = windowRows(a.contexts[1]!.text)
-  assert.equal(rows.length, 10, '条数 = min(turns=10, 返回数 12) = 10')
+  assert.equal(rows.length, 12, '保留 6 轮完整问答')
+  assert.ok(!rows.some((row) => row.includes('当前未回答的问题')))
+  for (let i = 0; i < rows.length; i += 2) {
+    assert.ok(rows[i]!.includes('[user] '))
+    assert.ok(rows[i + 1]!.includes('[assistant] '))
+  }
   for (const row of rows) {
     // issue #712：归因前缀（[MM-DD HH:mm|会话|密级]）成为行首，故正则放宽为「可选前缀 + [role] 」。
   // 判据语义不变：仍然要求行含 [role] 预览段。
@@ -260,8 +301,7 @@ test('W3 注入侧：两块齐 + 取数参数面 + 条数/单条截断', async (
   const body = newest.slice(newest.indexOf(marker) + marker.length)
   assert.ok(body.length <= 121, '单条 ≤120 字（+省略号）')
   assert.ok(body.endsWith('…'), '超长条目被截断（带省略号）')
-  // 总长 ≤900
-  assert.ok(rows.join('\n').length <= 900, '窗口载荷总长 ≤900')
+  assert.ok(rows.join('\n').length <= 2400, '默认六轮窗口仍有整块上限')
 })
 
 test('W3b 限幅保最新 + turns 透传：放不下的旧条目整条不放入、最新必须保留', async () => {
@@ -285,7 +325,7 @@ test('W3c 裁剪保最新（>turns 且超长场景）：丢的是最旧条目', 
   const items = Array.from({ length: 10 }, (_, i) =>
     winItem(i % 2 ? 'assistant' : 'user', `第${i + 1}条：` + '内'.repeat(200)))
   const { graph } = makeGraph({ recentItems: items })
-  const { assemble } = makeHarness(graph)
+  const { assemble } = makeHarness(graph, { contextWindow: { enabled: true, turns: 10 } })
 
   const a = await assemble({ agent: { session: { id: 'sess_A' } } })
   const rows = windowRows(a.contexts[1]!.text)
@@ -450,7 +490,7 @@ test('W7 降级保护：服务端标注 recent_global_window 时 fail-closed，�
 })
 
 test('W7b 正常载荷（degraded 为空）仍注入第二块（不误伤）', async () => {
-  const { graph } = makeGraph({ recentItems: [winItem('user', '本会话的话')] })
+  const { graph } = makeGraph({ recentItems: [winItem('assistant', '本会话的回答'), winItem('user', '本会话的话')] })
   const { assemble } = makeHarness(graph)
   const a = await assemble({ agent: { session: { id: 'sess_A' } } })
   assert.equal(a.contexts.length, 2, '正常载荷仍两块齐')

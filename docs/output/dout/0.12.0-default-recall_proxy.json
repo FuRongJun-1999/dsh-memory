@@ -1,0 +1,46 @@
+{
+ "counts": {
+  "一致": 0,
+  "部分": 0,
+  "错位": 1,
+  "空白": 0
+ },
+ "rates": {
+  "一致": 0.0,
+  "部分": 0.0,
+  "错位": 1.0,
+  "空白": 0.0
+ },
+ "D_out": 1.0,
+ "misplaced_rate": 1.0,
+ "blank_rate": 0.0,
+ "rows": [
+  {
+   "subject": "proxy:echo-items-vs-source",
+   "qid": "all",
+   "bucket": "错位",
+   "items": [
+    "test_bucket_quota.py",
+    "context-window.test.ts",
+    "CHANGELOG.md"
+   ],
+   "unsupported": [
+    "test_bucket_quota.py",
+    "context-window.test.ts"
+   ]
+  }
+ ],
+ "subjects": 0,
+ "items": 3,
+ "proxy": true,
+ "anchors": {
+  "理论": "#1101检索装包作答分离",
+  "架构": "dsh-memory-0.12.0",
+  "本投影": "中文默认召回"
+ },
+ "material": {
+  "echo": "docs/output/echo/0.12.0-default-recall.md",
+  "source": "CHANGELOG.md"
+ },
+ "measured_at": "2026-12-07T22:27:41"
+}

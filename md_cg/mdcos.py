@@ -228,10 +228,10 @@ def _tag_affinity(tags, query: str) -> float:
     return affs[0] + TAG_AFFINITY_EXTRA * (len(affs) - 1)
 
 
-DEFAULT_BUDGET = 1200  # recall 默认 token 预算
+DEFAULT_BUDGET = 40000  # 0.12.0 中文默认：20 条 × 2000 token
 # recall 单条上限：超预算的条目按此截断纳入（而非丢弃），避免"逆向淘汰"。
 # 0 = 关闭截断，回到"超大一律跳过"的旧行为。
-DEFAULT_MAX_ITEM_TOKENS = 250
+DEFAULT_MAX_ITEM_TOKENS = 2000  # 0.12.0 中文默认单条证据上限
 
 # ---- P3-temporal：时间路的核与口径（设计稿 §6.3，裁定 12）-------------------
 # 核**必须**来自唯一权威 `md_cg/whitebox_kb/aeis_core/time_core.py::cred_factor`
@@ -3300,7 +3300,7 @@ class MdCGOS(MdCG):
         """按 token 预算装包：装到预算花完为止。
 
         装包策略（2026-09-14 调整）：
-        · 条目超预算时，**若开启 max_item_tokens（默认 250）则纳入该条前 N token 的摘录**
+        · 条目超预算时，**若开启 max_item_tokens（默认 2000）则纳入该条前 N token 的摘录**
           （返回体标注 truncated=True），而不是直接丢弃；
         · 仅当剩余预算不足以放下一份最小摘录时，才跳过并继续尝试更小的条目（原行为）；
         · 传 max_item_tokens=0 可显式关闭截断，回到"超大一律跳过"的旧行为。
@@ -3613,7 +3613,7 @@ class MdCGOS(MdCG):
             t = est_tokens(content)
             truncated = False
             excerpt = None
-            if used + t > budget_tokens:
+            if used + t > budget_tokens or (max_item_tokens and t > max_item_tokens):
                 # 超预算：优先纳入"前 N token 摘录"，而不是直接丢弃。
                 # 旧行为（跳过超大、继续试更小的）在预算紧张时会把最有价值的
                 # 详实条目系统性排除，因此这里改为截断纳入。
@@ -3701,14 +3701,25 @@ class MdCGOS(MdCG):
                               (_rerank_clock if '_rerank_clock' in dir() else time.time()))
                 _extra = _bs.scope_recall(self, query, session, _scope_now,
                                           validity=bool(validity))
-                _have = {e.get("id") for e in pack}
+                _have = {e.get("id"): e for e in pack}
                 for _node, _score, _qual, _prov in _extra:
-                    if _node.get("id") in _have:
+                    _existing = _have.get(_node.get("id"))
+                    if _existing is not None:
+                        # 正排已命中时保留其正文和分数，只补桶归因。
+                        _existing["metadata"]["bucket"] = _qual.get("bucket")
                         continue
                     _txt = str(_node.get("content") or "")
                     _t = est_tokens(_txt)
-                    if used + _t > budget_tokens:
-                        continue
+                    _limit = min(max_item_tokens, budget_tokens - used) if max_item_tokens else 0
+                    _truncated = False
+                    if used + _t > budget_tokens or (max_item_tokens and _t > max_item_tokens):
+                        if not _limit or _limit < min_excerpt:
+                            continue
+                        _txt = excerpt_tokens(_txt, _limit)
+                        _t = est_tokens(_txt)
+                        if not _t:
+                            continue
+                        _truncated = True
                     fm = _node.get("frontmatter") or {}
                     # 【外测 v2.1】metadata 必须带上 resolved_dates：早先只复制 state/reason/bucket，
                     # 调用方在 pack 里取不到解析出的绝对日期，第 3 条建议等于没生效。
@@ -3723,7 +3734,7 @@ class MdCGOS(MdCG):
                                  "state": (_qual or {}).get("state"),
                                  "tokens": _t, "content": _txt,
                                  "frontmatter": fm, "provenance": _prov or [],
-                                  "metadata": _bm})
+                                  "metadata": _bm, **({"truncated": True} if _truncated else {})})
                     used += _t
                     _bucket_scope_n += 1
                     if _bucket_scope_n >= _bs.DEFAULT_CAP:
@@ -3968,6 +3979,15 @@ class MdCGOS(MdCG):
                         raw_min_applied += 1
         except Exception:            # noqa: BLE001 —— raw 保底不拖崩装包
             pass
+        # 辅助通路同样遵守单条上限，且扣回裁去的正文预算。
+        if max_item_tokens and max_item_tokens > 0:
+            for _entry in pack:
+                if _entry["tokens"] <= max_item_tokens:
+                    continue
+                _clipped = excerpt_tokens(_entry["content"], max_item_tokens)
+                _new_tokens = est_tokens(_clipped)
+                used -= _entry["tokens"] - _new_tokens
+                _entry.update(content=_clipped, tokens=_new_tokens, truncated=True)
         # 【2026-11-12 外测】对**终态 pack**（含主装包 / bucket_scope / slot_cards / raw_min）
         # 统一补 `created_at_date`（YYYY-MM-DD）与 `content_dated`（相对日期内联换算）。
         for _e in pack or []:

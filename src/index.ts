@@ -190,7 +190,7 @@ export const Config: z<Config> = z.object({
       toolResult: z.boolean().default(false),
       importance: z.number().default(0.6),
       autoRecall: z.boolean().default(true),
-      autoRecallLimit: z.number().default(4),
+      autoRecallLimit: z.number().default(20),
       /** issue #635：self/anchor 层单列「身份锚点」块（默认 false = 维持既有行为）。 */
       autoRecallIdentity: z.boolean().default(false),
       /** 逢十轮提醒（纪律第 16 条；issue #645）：缺省 10 = 每 10 个真实用户回合；
@@ -201,7 +201,7 @@ export const Config: z<Config> = z.object({
        *  的机制实现（长期记忆仍走灵枢的显式调用）。
        *
        *  enabled（缺省 true）控制**整条机制**（写侧 + 注入侧同时静默）；
-       *  turns（缺省 10）＝窗口取数条数（服务端 `session_recall` 的
+       *  turns（缺省 12，对应最多六轮完整问答）＝窗口消息上限（服务端 `session_recall` 的
        *  `recent_limit`，语义是**条**不是轮）。
        *
        *  ⚠️ **两轨关系（勿混，机制头注见 src/hooks.ts / mdcg_client.ts）**：
@@ -215,11 +215,11 @@ export const Config: z<Config> = z.object({
       contextWindow: z
         .object({
           enabled: z.boolean().default(true),
-          turns: z.number().default(10),
+          turns: z.number().default(12),
         })
-        .default({ enabled: true, turns: 10 }),
+        .default({ enabled: true, turns: 12 }),
     })
-    .default({ userMessage: true, assistantMessage: false, toolResult: false, importance: 0.6, autoRecall: true, autoRecallLimit: 4, autoRecallIdentity: false, turnReminder: 10, desensitize: true, dedupe: true, contextWindow: { enabled: true, turns: 10 } }),
+    .default({ userMessage: true, assistantMessage: false, toolResult: false, importance: 0.6, autoRecall: true, autoRecallLimit: 20, autoRecallIdentity: false, turnReminder: 10, desensitize: true, dedupe: true, contextWindow: { enabled: true, turns: 12 } }),
   toolCallTimeoutMs: z.number().default(60_000),
   maxRetryDelayMs: z.number().default(30_000),
   failOnStartupError: z.boolean().default(false),
