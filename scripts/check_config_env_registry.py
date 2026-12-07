@@ -215,18 +215,30 @@ def validator_module(root):
 
 # 生效条件：sources 为源码集合、name 为 env 名；返回该 env 在源码里被 == "<字面量>" 比较到的字面量集（取并集；无可判形态返回空集）。
 def source_truth_literals(sources, name):
-    """只认**读取**行（environ.get("X"...) / environ["X"]），写形态（update/赋值）不计。"""
+    """从真实 Compare AST 提取 env 字面量；不把注释、文档串或写入形态算作运行时判据。"""
     lits = set()
     for _rel, src in sources.items():
-        for line in src.split("\n"):
-            if "environ" not in line or "environ.update(" in line:
+        tree = _parse(src)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Compare):
                 continue
-            read = any(p in line for p in (
-                'environ.get("%s"' % name, "environ.get('%s'" % name,
-                'environ["%s"]' % name, "environ['%s']" % name))
-            if not read:
-                continue
-            lits.update(TRUE_LITERAL_RE.findall(line))
+            operands = [node.left, *node.comparators]
+            has_read = False
+            for operand in operands:
+                if isinstance(operand, ast.Call) and isinstance(operand.func, ast.Attribute) \
+                        and operand.func.attr == "get" and _is_environ(operand.func.value) \
+                        and operand.args and isinstance(operand.args[0], ast.Constant) \
+                        and operand.args[0].value == name:
+                    has_read = True
+                elif isinstance(operand, ast.Subscript) and _is_environ(operand.value) \
+                        and isinstance(operand.slice, ast.Constant) \
+                        and operand.slice.value == name:
+                    has_read = True
+            if has_read:
+                lits.update(str(x.value) for x in operands if isinstance(x, ast.Constant)
+                            and isinstance(x.value, str))
     return lits
 
 

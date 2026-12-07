@@ -93,10 +93,10 @@ function makeHarness(o: {
     desensitize: o.desensitize ?? true,
     auditPath: join(tmpdir(), `u20-hook-audit-${process.pid}.json`),
   })
-  const assemble = async (): Promise<any> => {
+  const assemble = async (hostCtx: unknown = { agent: { session: { id: 'sess-test' } } }): Promise<any> => {
     assert.ok(assembleHandlers[0], '应注册 system-prompt/assemble 监听')
     const a: any = { contexts: [], variables: {} }
-    for (const h of assembleHandlers) await h(a, {}, async () => a)
+    for (const h of assembleHandlers) await h(a, hostCtx, async () => a)
     return a
   }
   return { assemble, sessionHandlers, warns }

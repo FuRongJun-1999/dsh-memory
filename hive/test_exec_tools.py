@@ -85,6 +85,7 @@ out = ex.tool_lingshu_cg(
      "content_kind": "work_done", "verification_basis": "test",
      "condition_space": {"observation_position": "会话陈述",
                          "observation_tool": "会话记录",
+                         "time_window": [0.0, 9999999999.0],
                          "existence_constraint": "测试夹具，无外部依赖"},
      "evidence_ref": "test:hive/test_exec_tools.py#B3",
      "layer": "contextual"},   # M3.2：worker 直写限 contextual（缺省被拒）

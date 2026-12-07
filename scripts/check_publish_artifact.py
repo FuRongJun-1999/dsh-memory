@@ -1513,6 +1513,10 @@ R10_REGISTERED_UNSHIPPED = {
         "why": "全仓测试驱动器——只在源码树有意义（装机侧没有 tests/ 与绝大多数 scripts/）。"
                "它出现在 hive/README.md 的验收命令里。",
     },
+    "scripts/sync_hot_tier.py": {
+        "why": "热层与日摘维护脚本——当前属于源码树维护面，不在 npm files 白名单；教程已说明"
+               "需在完整仓库中运行，装机包用户不能照抄该路径。"
+    },
     "scripts/render_discipline.py": {
         "why": "纪律渲染器——维护者工具（改真源后重渲染各端产物）。装机用户不需要跑："
                "纪律注入是插件**已渲染好的产物**，不是安装期步骤。文档已按此标注。",

@@ -130,18 +130,12 @@ def parse_condition_space_from_content(content):
 
 
 def autofill_time_window(cs, now=None):
-    """time_window 缺失时用**系统时间**补 [now, now]（2026-10-18 使用者裁定）。
+    """兼容旧调用名，但不再伪造缺失的有效时间窗。
 
-    诚实边界：这填的是「观测发生的时刻」，不是「有效期」。需要更宽有效期的
-    作者应显式声明区间；本函数不替作者推测有效期（那是猜）。
+    写入/观测时刻不是有效期；若作者未提供 time_window，保持缺失，交给四维
+    条件闸如实标记 incomplete。显式时间窗逐位保留。
     """
-    import time as _t
-    cs = dict(cs or {})
-    tw = cs.get("time_window")
-    if tw in (None, "", [], {}):
-        n = _t.time() if now is None else float(now)
-        cs["time_window"] = [n, n]
-    return cs
+    return dict(cs or {})
 
 ENV_MODE = "MDCG_CONDGATE"
 MODES = ("off", "observe", "enforce")

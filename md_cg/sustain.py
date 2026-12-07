@@ -78,7 +78,8 @@ DEFAULT_TIDY_INTERVAL = 21600.0   # 整理巡检（contextual 同构组聚合）
 #: 顺序即 `SustainLoop._run()` 的执行序（单一真源：改档名/加点只改这里）。
 TICK_INTERVAL_ATTRS = (("beat", "beat_interval"), ("heal", "heal_interval"),
                        ("scrub", "scrub_interval"), ("evolve", "evolve_interval"),
-                       ("tidy", "tidy_interval"), ("sleep", "sleep_interval"))
+                       ("tidy", "tidy_interval"), ("sleep", "sleep_interval"),
+                       ("intent", "intent_interval"))
 #: 活体进度面的 stale 阈值下限（秒）——issue #63：某档 tick 运行超过
 #: `max(2×该档 interval, TICK_STALE_MIN_S)` 时，状态面显式给 `stale_tick`
 #: 告警。**只上报，不杀线程**（线程不可安全强杀；处置=人工重启常驻进程，

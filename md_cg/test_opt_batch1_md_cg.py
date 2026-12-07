@@ -267,10 +267,14 @@ def g4():
         weak = ("# 功能名：弱证据候选\n# 生效条件：问弱证据候选时\n# 子功能：x\n"
                 "# 执行：y\n# 不适用条件：无\n")          # 缺「验证方式」
         strong = weak + "# 验证方式：编译器/静态检查通过\n"
+        qualification = dict(reflection_verified=True,
+                             independent_verified=True,
+                             ai_use_feedback=True,
+                             human_confirmed=True)
         cg.add("cand_weak", "# 源\n" + weak, layer="contextual",
-               merge_count=3, importance=0.8)
+               merge_count=3, importance=0.8, **qualification)
         cg.add("cand_strong", "# 源\n" + strong, layer="contextual",
-               merge_count=3, importance=0.8)
+               merge_count=3, importance=0.8, **qualification)
         cg.flush()
 
         ccg_req = MOD["consolidate"].CCG_REQUIRED

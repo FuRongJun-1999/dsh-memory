@@ -5939,6 +5939,10 @@ class MdCGOS(MdCG):
                 layer = edits.get("layer", layer)
             extra = dict(item.get("extra") or {})
             extra.pop("reviewed_by", None)
+            # issue #1107：BLINDSPOT 入队的是普通提案，不经过 mutation 执行桥。
+            # 提案 extra 里的 override 不能替代裁决者本次显式授权；否则普通
+            # proposal 的 accept 无法把 contextual→knowledge 的受保护迁移传到 add。
+            extra.pop("override", None)
             # issue #186（C 兜底）：以提案记录**顶层** rec["sensitivity"] 兜底
             # （extra 有则用 extra，没有则回落顶层）——即使将来某个入队点漏把密级
             # 放进 extra，accept 也不会把已记录在提案顶层的密级丢掉（顶层 sensitivity
@@ -6010,7 +6014,7 @@ class MdCGOS(MdCG):
                 # 层白名单与密级检查照常；dual_check 仍在 accept 之前，复核不被削弱。
                 nid = self.add(item["id"], content, layer=layer, tags=tags,
                                condition_space=item.get("condition_space"),
-                               reviewed_by=reviewed_by, **extra)
+                               reviewed_by=reviewed_by, override=override, **extra)
             finally:
                 self._seal_override = None
                 self._review_grant = None
@@ -6289,10 +6293,15 @@ class MdCGOS(MdCG):
             autonomy_modes.D_DELETE, node_id, after="",
             reason=reason or "删除（MCP forget 工具面）", primitive="forget",
             meta={"override": bool(override)})
+        # 删除账本条数作为 generation：首次删除为 0；恢复后再次删除至少为 1，
+        # 不会与已经裁决的旧删除单复用幂等键。
+        generation = sum(1 for row in read_jsonl(self.deletions_log)
+                         if row.get("id") == node_id)
         pr = autonomy_modes.propose_mutation(
             self, autonomy_modes.D_DELETE, node_id, payload=pay,
             layer=e.get("layer") or "knowledge",
-            sensitivity=e.get("sensitivity"), info=True)
+            sensitivity=e.get("sensitivity"), info=True,
+            dedup_generation=generation)
         # 协议 gate_short_circuit：补 verdict 键（无校验裁决 ⇒ None，与写链面同口径）
         # issue #426-A：入队回执透出 dedup 归因（同键既有单时不再只回 pid）。
         return autonomy_modes.apply_dedup(

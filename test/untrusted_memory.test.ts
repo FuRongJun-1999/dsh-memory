@@ -83,7 +83,7 @@ async function injectedText(preview: string): Promise<string> {
   const handlers = listeners.get('system-prompt/assemble') || []
   assert.ok(handlers[0], '应注册 system-prompt/assemble 监听')
   const assembly = { contexts: [] as Array<{ name: string; text: string }>, variables: {} }
-  await handlers[0]!(assembly, ctx, async () => undefined)
+  await handlers[0]!(assembly, { agent: { session: { id: 'sess-test' } } }, async () => undefined)
   const injected = assembly.contexts.find((c) => c.name === 'lingshu:auto-recall')
   assert.ok(injected, '应注入 lingshu:auto-recall context')
   return injected.text

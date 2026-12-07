@@ -108,6 +108,9 @@ def group_c5():
     check("C5 捕「枚举值被当布尔」失配", "MDCG_ENUMISH" in mis, mis)
     check("C5 反相形态 == 0 不误伤（非 0 即真）", "MDCG_INVERT" not in mis, mis)
     check("C5 只认读取行（update 不产生字面量）", "MDCG_WRITEONLY" in unknown, unknown)
+    comment_src = {"md_cg/x.py": '# os.environ.get("MDCG_COMMENT_ONLY") == "norm"\n'}
+    check("C5 不把注释示例误当作源码真值", not G.source_truth_literals(comment_src, "MDCG_COMMENT_ONLY"),
+          G.source_truth_literals(comment_src, "MDCG_COMMENT_ONLY"))
     cv2 = _FakeCV({"MDCG_STRICT": {"type": "bool", "bool_like": True}}, ("1",))
     mis2, _u, _w = G.validator_mismatches(src, cv2)
     check("C5 词表收窄到源码同口径 ⇒ 不报", "MDCG_STRICT" not in mis2, mis2)

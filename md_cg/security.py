@@ -330,7 +330,8 @@ class Principal:
                     hint=("这是 2026-10-27 使用者裁定的写入模型：无复核通道时只可写情景层；"
                           "知识/结构/自我层依次需要反思、验证与人工裁定。可：①补齐复核单元后重试；"
                           "②设置 MDCG_REVIEW_CHANNELS 声明可用通道（hive/subagent/team）；"
-                          "③由使用者显式把 MDCG_WRITE_GATE 降为 warn/off。"))
+                          "③设置 MDCG_REVIEWERS=reflect,verify,human 声明复核单元名单；"
+                          "④由使用者显式把 MDCG_WRITE_GATE 降为 warn/off。"))
 
 # 生效条件：layer 传入、reviewers 缺省时从环境 MDCG_REVIEWERS 解析（逗号分隔）；闸为 off 时返回 None（零介入），否则返回 writegate.decide_write 的判定字典并在 warn 档把「本该复核却未过」写进 stderr 一次。
     def _write_gate_verdict(self, layer, reviewers=None):

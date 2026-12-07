@@ -129,7 +129,7 @@ def _restore_env():
             os.environ[k] = v
 
 
-def _fixture(*, contextual_hot=0, unverified=0, extra=()):
+def _fixture(*, contextual_hot=0, unverified=0, extra=(), qualified=True):
     """沙箱数据面：新 gen 目录 + 8 个 LAYERS + 若干节点。返回 (gen, root, state)。"""
     _GEN[0] += 1
     gen = os.path.join(_TMP, "gen%d" % _GEN[0])
@@ -149,7 +149,11 @@ def _fixture(*, contextual_hot=0, unverified=0, extra=()):
         nid = "ctx_hot%d" % i
         cg.add(nid, _CCG % ("情境热记忆%d" % i), layer="contextual",
                verification_basis="test", importance=0.9, merge_count=5,
-               non_applicable_conditions=["无"])
+               non_applicable_conditions=["无"],
+               reflection_verified=bool(qualified),
+               independent_verified=bool(qualified),
+               ai_use_feedback=bool(qualified),
+               human_confirmed=bool(qualified))
     for i in range(int(unverified)):
         cg.add("kn_plain%d" % i, _CCG % ("无基底知识%d" % i), layer="knowledge",
                non_applicable_conditions=["无"])
@@ -869,7 +873,35 @@ def g11():
        "G11e 物化未完成的一轮同样落台账（可回看）", led.get("batch"))
 
 
-_GROUPS = (g0, g8, g1, g2, g3, g4, g5, g6, g7, g8_revert, g9, g10, g11)
+# ---------------------------------------------------------------- G12 · issue #1106
+
+def g12():
+    print("== G12 knowledge 资格链：四项证据缺一即拒绝晋升 ==")
+    from . import consolidate as _cd
+    from . import nodefile as _nf
+    required = ("reflection_verified", "independent_verified",
+                "ai_use_feedback", "human_confirmed")
+    for missing in required:
+        gen, root, state = _fixture(contextual_hot=1, unverified=1, qualified=True)
+        from .mdcos import MdCGOS
+        cg = MdCGOS(root)
+        entry = cg.index["nodes"]["ctx_hot0"]
+        path = os.path.join(root, entry["path"])
+        fm, content = _nf.loads(open(path, encoding="utf-8").read())
+        fm.pop(missing, None)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(_nf.dumps(fm, content))
+        cg.rebuild_index()
+        rep = _cd.promote_memories(root, apply=True)
+        now = MdCGOS(root).get("ctx_hot0") or {}
+        ok(rep.get("written") == 0 and rep.get("skipped_unqualified") == 1
+           and (now.get("frontmatter") or {}).get("layer") == "contextual",
+           "G12 %s 缺失时 fail-closed，不授予 knowledge 资格" % missing,
+           {"written": rep.get("written"), "skipped_unqualified": rep.get("skipped_unqualified"),
+            "layer": (now.get("frontmatter") or {}).get("layer")})
+
+
+_GROUPS = (g0, g8, g1, g2, g3, g4, g5, g6, g7, g8_revert, g9, g10, g11, g12)
 
 
 def _run_groups() -> int:

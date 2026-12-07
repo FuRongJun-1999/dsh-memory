@@ -42,11 +42,11 @@ function makeCtx(opts: { readThrows?: boolean } = {}): {
     // ⚠️ 形状必须是**主库路径的真实契约** `{ meta, results: [{ node }] }`——
     // 本用例早先按热层形态 `{ items: [...] }` 打桩，与实现共享了同一个错误假设
     // （见 test/issue749_read_contract.test.ts 头注），故 K1 一直是假绿。
-    async read() {
+    async read(_query: string, _options?: Record<string, unknown>) {
       if (opts.readThrows) throw new Error('read boom')
       return { meta: { tier: 'RRF' }, results: [
         { node: { id: 'k1', path: 'knowledge/orphan/k1.md',
-                  frontmatter: { layer: 'knowledge', importance: 0.8 },
+                  frontmatter: { layer: 'knowledge', importance: 0.8, session: 'sess-A', created_at: '2026-12-05T00:00:00Z' },
                   content: '降熵定理：新结构必须自证降熵' },
           score: 0.42, state: 'ACCEPT' },
       ] }
@@ -82,6 +82,7 @@ test('K1 时间线只有 contextual 时，跨会话 knowledge 仍被注入', asy
   await handler(a, { agent: { session: { id: 'sess-B' } } }, async () => a)
   const body = recallBlock(a)
   assert.ok(body.includes('降熵定理'), 'knowledge 条目必须出现在注入块里：' + body)
+  assert.ok(body.includes('session=sess-A') && body.includes('via=knowledge-read'), '知识注入标注来源会话和读取路径：' + body)
 })
 
 test('K2 knowledge 排在 contextual 之前', async () => {

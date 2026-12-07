@@ -39,7 +39,8 @@ ENUMS = {
     _ENV_SLEEP_MERGE: tuple(_sl.SLEEP_MERGE_MODES),
     "IMGSKILL_BACKEND": ("auto", "magick", "pillow"),
     "MDCG_SCORE_MODE": ("legacy", "jaccard"),
-    "MDCG_EN_ATOMS": ("norm", "raw"),
+    "MDCG_VALUES_GATE": ("off", "observe", "enforce"),
+    "MDCG_INTENT_TICK": ("observe", "off"),
 }
 
 #: 源码只认 "1" 为真值的 env 开关（人工核验：读点是 `os.environ.get(X) == "1"`，
@@ -50,6 +51,7 @@ TRUE_LITERALS = {
     "MDCG_UNIFY_QUERY": ["1"],
     "MDCG_REACH": ["1"],
     "MDCG_REACH_DIFFUSE": ["1"],
+    "MDCG_EN_ATOMS": ["1"],
     "MDCG_HOTCACHE": ["1"],
     "MDCG_QMD_SYS": ["1"],
     "MDCG_PROPOSAL_EMOTION": ["1"],
@@ -59,7 +61,14 @@ TRUE_LITERALS = {
 
 #: 明显带值域约束的数值参数（**人工核验**，取自源码夹取/断言；未列者不约束）。
 #: 值 = (下限, 上限, 类型)；None 表示该侧不约束。
+EMPTY_TRUE_LITERALS = {"MDCG_D_META", "MDCG_RECONCILE"}
+
+EMPTY_TRUE_LITERALS = {"MDCG_D_META", "MDCG_RECONCILE"}
+
 RANGES = {
+    "MDCG_GATE_S1_MIN_COVERAGE": (0.0, 1.0, "float"),
+    "MDCG_INTENT_INTERVAL": (0.0, None, "float"),
+    "MDCG_MAX_COMPARE_CAP": (1, None, "int"),
     "MDCG_BUCKET_MIN_SIM": (0.0, 1.0, "float"),
     "MDCG_SPREAD_GAIN": (0.0, 1.0, "float"),
     "MDCG_SPREAD_DECAY": (0.0, 1.0, "float"),
@@ -190,18 +199,21 @@ def _rule_for(e):
         r["type"] = "bool"
         r["bool_like"] = True
         r["true_literals"] = [x for x in dom[5:].split(",") if x]
-    elif e.get("semantic") in ("on", "off", "fail-open"):
+    elif e.get("semantic") in ("on", "off", "fail-open") and e.get("value_type") in (None, "str", "bool"):
         r["type"] = "bool"
         r["bool_like"] = True
     # env_flag 的源码口径恒为 `os.environ.get(X) == "1"`（只认 "1" 为真）：
     # 若只给 bool_like 宽词表，校验器会认 "true" 而运行时实际是关（issue #138 同型）。
-    if r.get("type") == "bool" and (e.get("anchor") or {}).get("how") == "env_flag":
+    if (r.get("type") == "bool" and e.get("semantic") != "value"
+            and (e.get("anchor") or {}).get("how") == "env_flag"):
         r["true_literals"] = ["1"]
 
     if name in TRUE_LITERALS:
         r["type"] = "bool"
         r["bool_like"] = True
         r["true_literals"] = list(TRUE_LITERALS[name])
+    if name in EMPTY_TRUE_LITERALS:
+        r["allow_empty"] = True
     # ①b 域带枚举（"enum:a|b"）⇒ 枚举约束（覆盖 semantic 推出的布尔；issue #138 · EN_ATOMS）
     if dom.startswith("enum:"):
         r["type"] = "str"
@@ -265,12 +277,14 @@ def coerce(name, raw):
     """
     r = RULES.get(name)
     if r is None:
-        return True, raw, None
+        return False, None, f"{name}: 未登记校验规则"
     t = r["type"]
     if isinstance(raw, bool):
         return True, raw, None
     if t == "bool" and r.get("bool_like"):
         s = str(raw)
+        if s == "" and r.get("allow_empty"):
+            return True, True, None
         tl = r.get("true_literals")
         if tl:
             # 严格开关：源码判 == "<lit>"，故真值只认该词表、假值只认明确假值，其余**拒收**
@@ -336,6 +350,20 @@ CASES = (
     ("MDCG_HOTCACHE", "1", True),
     ("MDCG_HOTCACHE", "0", True),
     ("MDCG_HOTCACHE", "maybe", False),
+    ("MDCG_INTENT_TICK", "observe", True),
+    ("MDCG_INTENT_TICK", "off", True),
+    ("MDCG_VALUES_GATE", "enforce", True),
+    ("MDCG_VALUES_GATE", "invalid", False),
+    ("MDCG_INTENT_INTERVAL", "1800.0", True),
+    ("MDCG_INTENT_INTERVAL", "-1", False),
+    ("MDCG_EN_ATOMS", "1", True),
+    ("MDCG_EN_ATOMS", "0", True),
+    ("MDCG_EN_ATOMS", "norm", False),
+    ("MDCG_MAX_COMPARE_CAP", "abc", False),
+    ("MDCG_GATE_S1_MIN_COVERAGE", "abc", False),
+    ("MDCG_D_META", "", True),
+    ("MDCG_RECONCILE", "", True),
+    ("NOT_REGISTERED_CONFIG", "1", False),
 )
 
 

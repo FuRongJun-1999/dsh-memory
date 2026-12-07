@@ -211,7 +211,9 @@ def decide_write(layer, reviewers=None, channels=None, mode=None, environ=None):
     gap = missing_reviewers(tier, reviewers)
     if gap:
         return {"decision": "require_review", "tier": tier, "mode": m, "missing": gap,
-                "reason": "该层需 " + "/".join(need) + " 复核，仍缺 " + "/".join(gap)}
+                "reason": "该层缺 " + "/".join(gap)
+                           + " 复核凭据（令牌验签 或 MDCG_REVIEWERS 声明）；"
+                           + "所需复核单元为 " + "/".join(need)}
     return {"decision": "allow", "tier": tier, "mode": m, "missing": [], "reason": "复核齐备"}
 
 # ── issue #722 / 规范 v0.5：生效条件是否在描述「元数据」而非「什么时候该用」──

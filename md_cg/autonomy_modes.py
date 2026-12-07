@@ -713,9 +713,9 @@ def mutation_executed(payload, before=None, impact=None, rollback=None,
     return out
 
 
-# 生效条件：target 非空（否则抛 ValueError）时，对「动作类 + 目标 + 后像」三者的规范化拼接取 sha1 前 32 位十六进制返回；同（动作类+目标+后像）恒得同键、任一不同即得不同键（幂等对账键，形状沿用 propose 的 payload_hash）；
-def mutation_dedup_key(action_class, target, after) -> str:
-    """变更单幂等键：**同（动作类+目标+后像）重复提议不长第二条**。
+# 生效条件：target 非空（否则抛 ValueError）时，对「动作类 + 目标 + 后像 + generation」四者的规范化拼接取 sha1 前 32 位十六进制返回；同一 generation 内三元组恒得同键，代际不同即得不同键（幂等对账键，形状沿用 propose 的 payload_hash）；
+def mutation_dedup_key(action_class, target, after, generation=0) -> str:
+    """变更单幂等键：同一代内同（动作类+目标+后像）重复提议不长第二条。
 
     为什么不能沿用 propose 的 `_sig(content)`：它是**内容**签名，不带目标——
     「同一份新正文并入节点 X」与「并入节点 Y」会撞成同一条（第二条被幂等
@@ -727,14 +727,14 @@ def mutation_dedup_key(action_class, target, after) -> str:
     if not tgt:
         raise ValueError("变更单缺目标节点 id：幂等键无法构造——fail-closed。")
     act = str(action_class or "").strip().upper()
-    text = "%s\x1f%s\x1f%s" % (act, tgt, after if after is not None else "")
+    text = "%s\x1f%s\x1f%s\x1f%s" % (act, tgt, after if after is not None else "", generation)
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:32]
 
 
 # 生效条件：cg 具可调用的 propose、target 非空时，按 mutation_payload 组载荷、按 mutation_dedup_key 组幂等键，调**既有入队单点** cg.propose（kind=KIND_MUTATION、内容=后像、携带载荷进 extra[MUTATION_SLOT]），返回 propose 的结果（info 为真时为字典，否则为 pid 字符串）；
 def propose_mutation(cg, action_class, target, after="", reason="",
                      layer="knowledge", sensitivity=None, primitive="",
-                     meta=None, info=False, extra=None, payload=None, **kw):
+                     meta=None, info=False, extra=None, payload=None, dedup_generation=0, **kw):
     """把一张变更单交给**既有入队单点** `cg.propose`（设计 §四：不新建第二套队列）。
 
     载荷落 `extra[MUTATION_SLOT]`（沿用 `extra.defer_reason` 先例）；类型字段
@@ -754,7 +754,7 @@ def propose_mutation(cg, action_class, target, after="", reason="",
     return cg.propose(pay["target"], pay["after"], layer=layer,
                       sensitivity=sensitivity, kind=KIND_MUTATION,
                       dedup_key=mutation_dedup_key(pay["action"], pay["target"],
-                                                   pay["after"]),
+                                                   pay["after"], dedup_generation),
                       info=info, **ex)
 
 

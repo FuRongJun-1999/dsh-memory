@@ -133,7 +133,7 @@ test('⑥ 端到端：含 {{ 的记忆经注入后，宿主真函数可渲染', 
   assert.ok(handlers[0], '应注册 system-prompt/assemble 监听')
 
   const assembly = { contexts: [] as Array<{ name: string; text: string }>, variables: {} }
-  await handlers[0]!(assembly, ctx, async () => undefined)
+  await handlers[0]!(assembly, { agent: { session: { id: 'sess-safety' } } }, async () => undefined)
 
   const injected = assembly.contexts.find((c) => c.name === 'lingshu:auto-recall')
   assert.ok(injected, '应注入 lingshu:auto-recall context')

@@ -66,17 +66,17 @@ check("off → 放行且不记 ctx", r_off is None and "condspace" not in c_off)
 
 r_obs, c_obs = run("observe", {"content": "x"})
 check("observe 缺条件空间 → 仍放行（不阻断）", r_obs is None)
-# 供给改造后 time_window 自动用系统时间补，故「完全没有」应记为 partial（缺三维）而非 missing。
-check("observe 记录 partial（time_window 已自动补）", c_obs["condspace"]["state"] == "partial")
-check("自动补的是 time_window 而不是替作者猜其余三维",
-      c_obs["condspace"]["missing"] == ["observation_position", "observation_tool", "existence_constraint"])
-check("自动补写回 a，落盘可见", isinstance(c_obs["a"].get("condition_space", {}).get("time_window"), list))
+# #1104：缺少 time_window 时不把写入时刻冒充有效条件。
+check("缺少四维条件时记录 missing", c_obs["condspace"]["state"] == "missing")
+check("缺失时间窗保持缺失且未猜其它维度",
+      c_obs["condspace"]["missing"] == list(condgate.FOUR_DIMS)
+      and "time_window" not in c_obs["a"].get("condition_space", {}))
 
 print("[别名] 中文键名归一")
 r_alias, c_alias = run("enforce", {"content": "x", "condition_space": {
     "观测位置": "designer", "观测工具": "manual", "存在约束": "local"}})
-check("中文三键 + 自动 time_window → 四维齐全放行", r_alias is None)
-check("归一后只剩四维英文键", set(c_alias["a"]["condition_space"]) == set(condgate.FOUR_DIMS))
+check("中文三键不伪造时间窗，enforce 缺窗即拒绝", isinstance(r_alias, dict) and r_alias["verdict"]["state"] == "REJECT")
+check("归一只含三条真实声明", set(c_alias["a"]["condition_space"]) == {"observation_position", "observation_tool", "existence_constraint"})
 # 注意：run() 返回 (res, ctx)——首版少解包一个变量，r_auto 拿到整个元组而恒为"非 None"，
 # 制造了一条假失败。断言处必须解包，且顺带核对 time_window 原值未被自动填充覆盖。
 r_auto, c_auto = run("enforce", {"content": "x", "condition_space": {
@@ -110,7 +110,7 @@ _p2 = condgate.parse_condition_space_from_content("# 条件空间：observation_
 check("英文键 + 半角分号 → 解析出两维", len(_p2) == 2)
 check("无该行 → 返回空（不猜）", condgate.parse_condition_space_from_content("无提示行") == {})
 r_flow, c_flow = run("enforce", {"content": "# 功能名：样本\n# 条件空间：观测位置=A；观测工具=B；存在约束=C\n依据：见文档 3.1 节"})
-check("正文写法在 enforce 下可放行（指南承诺兑现）", r_flow is None)
+check("正文写法缺时间窗时 enforce 拒绝（不伪造有效期）", isinstance(r_flow, dict) and r_flow["verdict"]["state"] == "REJECT")
 check("来源登记：content_keys 非空", len(c_flow["condspace_source"]["content_keys"]) == 3)
 
 print("[4] 变异自证（判据是否真在起作用）")
