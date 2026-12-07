@@ -18,6 +18,7 @@
 - #1095/#1096/#1099/#1102：补齐环境差异、Memory-RSI 契约、会话 fail-closed、身份分层与完整正文读取边界。
 - #1103：删除变更单幂等键加入 generation，恢复后再次删除生成新 PID。
 - #1104：不再用观测时刻伪造有效 time window，缺失有效期在 enforce 下拒绝。
+- #1094：self-prediction 命中判据改为使用结果门控与相对排序，修复 RRF 分数永远达不到绝对阈值导致的恒定 `hit=false`。
 - #1106：夜间归纳只写 contextual 候选；knowledge 晋升要求反思、独立验证、AI 自用反馈、人类确认四项资格。
 - #1107：普通提案 accept 透传裁决者显式 `override`，解除受保护节点 contextual→knowledge 升层死锁。
 - #1108：写闸拒绝提示明确“复核凭据”语义，并提示 `MDCG_REVIEWERS=reflect,verify,human`。

@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 - #1095/#1096/#1099/#1102: document the environment discrepancy, Memory-RSI contract, fail-closed session recall, identity layer separation, and full-body boundary.
 - #1103: add generation to mutation deduplication so a post-restore deletion gets a new PID.
 - #1104: stop fabricating effective time windows from observation timestamps.
+- #1094: self-prediction hit detection now uses result gating and relative ranking, fixing the RRF-scale mismatch that made `hit=false` constant.
 - #1106: nightly induction writes contextual candidates only; knowledge promotion requires reflection, independent verification, AI-use feedback, and human confirmation.
 - #1107: ordinary proposal acceptance now passes the decision maker’s explicit `override`, unblocking protected contextual-to-knowledge promotion.
 - #1108: write-gate denial text now distinguishes missing review credentials and names `MDCG_REVIEWERS=reflect,verify,human`.

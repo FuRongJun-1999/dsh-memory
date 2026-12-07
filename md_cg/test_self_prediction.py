@@ -46,9 +46,16 @@ def main():
         ok(bool(sp.get('basis')), 'G1c 预测带依据（不许瞎猜）', sp.get('basis'))
 
         rows = (r or {}).get('results') or []
-        top = float(rows[0]['score']) if rows else 0.0
-        ok(bool(sp.get('hit')) == (bool(rows) and top >= 0.5), 'G2 命中判定与 top 分一致',
-           (sp.get('hit'), top))
+        expect_hit, expect_why = mcp_server._self_hit(rows)
+        ok(bool(sp.get('hit')) == expect_hit,
+           'G2 命中判定与 _self_hit 一致（不再用绝对分 0.5）',
+           (sp.get('hit'), expect_hit, expect_why))
+        rrf_rows = [{'score': 1.0 / 61}, {'score': 1.0 / 62},
+                    {'score': 1.0 / 63}, {'score': 1.0 / 64}, {'score': 1.0 / 65}]
+        ok(mcp_server._self_hit(rrf_rows)[0] is True,
+           'G2b RRF 量级召回判命中（修前恒 false）', mcp_server._self_hit(rrf_rows))
+        ok(mcp_server._self_hit([{'score': 0.0164}] * 5)[0] is False,
+           'G2c 全员同分判不命中', mcp_server._self_hit([{'score': 0.0164}] * 5))
 
         miss = mcp_server.call_tool(cg, 'cg', {'op': 'read', 'query': '完全无关的量子色动力学常数', 'k': 3})
         msp = ((miss or {}).get('meta') or {}).get('self_prediction') or {}
