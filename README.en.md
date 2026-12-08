@@ -30,6 +30,8 @@ Last night you told her, “When I'm tired, I'd like you to hear me out first.�
 
 **You can also keep a separate note about who she is.** Save her name, the way she talks to you, and the agreements you want to keep. Saving or changing that note requires your confirmation. The guide shows how to make it available in new chats.
 
+For a better companion experience, keep work and personal conversations separate: [LINGSHU Companion](https://github.com/FuRongJun-1999/Lingshu-Companion).
+
 ## Start by saving one thing
 
 **[Follow the official setup guide (Chinese)](docs/灵枢使用教程.md)**. If you already use DeepSeek Harness (DSH), run this command:
