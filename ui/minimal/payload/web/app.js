@@ -7,6 +7,7 @@
   // 设计：**以中文原文作 key**；没有对应译文时回退到源文本，不猜、不机翻。
   // 只翻面向使用者的 UI；不翻给模型看的 schema/注入内容与原始机器回执。
   const EN = {
+    '首次使用': 'Getting started',
     '概览': 'Overview', '记忆': 'Memory', '目标与任务': 'Goals & Tasks', '自我认知': 'Self',
     '时空关系': 'Space & Time', '审核与维护': 'Review & Care', '工具台': 'Tools',
     '灵枢 · 认知工作台': 'Lingshu · Cognitive Workspace',
@@ -20,6 +21,7 @@
     '取消': 'Cancel', '正在读取…': 'Reading…', '已读取': 'loaded',
   };
   const RU = {
+    '首次使用': 'Начало работы',
     '概览': 'Обзор', '记忆': 'Память', '目标与任务': 'Цели и задачи', '自我认知': 'Самосознание / Профиль',
     '时空关系': 'Связи и таймлайн', '审核与维护': 'Обслуживание', '工具台': 'Инструменты',
     '灵枢 · 认知工作台': 'Память (Lingshu) · Когнитивный центр',
@@ -431,7 +433,7 @@
     const pack = TOOL_I18N[LANG];
     return (pack && pack.ops && pack.ops[op]) || op;
   };
-  const pages = [ ['overview','◈','概览'], ['memory','▤','记忆'], ['goals','◎','目标与任务'], ['self','◇','自我认知'], ['space','◷','时空关系'], ['review','☷','审核与维护'], ['tools','⌘','工具台'] ];
+  const pages = [ ['overview','◈','概览'], ['memory','▤','记忆'], ['goals','◎','目标与任务'], ['self','◇','自我认知'], ['space','◷','时空关系'], ['review','☷','审核与维护'], ['tools','⌘','工具台'], ['setup','⚙','首次使用'] ];
   const layers = { knowledge:'知识', contextual:'情景', structural:'结构', anchor:'锚点', self:'自我', rejected:'否证', unresolved:'待定' };
   let meta = null, info = null, page = 'overview', generation = 0, chosen = 'cg', toolsFilter = '', toastTimer;
   const safeRead = new Set(['info','read','route','help','edges','status']);
@@ -450,7 +452,7 @@
       const response = await fetch(url, { credentials:'same-origin', ...options, signal });
       const text = await response.text(); let value;
       try { value = JSON.parse(text); } catch { throw new Error(response.status === 401 ? '登录已过期，请返回 DSH 登录后重试。' : '服务器未返回 JSON，请检查插件是否已加载。'); }
-      if (!response.ok) throw new Error(value.error || `请求失败 (${response.status})`);
+      if (!response.ok) { const error = new Error(value.error || `请求失败 (${response.status})`); if (value.code) error.code = value.code; throw error; }
       return value;
     } catch (e) { if (e.name === 'AbortError') throw new Error('等待超时；操作可能仍在后台进行，请检查结果，不要重复提交。'); throw e; }
     finally { clearTimeout(timeout); }
@@ -823,20 +825,102 @@ function cacheSet(key,value){
     $('tool-help').onclick=async e=>await execute(e.currentTarget,'cg',{op:'help',query:chosen});
     if(!tools.some(t=>t.name===chosen))chosen=tools[0]?.name; renderList(); if(chosen)await selectTool(chosen); else $('tool-name').textContent='大脑未就绪，目录不可用';
   }
+  // 宿主策略与用户确认分开；#1105 独立验证签章不由本页代签。
+  const setupFields=[['host','使用环境',[['dsh','DSH'],['mcp','其他宿主（MCP）']]],['source','记忆来源',[['markdown','本地 Markdown 文档'],['legacy','已有 SQL 数据库或其他插件']]],['review','谁来决定保存',[['routine','AI 自动记日常，重要变更由我确认（推荐）'],['manual','长期记忆全部先由我审批']]]];
+  function setupDestination() {
+    const hash=location.hash.slice(1);if(pages.some(([id])=>id===hash))return hash;
+    let skipped=false;try{skipped=sessionStorage.getItem('lingshu.setup.skip')==='yes';}catch{}
+    if(!meta?.setup?.choice&&!skipped)return 'setup';
+    try{return sessionStorage.getItem('lingshu.page')||'overview';}catch{return 'overview';}
+  }
+  async function setupRequest(endpoint,body) {
+    return fetchJSON('/plugins/lingshu/setup/'+endpoint,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Lingshu-CSRF':meta?.csrf||''},body:JSON.stringify(body)});
+  }
+  function setupPage() {
+    const choice=meta?.setup?.choice||{host:'dsh',source:'markdown',review:'routine'};
+    const field=([key,label,options])=>'<label>'+esc(label)+'<select id="setup-'+key+'">'+options.map(([id,label])=>'<option value="'+id+'"'+(choice[key]===id?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
+    $('main').innerHTML=title('首次使用','GETTING STARTED','选择使用环境、记忆来源和保存方式。')
+      +'<section class="panel"><form id="setup-form" class="panel-body form-grid">'+setupFields.map(field).join('')+'<div id="setup-summary" class="notice" aria-live="polite"></div>'
+      +'<label><input id="setup-ack" type="checkbox">我已了解：设置只对当前 DSH 记忆库生效，不发放后端权限，也不改变短期会话窗口。</label><div class="actions"><button type="button" id="setup-skip" class="button">先跳过</button><button type="submit" id="setup-save" class="button primary">保存并启用</button><button type="button" id="setup-continue" class="button">进入概览</button></div><p id="setup-result" role="status"></p></form></section>'
+      +'<section class="panel"><div class="panel-body"><h2>迁移喵记忆或星汐档案</h2><p>先选来源，原数据库和档案不修改。喵记忆：请关闭插件，用 SQLite 的 Backup／安全导出生成副本，避免漏掉 WAL；逐层预览并保留标题、项目、关键词和重要度。星汐：只选择已整理的记忆卡和日记，可多选 ZIP 或文件夹；默认不导入原始对话、拾星任务和账本。其余 SQL 数据库请选择 UTF-8 Markdown／文本导出。</p><div id="setup-python-status" class="notice" role="status" aria-live="polite">正在检查 Python 环境…</div><label>来源<select id="import-source"><option value="meow">喵记忆 SQLite 备份</option><option value="xingxi">星汐档案文件／ZIP</option><option value="markdown">Markdown／UTF-8 文本</option></select></label><label>喵记忆 SQLite 副本<input type="file" id="import-file" accept=".sqlite,.sqlite3,.db"></label><label>星汐档案 ZIP（只读记忆卡／日记）<input type="file" id="xingxi-zip" accept=".zip"></label><label>星汐档案文件夹（支持多选）<input type="file" id="xingxi-files" accept=".md,.txt" multiple webkitdirectory directory></label><label>Markdown／文本<input type="file" id="markdown-file" accept=".md,.txt"></label><label>导入类型<select id="import-kind"><option value="memory">普通记忆</option><option value="persona">人格档案（需主体）</option></select></label><label>普通记忆导入层<select id="import-level"><option value="contextual">情景</option><option value="knowledge">知识</option></select></label><label>人格档案主体<input id="import-subject" placeholder="人格档案必填，如 self:my-companion"></label><label class="inline-check"><input type="checkbox" id="import-include-raw">同时包含星汐原始对话（谨慎；仅导入选中文件）</label><div id="import-fields"></div><button id="import-preview" type="button" class="button">读取副本并预览</button><div id="import-result" role="status"></div></div></section>'
+      +'<section class="panel"><div class="panel-body"><h2>待我审批</h2><p>核对内容、依据和影响后逐条批准或拒绝。批准只放行这一条调用，后端权限和复核要求仍适用。AI 签章不等于人的确认。</p><button id="pending-refresh" class="button">读取待审批与结果</button><button id="pending-clear" class="button">清理已处理记录</button><div id="pending-list"></div><div class="actions"><button id="pending-prev" class="button" hidden>上一页</button><button id="pending-next" class="button" hidden>下一页</button></div></div></section>';
+    $('lang-toggle').onclick=()=>setLang(nextLang());
+    const getChoice=()=>Object.fromEntries(setupFields.map(([key])=>[key,$('setup-'+key).value]));
+    function summary() {
+      const {host,source,review}=getChoice();const items=[meta?.ready?'当前 DSH 大脑已连接。':'当前 DSH 大脑未就绪；可保存设置，写入需等连接恢复。',review==='manual'?'启用后：DSH 桥上的长期写入进入下方待审批，日常消息也需逐条批准。':'启用后：普通情景记忆可自动记录，知识、人格、权限及其他变更进入待审批。',source==='legacy'?'原库只作迁移来源，灵枢仍用 Markdown。下方预览后提交待审批。':'继续使用当前 Markdown 记忆库，不新建或切换库。'];
+      if(host==='mcp')items.push('此设置不会接入其他宿主，只对当前 DSH 桥生效。其他宿主须单独配置 MCP。');
+      if(typeof meta?.memory?.userMessage==='boolean')items.push(meta.memory.userMessage?'宿主采集用户消息已开启；人工模式会将其放入待审批。':'宿主采集用户消息已关闭；此页不会开启它。');
+      if(!meta?.setup)items.push('当前后端没有首次使用接口，请更新插件后再启用。');
+      const pythonStatus=$('setup-python-status');
+      if(pythonStatus){const available=meta?.python?.available===true;pythonStatus.className='notice'+(meta?.python&&!available?' error':'');pythonStatus.textContent=meta?.python?.message||(available?'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。':'没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览暂不可用；星汐文件夹和 Markdown／文本导入仍可用。');}
+      $('setup-summary').innerHTML=items.map(i=>'<p>'+esc(i)+'</p>').join('')+(host==='mcp'?'<a target="_blank" rel="noopener noreferrer" href="https://github.com/FuRongJun-1999/dsh-memory/tree/main/docs/en/harnesses">查看其他宿主接入指南 ↗</a>':'');$('setup-save').disabled=!meta?.setup;
+    }
+    for(const [key] of setupFields)$('setup-'+key).onchange=()=>{$('setup-ack').checked=false;$('setup-result').textContent='';summary();};
+    $('setup-form').onsubmit=async e=>{e.preventDefault();if(!$('setup-ack').checked){$('setup-result').textContent='请先勾选确认，设置尚未启用。';return;}$('setup-save').disabled=true;try{const r=await setupRequest('configure',{choice:getChoice(),confirm:true});meta.setup=r.setup;$('setup-result').textContent='使用设置已在宿主保存并生效。';}catch(e){$('setup-result').textContent=e.message;}finally{summary();}};
+    $('setup-skip').onclick=()=>{try{sessionStorage.setItem('lingshu.setup.skip','yes');}catch{}void navigate('overview');};$('setup-continue').onclick=()=>void navigate('overview');
+    $('pending-refresh').onclick=()=>{pendingOffset=0;void loadPending();};
+    $('pending-prev').onclick=()=>{pendingOffset=Math.max(0,pendingOffset-20);void loadPending();};
+    $('pending-next').onclick=()=>{pendingOffset+=20;void loadPending();};
+    $('pending-clear').onclick=async()=>{if(!window.confirm('仅清理已处理的审批历史，不删除记忆、待审批或结果待核对的内容。确认清理？'))return;try{await setupRequest('clear',{confirm:true});pendingOffset=0;await loadPending();}catch(e){$('pending-list').innerHTML=errorHTML(e);}};$('import-preview').onclick=previewImport;
+    for(const id of ['import-source','import-file','xingxi-zip','xingxi-files','markdown-file','import-kind','import-level','import-subject','import-include-raw'])$(id).onchange=()=>{$('import-fields').innerHTML='';$('import-result').innerHTML='';};
+    if(meta?.setup?.choice)$('setup-result').textContent='当前设置已在宿主生效。';summary();
+  }
+  let pendingOffset=0;
+  async function loadPending() {
+    $('pending-refresh').disabled=true;
+    try{const r=await setupRequest('pending?offset='+pendingOffset);$('pending-prev').hidden=pendingOffset===0;$('pending-next').hidden=r.next===null;const status={pending:'待你审批',executing:'执行中／异常退出后待核对',completed:'后端已响应，请核对回执',backend_review:'后端尚未落库，请核对复核要求',rejected:'已拒绝',failed:'后端拒绝',uncertain:'结果待核对'};
+      $('pending-list').innerHTML=r.items.map(i=>'<article class="panel"><div class="panel-body"><strong>'+esc(status[i.status]||i.status)+'</strong><p>'+esc(i.createdAt)+' · '+esc(i.tool)+' · '+esc(i.args.layer||i.args.op||'变更')+'</p><p>内容</p><pre class="raw">'+esc(i.args.content||i.args.text||i.args.goal||'此操作没有正文，请展开调用参数。')+'</pre><p>依据：'+esc(i.args.verification_basis||i.args.evidence||(i.args.tags||[]).join(' · ')||'未提供；拿不准时请拒绝。')+'</p><p>影响：执行此条请求，可能新增或修改长期记忆、身份或权限。</p><details><summary>查看完整调用参数</summary><pre class="raw">'+esc(json(i.args))+'</pre></details>'+(i.status==='pending'?'<label><input type="checkbox" data-pending-ack="'+esc(i.id)+'">我已读懂内容、依据和影响，同意用当前权限执行。</label><div class="actions"><button class="button primary" data-pending-id="'+esc(i.id)+'" data-decision="approve">批准这一条</button><button class="button" data-pending-id="'+esc(i.id)+'" data-decision="reject">拒绝</button></div>':'')+(i.result?'<pre class="raw">'+esc(json(i.result))+'</pre>':'')+(i.error?'<p>'+esc(i.error)+'</p>':'')+'</div></article>').join('')||'<p>没有待审批或历史结果。</p>';
+      document.querySelectorAll('[data-pending-id]').forEach(node=>node.onclick=async()=>{const id=node.dataset.pendingId,ack=document.querySelector('[data-pending-ack="'+id+'"]')?.checked===true;if(node.dataset.decision==='approve'&&!ack){toast('请先阅读并勾选这一条的确认。');return;}node.disabled=true;try{await setupRequest('decide',{id,decision:node.dataset.decision,ack});await loadPending();}catch(e){$('pending-list').innerHTML=errorHTML(e);}});
+    }catch(e){$('pending-list').innerHTML=errorHTML(e);}finally{$('pending-refresh').disabled=false;}
+  }
+  async function previewImport() {
+    const source=$('import-source').value;
+    const sqlite=source==='meow',zip=source==='xingxi'&&!!$('xingxi-zip').files?.[0];
+    let selected=source==='meow'?[$('import-file').files?.[0]].filter(Boolean):source==='xingxi'?(zip?[$('xingxi-zip').files[0]]:[...$('xingxi-files').files]):[$('markdown-file').files?.[0]].filter(Boolean);
+    if(!selected.length){$('import-result').textContent='请先选择数据库副本、档案 ZIP／文件夹或 Markdown 文件。';return;}
+    let format=sqlite?'sqlite':zip?'zip':source==='xingxi'?'files':'text';
+    if(format==='files')selected=selected.filter(f=>{const path=f.webkitRelativePath||f.name,name=path.split('/').at(-1)||'';return ((/(^|\/)日记\//.test(path)&&/\.md$/i.test(name))||/记忆卡.*\.md$/i.test(name)||($('import-include-raw').checked&&/原始对话\//.test(path)&&/\.(txt|md)$/i.test(name)));});
+    if(format==='files'&&!selected.length){$('import-result').textContent='所选文件夹没有记忆卡或日记；原始对话默认排除。';return;}
+    const size=selected.reduce((n,f)=>n+f.size,0);
+    if(size>8*1024*1024||selected.length>100){$('import-result').textContent='总量上限 8 MB、最多 100 个档案文件；请按年份或文件夹分批。';return;}
+    $('import-preview').disabled=true;let filePayload=null;
+    try{
+      const encode=async file=>{const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);};
+      if(format==='files')filePayload=await Promise.all(selected.map(async f=>({path:f.webkitRelativePath||f.name,data:await encode(f)})));
+      else filePayload=await encode(selected[0]);
+      const importPage=$('import-page')?Number($('import-page').value||0):0;
+      const table=$('import-table')?$('import-table').value:'';
+      const request=async(extra={})=>setupRequest('preview',{format,kind:$('import-kind').value,layer:$('import-level').value,subject:$('import-subject').value,offset:importPage,data:typeof filePayload==='string'?filePayload:undefined,files:Array.isArray(filePayload)?filePayload:undefined,table:table||undefined,includeRaw:$('import-include-raw').checked,...extra});
+      let r=await request();
+      if(r.tables){const labels={soul:'AI 自我（soul）',user:'用户（user）',project:'项目（project）',fact:'事实（fact）',lesson:'教训（lesson）',topic:'话题（topic）',rules:'规则（rules）'};const names=Object.keys(r.tables);const detected=r.formatDetected==='meow-memory';$('import-fields').innerHTML='<p class="notice">'+esc(r.note||'请先选择来源表。')+'</p><label>'+(detected?'选择一个记忆层（逐层导入，防止元数据混淆）':'选择数据表')+'<select id="import-table">'+names.map(n=>'<option value="'+esc(n)+'">'+esc(labels[n]||n)+'</option>').join('')+'</select></label>'+(!detected?'<label>选择正文列<select id="import-column"></select></label>':'')+'<input type="hidden" id="import-page" value="'+importPage+'">';const fill=()=>{if($('import-column'))$('import-column').innerHTML=(r.tables[$('import-table').value]||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');};$('import-table').onchange=fill;fill();$('import-result').innerHTML='<p>副本格式：'+esc(r.formatDetected||'SQLite')+'。选择要迁移的表，再点预览。原文件只读。</p><button id="import-table-preview" class="button">预览所选层</button>'; $('import-table-preview').onclick=async()=>{try{const col=$('import-column')?.value;r=await request({table:$('import-table').value,column:col,offset:0});renderImportPreview(r,format,source);}catch(e){$('import-result').innerHTML=errorHTML(e);}};return;}
+      renderImportPreview(r,format,source);
+    }catch(e){$('import-result').innerHTML=errorHTML(e);}finally{$('import-preview').disabled=false;}
+    function renderImportPreview(r,format,source){
+      const items=r.entries||[];const label={"meow-memory":"喵记忆七层 SQLite","xingxi-zip":"星汐档案 ZIP","xingxi-files":"星汐档案文件","sqlite":"通用 SQLite","markdown-text":"Markdown／文本"}[r.formatDetected]||r.formatDetected||source;
+      const prev=r.offset>0?'<button id="import-page-prev" class="button">上一页</button>':'';const next=r.truncated?'<button id="import-page-next" class="button">下一页（最多 50 条）</button>':'';
+      const metadata=m=>Object.entries(m||{}).map(([k,v])=>'<span class="badge">'+esc(k)+': '+esc(typeof v==='object'?JSON.stringify(v):String(v))+'</span>').join(' ');
+      $('import-fields').innerHTML='<input type="hidden" id="import-page" value="'+Number(r.offset||0)+'"><p class="hint">已读取 '+items.length+' 条 · 来源：'+esc(label)+'。'+esc(r.note||'')+'</p>'+(r.truncated?'<p class="notice">还有内容；请先提交本页，再按下一页继续。</p>':'');
+      $('import-result').innerHTML=items.map(i=>'<article class="panel"><div class="panel-body"><label><input type="checkbox" data-import-index="'+i.index+'" checked>导入这一条</label><p>'+metadata(i.metadata)+'</p><pre class="raw">'+esc(i.content)+'</pre></div></article>').join('')||'<p>本页没有可导入内容。请核对来源或页码。</p>';
+      $('import-result').innerHTML+='<label><input type="checkbox" id="import-ack">我已核对内容和来源，了解提交后还要逐条审批。</label><div class="actions"><button type="button" id="import-submit" class="button primary" '+(!items.length?'disabled':'')+'>提交选中内容到待审批</button>'+prev+next+'</div>';
+      $('import-submit').onclick=async()=>{if(!$('import-ack').checked){toast('请核对预览并勾选确认。');return;}const selection=[...document.querySelectorAll('[data-import-index]')].filter(i=>i.checked).map(i=>Number(i.dataset.importIndex));$('import-submit').disabled=true;try{const receipt=await setupRequest('import',{previewId:r.previewId,selection,confirm:true});toast(receipt.count+' 条进入待审批，尚未写入记忆。');await loadPending();}catch(e){$('import-result').innerHTML=errorHTML(e);}};
+      const page=async offset=>{const selected=source==='meow'?[$('import-file').files?.[0]].filter(Boolean):source==='xingxi'?($('xingxi-zip').files?.[0]?[$('xingxi-zip').files[0]]:[...$('xingxi-files').files]):[$('markdown-file').files?.[0]].filter(Boolean);const encode=async f=>{const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s);};const fmt=source==='meow'?'sqlite':source==='xingxi'&&!!$('xingxi-zip').files?.[0]?'zip':source==='xingxi'?'files':'text';if(fmt==='files')selected=selected.filter(f=>{const path=f.webkitRelativePath||f.name,name=path.split('/').at(-1)||'';return ((/(^|\/)日记\//.test(path)&&/\.md$/i.test(name))||/记忆卡.*\.md$/i.test(name)||($('import-include-raw').checked&&/原始对话\//.test(path)&&/\.(txt|md)$/i.test(name)));});const pl=fmt==='files'?await Promise.all(selected.map(async f=>({path:f.webkitRelativePath||f.name,data:await encode(f)}))):await encode(selected[0]);const fresh=await setupRequest('preview',{format:fmt,kind:$('import-kind').value,layer:$('import-level').value,subject:$('import-subject').value,offset,data:typeof pl==='string'?pl:undefined,files:Array.isArray(pl)?pl:undefined,table:r.table,column:r.column,includeRaw:$('import-include-raw').checked});renderImportPreview(fresh,fmt,source);};
+      if($('import-page-prev'))$('import-page-prev').onclick=()=>void page(Math.max(0,Number(r.offset||0)-50));if($('import-page-next'))$('import-page-next').onclick=()=>void page(Number(r.offset||0)+items.length);
+    }
+  }
   async function navigate(name, compose=false) {
     page=pages.some(p=>p[0]===name)?name:'overview'; const token=++generation;
     history.replaceState(null,'', '#'+page);
     try { sessionStorage.setItem('lingshu.page', page) } catch (e) {} $('crumb').textContent=t(pages.find(p=>p[0]===page)[2]);
     document.querySelectorAll('[data-nav]').forEach(b=>{b.classList.toggle('active',b.dataset.nav===page); if(b.dataset.nav===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     $('main').innerHTML=loading();
-    try { if(!meta)throw new Error('插件未连接，请点击右上角刷新。'); if(page==='overview')await overview(token);else if(page==='memory')await memory(token,compose);else if(presets[page])grouped(page);else await toolsPage(); }
+    try { if(page==='setup'){ setupPage(); return; } if(!meta)throw new Error('插件未连接，请点击右上角刷新。'); if(page==='overview')await overview(token);else if(page==='memory')await memory(token,compose);else if(presets[page])grouped(page);else await toolsPage(); }
     catch(e) { if(token===generation)$('main').innerHTML=title('暂时无法读取','CONNECTION','数据没有被替换为演示内容。请检查灵枢连接。')+errorHTML(e); }
   }
   async function boot() {
-    $('refresh').disabled=true;
+    $('refresh').disabled=true; const marker=generation;
     try { meta=await fetchJSON('/plugins/lingshu/meta');$('connection').textContent=meta.ready?'大脑已连接':'大脑未就绪';$('connection').classList.toggle('online',meta.ready);$('identity').textContent=meta.identity+' · '+meta.tools.length+' 个工具';
-      if (meta.version) { const v=$('version'); if (v) v.textContent='LINGSHU / '+meta.version; } await navigate(location.hash.slice(1) || (() => { try { return sessionStorage.getItem('lingshu.page') || 'overview' } catch (e) { return 'overview' } })()||page); }
-    catch(e){meta=null;$('connection').textContent='连接失败';$('connection').classList.remove('online');$('main').innerHTML=errorHTML(e);}
+      if (meta.version) { const v=$('version'); if (v) v.textContent='LINGSHU / '+meta.version; } if(marker===generation) await navigate(setupDestination()); }
+    catch(e){meta=null;$('connection').textContent='连接失败';$('connection').classList.remove('online');if(marker===generation){if(setupDestination()==='setup')await navigate('setup');else $('main').innerHTML=errorHTML(e);}}
     finally{$('refresh').disabled=false;}
   }
   $('nav').innerHTML=pages.map(([id,icon,label])=>`<button class="nav-item" data-nav="${id}"><span class="nav-icon" aria-hidden="true">${icon}</span>${t(label)}</button>`).join('');

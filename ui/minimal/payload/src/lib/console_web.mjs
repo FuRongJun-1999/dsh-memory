@@ -18,11 +18,11 @@ function reply(res, status, body, type = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' });
   res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 }
-async function readBody(req) {
+async function readBody(req, limit = 131072) {
   const chunks = []; let bytes = 0;
   for await (const chunk of req) {
     bytes += chunk.length;
-    if (bytes > 131072) throw Object.assign(new Error('请求超过 128 KB'), { status: 413 });
+    if (bytes > limit) throw Object.assign(new Error('请求超过大小限制'), { status: 413 });
     chunks.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
@@ -76,9 +76,15 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       }
       if (!path.startsWith('/plugins/lingshu/')) return reply(res, 404, { error: '页面不存在' });
       if (req.method === 'GET' && path === '/plugins/lingshu/meta') {
-        return reply(res, 200, { ready: !!mdcg?.isReady(), csrf, identity: config.identity, memory: config.memory, capability: !!config.capability?.enabled, tools: mdcg?.isReady() ? await tools() : [] });
+        const python = config.setupImport?.pythonStatus ? await config.setupImport.pythonStatus() : null;
+        return reply(res, 200, { ready: !!mdcg?.isReady(), csrf, identity: config.identity, memory: config.memory, capability: !!config.capability?.enabled, tools: mdcg?.isReady() ? await tools() : [], setup: config.setupWorkflow?.snapshot() ?? null, python });
       }
-      if (req.method !== 'POST' || path !== '/plugins/lingshu/call') return reply(res, 405, { error: '不支持的请求' });
+      if (req.method === 'GET' && path === '/plugins/lingshu/setup/pending') {
+        if (!config.setupWorkflow) return reply(res, 503, { error: '首次使用服务尚未启动' });
+        return reply(res, 200, config.setupWorkflow.page(Number(new URL(req.url, 'http://local').searchParams.get('offset') || 0)));
+      }
+      const setupRoute = ['/plugins/lingshu/setup/configure', '/plugins/lingshu/setup/decide', '/plugins/lingshu/setup/preview', '/plugins/lingshu/setup/import', '/plugins/lingshu/setup/clear'].includes(path);
+      if (req.method !== 'POST' || (path !== '/plugins/lingshu/call' && !setupRoute)) return reply(res, 405, { error: '不支持的请求' });
       const origin = req.headers.origin;
       const host = req.headers.host;
       // 桌面 dsh-app 代理移除 Origin，宿主 admission 仍验证浏览器登录。
@@ -92,7 +98,25 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       const csrfBuf = Buffer.from(csrf, 'utf8');
       if (suppliedBuf.length !== csrfBuf.length || !timingSafeEqual(suppliedBuf, csrfBuf)) return reply(res, 403, { error: '页面凭证已过期，请刷新页面' });
       if (!String(req.headers['content-type']).startsWith('application/json')) return reply(res, 415, { error: '需要 application/json' });
-      const body = await readBody(req);
+      const body = await readBody(req, path === '/plugins/lingshu/setup/preview' ? 12 * 1024 * 1024 : 131072);
+      if (setupRoute) {
+        if (!config.setupWorkflow) return reply(res, 503, { error: '首次使用服务尚未启动' });
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(res, 400, { error: '请求格式无效' });
+        // actor 来源仅为宿主认证会话，不把浏览器字段当人类身份或验证签章。
+        const actor = 'authenticated-host-ui';
+        if (path.endsWith('/configure')) {
+          if (body.confirm !== true) return reply(res, 409, { error: '请先确认该设置对日常写入的影响' });
+          return reply(res, 200, { setup: await config.setupWorkflow.configure(body.choice) });
+        }
+        if (path.endsWith('/clear')) {
+          if (body.confirm !== true) return reply(res, 409, { error: '请确认只清理已处理的审批历史，不删除记忆或待审批内容' });
+          return reply(res, 200, await config.setupWorkflow.clearCompleted());
+        }
+        if (path.endsWith('/decide')) return reply(res, 200, { item: await config.setupWorkflow.decide(String(body.id), body.decision, body.ack, actor) });
+        if (!config.setupImport) return reply(res, 503, { error: '导入服务尚未启动' });
+        if (path.endsWith('/preview')) return reply(res, 200, await config.setupImport.preview(body, actor));
+        return reply(res, 200, await config.setupImport.submit(body, actor));
+      }
       if (!body || typeof body.tool !== 'string' || !body.args || typeof body.args !== 'object' || Array.isArray(body.args)) return reply(res, 400, { error: '工具参数格式不正确' });
       if (!mdcg?.isReady()) return reply(res, 503, { error: '灵枢大脑尚未就绪，请稍后重试' });
       if (!(await tools()).some(t => t.name === body.tool)) return reply(res, 400, { error: '该工具不在灵枢真实工具目录中' });
@@ -116,7 +140,10 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       try { logger?.info?.('dsh-memory: ui-call ' + _label + ' '
         + ((Date.now() - _t0) / 1000).toFixed(2) + 's ready=' + String(!!mdcg?.isReady())) } catch {}
       reply(res, 200, { ok: true, result: redact(result) });
-    } catch (error) { reply(res, error.status ?? 500, { error: String(error.message ?? error) }); }
+    } catch (error) {
+      const body = { error: String(error.message ?? error), ...(error?.code ? { code: error.code } : {}) };
+      reply(res, error.status ?? 500, body);
+    }
   };
 }
 export function installConsoleWeb(ctx, config, disposers, mdcg) {

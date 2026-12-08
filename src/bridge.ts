@@ -141,9 +141,20 @@ export class LingshuBridge {
     return tools.tools ?? []
   }
 
+  // 宿主安装一次写入策略；原始执行函数只在宿主闭包，不进 MCP 参数面。
+  private callGate: ((name: string, args: Record<string, unknown>) => Promise<McpCallResult | null>) | null = null
+  installCallGate(factory: (execute: (name: string, args: Record<string, unknown>) => Promise<McpCallResult>) => NonNullable<LingshuBridge['callGate']>): void {
+    if (this.callGate) throw new Error('写入策略已安装')
+    this.callGate = factory(async (name, args) => await this.request('tools/call', { name, arguments: args }) as McpCallResult)
+  }
+
   /** 调用灵枢的一个工具，返回标准化 MCP 结果。 */
   async callTool(name: string, args: Record<string, unknown>,
                  signal?: AbortSignal): Promise<McpCallResult> {
+    if (this.callGate) {
+      const intercepted = await this.callGate(name, args)
+      if (intercepted) return intercepted
+    }
     const result = await this.request('tools/call', { name, arguments: args }, signal)
     return result as McpCallResult
   }

@@ -1,0 +1,121 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { SetupWorkflow, needsReview } from '../src/lib/setup_workflow.ts'
+import { SetupImport } from '../src/lib/setup_import.ts'
+
+const result = {isError:false,content:[{type:'text',text:'{"id":"created"}'}]}
+
+test('人工模式阻止未审批写入；重启恢复队列；单条确认且不能重复批准', async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-setup-test-'))
+  try {
+    const calls:any[]=[]
+    const execute=async(name:string,args:any)=>{calls.push({name,args});return result}
+    const flow=new SetupWorkflow(root,'scope',execute)
+    assert.equal(await flow.intercept('mdcg_remember',{content:'legacy'}),null)
+    await flow.configure({host:'dsh',source:'markdown',review:'manual'})
+    const args={content:'hello',layer:'contextual',importance:0.6}
+    const pending=await flow.intercept('mdcg_remember',args)
+    assert.match(pending!.content[0]!.text!,/pending_human/)
+    assert.equal(calls.length,0)
+    assert.equal(flow.list().length,1)
+    await flow.intercept('mdcg_remember',args)
+    assert.equal(flow.list().length,1)
+    const resumed=new SetupWorkflow(root,'scope',execute)
+    assert.equal(resumed.snapshot().choice?.review,'manual')
+    const id=resumed.list()[0]!.id
+    await assert.rejects(()=>resumed.decide(id,'approve',false,'host-ui'),/确认/)
+    await assert.rejects(()=>resumed.decide(id,'wrong',true,'host-ui'),/无效/)
+    const done=await resumed.decide(id,'approve',true,'host-ui')
+    assert.equal(done.status,'completed');assert.equal(done.actor,'host-ui');assert.equal(calls.length,1)
+    await assert.rejects(()=>resumed.decide(id,'approve',true,'host-ui'),/不能重复/)
+    assert.equal(calls.length,1)
+    assert.equal(await resumed.intercept('cg',{op:'read',query:'hello'}),null)
+  } finally {rmSync(root,{recursive:true,force:true})}
+})
+
+test('普通自动模式不放行知识、身份、覆盖和未知写；短期窗口独立',()=>{
+  assert.equal(needsReview('mdcg_remember',{content:'a',layer:'contextual',importance:0.6},'routine'),false)
+  for(const args of [{content:'a'}, {content:'a',layer:'knowledge'}, {content:'a',layer:'self'}, {content:'a',layer:'contextual',importance:0.8}, {content:'a',layer:'contextual',importance:0.6,node_id:'existing'}])assert.equal(needsReview('mdcg_remember',args,'routine'),true)
+  assert.equal(needsReview('cg',{op:'identity',action:'anchor',content:'persona'},'routine'),true)
+  assert.equal(needsReview('cg',{op:'recent',action:'add',text:'window'},'manual'),false)
+  assert.equal(needsReview('cg',{op:'future_write'},'routine'),true)
+  assert.equal(needsReview('cg',{op:'read',query:'test'},'manual'),false)
+})
+
+test('拒绝不执行，超时标为待核对，凭据参数不能进入队列',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-setup-test-'))
+  try{
+    let calls=0
+    const f=new SetupWorkflow(root,'x',async()=>{calls++;throw Error('timeout')})
+    await f.configure({host:'dsh',source:'legacy',review:'manual'})
+    await assert.rejects(()=>f.enqueue('cg',{op:'ccg',verifier_token:'secret'}),/凭据/)
+    const one=await f.enqueue('mdcg_remember',{content:'a'})
+    await f.decide(one.id,'reject',false,'ui');assert.equal(calls,0)
+    const two=await f.enqueue('mdcg_remember',{content:'b'})
+    const uncertain=await f.decide(two.id,'approve',true,'ui');assert.equal(uncertain.status,'uncertain')
+    await assert.rejects(()=>f.decide(two.id,'approve',true,'ui'),/不能重复/)
+    assert.equal(calls,1)
+    const damaged=JSON.parse(readFileSync(f.file,'utf8'));damaged.items[0].args.content='changed after review';writeFileSync(f.file,JSON.stringify(damaged),'utf8')
+    assert.throws(()=>f.snapshot(),/候选内容损坏/)
+    writeFileSync(f.file,'{bad','utf8')
+    assert.throws(()=>f.snapshot())
+  }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test('文本导入只预览；核对后入队；不覆盖现有人格，拒绝过期及跨会话预览',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-import-test-'))
+  try{
+    let calls=0
+    const f=new SetupWorkflow(root,'scope',async()=>{calls++;return result})
+    const importer=new SetupImport('python',f)
+    const data=Buffer.from('我是小鲸鱼 <script>not executable</script>').toString('base64')
+    const p:any=await importer.preview({format:'text',kind:'persona',subject:'self:whale',data},'alice')
+    assert.equal(p.layer,'self');assert.equal(calls,0);assert.equal(f.list().length,0)
+    await assert.rejects(()=>importer.submit({previewId:p.previewId,selection:[0],confirm:true},'bob'),/过期/)
+    await assert.rejects(()=>importer.submit({previewId:p.previewId,selection:[0],confirm:false},'alice'),/核对/)
+    await assert.rejects(()=>importer.submit({previewId:p.previewId,selection:[4],confirm:true},'alice'),/有效/)
+    const receipt=await importer.submit({previewId:p.previewId,selection:[0],confirm:true},'alice')
+    assert.equal(receipt.persisted_to_memory,false);assert.equal(receipt.count,1);assert.equal(calls,0)
+    const item=f.list()[0]!
+    assert.equal(item.args.layer,'self');assert.equal(item.args.node_id,undefined);assert.equal(item.args.override,undefined)
+    assert.match(String(item.args.content),/<script>/)
+    await assert.rejects(()=>importer.submit({previewId:p.previewId,selection:[0],confirm:true},'alice'),/过期/)
+    assert.match(readFileSync(f.file,'utf8'),/untrusted-source/)
+    assert.deepEqual(item.args.tags,['source:user-import','untrusted-source','source-format:markdown-text','subject:self:whale','identity_anchor','kind:self'])
+    assert.equal(item.args.dedupe,false)
+  }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test('Python 不可用时返回可识别状态和明确错误',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-python-missing-'))
+  try{
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    const importer=new SetupImport(join(root,'missing-python-'+randomUUID()+'.exe'),f)
+    const status=await importer.pythonStatus()
+    assert.equal(status.available,false);assert.equal(status.code,'python_unavailable');assert.match(status.message,/没有可用的 Python 环境/)
+    await assert.rejects(()=>importer.preview({format:'sqlite',kind:'memory',layer:'knowledge',data:Buffer.from('not-sqlite').toString('base64')},'ui'),(error:any)=>error.status===503&&error.code==='python_unavailable'&&/没有可用的 Python 环境/.test(error.message))
+  }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test('批量候选全有或全无；分页优先待审批；只清理已处理历史',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-batch-test-'))
+  try{
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    await assert.rejects(()=>f.enqueueBatch([{tool:'cg',args:{content:'valid'}},{tool:'cg',args:{verifier_token:'secret'}}]),/凭据/)
+    assert.equal(f.list().length,0)
+    const items=await f.enqueueBatch(Array.from({length:23},(_,i)=>({tool:'mdcg_remember',args:{content:String(i)}})))
+    assert.equal(f.page().items.length,20);assert.equal(f.page().next,20)
+    assert.equal(f.page(20).items.length,3);assert.equal(f.page(20).next,null)
+    assert.throws(()=>f.page(-1),/无效/)
+    await f.decide(items[0]!.id,'reject',false,'ui')
+    await f.decide(items[1]!.id,'approve',true,'ui')
+    assert.equal(f.page().items.every(i=>i.status==='pending'),true)
+    const cleared=await f.clearCompleted()
+    assert.equal(cleared.removed,2);assert.equal(cleared.remaining,21)
+    assert.equal(f.list().every(i=>i.status==='pending'),true)
+  }finally{rmSync(root,{recursive:true,force:true})}
+})
