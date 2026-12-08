@@ -4,7 +4,7 @@
 
 <h1 align="center">灵枢 LINGSHU</h1>
 
-<p align="center"><strong>留住你们聊过的事，也留住她是谁</strong></p>
+<p align="center"><strong>记住项目背景，换个会话接着做</strong></p>
 
 <p align="center">
 <a href="docs/images/lingshu-moonlight-covenant-poster.png"><img src="docs/images/lingshu-moonlight-covenant-poster-preview.jpg" width="310" alt="灵枢 · 月下契约：存在、记忆、验证、反思、连接"></a>
@@ -32,9 +32,11 @@
 
 **也可以单独留一份「她是谁」。** 比如她叫什么、平常怎么跟你说话、哪些约定你想一直留着。这份设定需要你确认才能保存或修改。想让她在新对话里用上它，按教程设置一次。
 
+想要更好的陪伴效果，那么将工作与聊天彻底分离：[灵枢伴侣（Lingshu-Companion）](https://github.com/FuRongJun-1999/Lingshu-Companion)。
+
 ## 装好后，先试着留一句话
 
-第一次使用？先从[端到端新手指南](docs/新手指南_让灵枢记住并找回.md)开始：它会带你安装、写入、读回，再到新聊天里找回。更完整的安装和原理见[官方教程](docs/灵枢使用教程.md)。如果你要把灵枢接入桌宠、陪伴、社交或工作 Agent，可看[通用接线教程](docs/mdcg/通用接线教程_自我关系情绪与上下文隔离_v0.1.md)了解上下文隔离和接入边界（通用建议，不是特定宿主的安装手册）。DSH 用户可以运行这条命令：
+第一次使用？先从[端到端新手指南](docs/新手指南_让灵枢记住并找回.md)开始。更完整的安装和原理见[官方教程](docs/灵枢使用教程.md)。DSH 用户可以运行：
 
 ```bash
 dsh plugin --profile web add @furongjun1999/dsh-memory@0.12.0
