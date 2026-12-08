@@ -4,7 +4,7 @@
 
 <h1 align="center">LINGSHU</h1>
 
-<p align="center"><strong>Keep your project context and pick up in a new session</strong></p>
+<p align="center"><strong>Keep what you shared, and keep what makes her who she is</strong></p>
 
 <p align="center">
 <a href="docs/images/lingshu-moonlight-covenant-poster.png"><img src="docs/images/lingshu-moonlight-covenant-poster-preview.jpg" width="310" alt="LINGSHU · Covenant Under the Moon: existence, memory, verification, reflection, and connection"></a>
@@ -40,8 +40,8 @@ For a better companion experience, keep work and personal conversations separate
 dsh plugin --profile web add @furongjun1999/dsh-memory@0.12.0
 ```
 
-1. In chat, say, “Please save this project decision in LINGSHU: run the smoke tests before publishing a release.”
-2. Once it is saved, open a new chat and ask, “Please check LINGSHU. What should we run before publishing a release?”
+1. In chat, say, “Please save this in LINGSHU. When I say I'm tired, hear me out first.”
+2. Once it's saved, open a new chat and ask, “Please check LINGSHU. What did I ask you to do when I say I'm tired?”
 
 If startup says “read-only,” you can only look up existing memories. Follow [Installation and operations](docs/en/ops/README.md) to enable writes, then try saving a memory.
 
