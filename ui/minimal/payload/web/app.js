@@ -93,7 +93,8 @@
     '情感倾向': 'Аффект',
     '层': 'Слой',
     '节点': 'Узел',
-    '自我层暂无状态卡。': 'В слое профиля пока нет записей состояния.',
+    '当前主体暂无自我状态卡。这不代表身份锚点或自我层记忆为空。': 'У текущего субъекта нет карточки состояния. Это не означает, что его идентификационные записи или слой самосознания пусты.',
+    '前往「自我认知」查看身份档案 ↗': 'Открыть профиль в разделе «Самосознание» ↗',
     '读取中…': 'Чтение…',
     '读取失败': 'Ошибка чтения',
     '没有待裁决候选。': 'Нет кандидатов на согласовании.',
@@ -729,7 +730,7 @@ function cacheSet(key,value){
     const today0=new Date(); today0.setHours(0,0,0,0); const todayTs=today0.getTime()/1000
     $('main').innerHTML=title('记忆','MEMORY','先看近的与待办的；历史检索按需手动加载。','<button id="compose-toggle" class="button primary">＋ 记录记忆</button>')+
       `<section id="compose" class="panel" ${compose?'':'hidden'}><div class="panel-head"><h3>记录一条记忆</h3><span class="badge" data-i18n-ui>主动遗忘闸门</span></div><form id="memory-form" class="panel-body form-grid"><label>内容<textarea id="memory-content" required placeholder="记录事实、经验或需要延续的上下文…"></textarea></label><div class="form-inline"><label>归属层<select id="memory-layer"><option value="contextual">情景 · 对话与经历</option><option value="knowledge">知识 · 经验与事实</option><option value="structural">结构 · 方法与规则</option><option value="self">自我 · 身份与认知</option></select></label><label>重要性<input id="memory-importance" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><label>标签<input id="memory-tags" placeholder="使用逗号分隔，如：项目,经验"></label><p class="hint">通过 mdcg_remember 写入。可能接受、合并、丢弃或进入审核队列；结果以真实回执为准。</p><div class="actions"><button type="submit" class="button primary">确认记录</button></div></form></section>`+
-      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我层')}</h3><span class="badge" id="self-badge" data-i18n-ui>读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
+      `<div class="grid-two"><section class="panel"><div class="panel-head"><h3>${t('自我状态')}</h3><span class="badge" id="self-badge" data-i18n-ui>读取中…</span></div><div id="sec-self" class="panel-body">${loading()}</div></section><section class="panel"><div class="panel-head"><h3>待裁决</h3><span class="count" id="review-count"></span></div><div id="sec-review">${loading()}</div></section></div>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('今日对话')}</h3><span class="count" id="today-count"></span></div><div id="sec-today">${loading()}</div></section>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('最近 100 条对话')}</h3><span class="count" id="recent-count"></span></div><div id="sec-recent">${loading()}</div></section>`+
       `<section class="panel section-gap"><div class="panel-head"><h3>${t('历史（手动加载）')}</h3><span class="badge" data-i18n-ui>默认不读</span></div><div class="panel-body"><p class="hint">热层检索约 0.3 秒（自我/近期/高重要度）；全库检索约 10–30 秒。点按钮才发起，可随时取消。</p><form id="hist-search" class="toolbar"><input id="hist-query" class="search" placeholder="检索记忆（默认热层 0.3 秒）…" aria-label="检索记忆"><select id="hist-scope" class="search" aria-label="检索范围"><option value="hot">热层（快）</option><option value="full">全库（慢 10–30 秒）</option></select><button class="button" type="submit">检索 ↗</button></form>
@@ -739,7 +740,8 @@ function cacheSet(key,value){
     // 四个优先区块并行、各自渲染；任一失败只影响自己
     const selfP=call('cg',{op:'self_state',action:'snapshot'}).then(r=>{ if(token!==generation)return; const s=r?.state||{}
       const rows=[['自我重要性',s.importance_self],['信任',s.p_trust],['信息差',s.d_current],['情绪',s.emotion??s.affect]].filter(([,v])=>v!==undefined&&v!==null)
-      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):'<div class="empty">自我层暂无状态卡。</div>'
+      $('sec-self').innerHTML=rows.length?rows.map(([k,v])=>`<div class="status-line"><span data-i18n-ui>${k}</span><span>${esc(typeof v==='object'?json(v).slice(0,80):v)}</span></div>`).join(''):`<div class="empty">${esc(t('当前主体暂无自我状态卡。这不代表身份锚点或自我层记忆为空。'))}<br><button type="button" class="button text" id="open-self-profile">${esc(t('前往「自我认知」查看身份档案 ↗'))}</button></div>`
+      if(!rows.length) $('open-self-profile').onclick=()=>navigate('self')
       $('self-badge').textContent='已读取' }).catch(e=>{ if(token===generation){$('sec-self').innerHTML=errorHTML(e);$('self-badge').textContent='读取失败'} })
     const reviewP=call('cg',{op:'review',action:'list'}).then(r=>{ if(token!==generation)return; const pd=r?.pending||[]; $('review-count').textContent=`${pd.length} 条`
       $('sec-review').innerHTML=pd.length?pd.slice(0,20).map(p=>`<button type="button" class="row-item node-button" data-node="${esc(p.id||'')}"><span class="row-dot"></span><div class="row-content"><div class="row-title">${esc(String(p.content||'').slice(0,160))}</div><div class="row-meta"><span class="badge">${esc(layers[p.layer]||p.layer||'候选')}</span><span>${esc(time(p.t))}</span><span>${esc(p.pid||'')}</span></div></div></button>`).join('')+(pd.length>20?`<div class="panel-body"><span class="hint">还有 ${pd.length-20} 条未展示（渲染上限 20，避免一次铺 240 条 DOM）</span></div>`:'') : '<div class="empty">没有待裁决候选。</div>'
