@@ -37,13 +37,28 @@ test('人工模式阻止未审批写入；重启恢复队列；单条确认且�
   } finally {rmSync(root,{recursive:true,force:true})}
 })
 
-test('普通自动模式不放行知识、身份、覆盖和未知写；短期窗口独立',()=>{
-  assert.equal(needsReview('mdcg_remember',{content:'a',layer:'contextual',importance:0.6},'routine'),false)
-  for(const args of [{content:'a'}, {content:'a',layer:'knowledge'}, {content:'a',layer:'self'}, {content:'a',layer:'contextual',importance:0.8}, {content:'a',layer:'contextual',importance:0.6,node_id:'existing'}])assert.equal(needsReview('mdcg_remember',args,'routine'),true)
-  assert.equal(needsReview('cg',{op:'identity',action:'anchor',content:'persona'},'routine'),true)
-  assert.equal(needsReview('cg',{op:'recent',action:'add',text:'window'},'manual'),false)
-  assert.equal(needsReview('cg',{op:'future_write'},'routine'),true)
-  assert.equal(needsReview('cg',{op:'read',query:'test'},'manual'),false)
+test('旧自动档不能按自报重要度放行；只读和短期窗口不变',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-setup-test-'))
+  try {
+    const flow=new SetupWorkflow(root,'scope',async()=>result)
+    await flow.configure({host:'dsh',source:'markdown',review:'manual'})
+    const legacy=JSON.parse(readFileSync(flow.file,'utf8'));legacy.choice.review='routine'
+    writeFileSync(flow.file,JSON.stringify(legacy),'utf8')
+    assert.equal(flow.snapshot().choice?.review,'manual')
+    for(const importance of [0,0.3,0.69,0.7,0.8,'0.2',undefined]) {
+      const args={content:'fixture',layer:'contextual',importance}
+      const receipt=await flow.intercept('mdcg_remember',args)
+      assert.equal(JSON.parse(receipt!.content[0]!.text!).status,'pending_human')
+    }
+    assert.equal(flow.list().length,7)
+    assert.equal(needsReview('cg',{op:'identity',action:'anchor',content:'persona'}),true)
+    assert.equal(needsReview('cg',{op:'future_write'}),true)
+    assert.equal(await flow.intercept('cg',{op:'recent',action:'add',text:'window'}),null)
+    assert.equal(await flow.intercept('cg',{op:'read',query:'test'}),null)
+    const saved=await flow.configure({host:'dsh',source:'markdown',review:'routine'})
+    assert.equal(saved.choice?.review,'manual')
+    assert.equal(JSON.parse(readFileSync(flow.file,'utf8')).choice.review,'manual')
+  } finally {rmSync(root,{recursive:true,force:true})}
 })
 
 test('拒绝不执行，超时标为待核对，凭据参数不能进入队列',async()=>{

@@ -51,13 +51,14 @@ test('Python 可用时显示可预览提示',async()=>{
   assert.doesNotMatch(x.get('setup-python-status').className,/error/)
 })
 
-test('首次向导默认推荐项，需明确确认后才能向宿主持久保存',async()=>{
+test('首次向导只提供逐条确认，需明确确认后才能向宿主持久保存',async()=>{
   const x=await launch()
   assert.equal(x.location.hash,'#setup')
-  assert.deepEqual(['host','source','review'].map(k=>x.get('setup-'+k).value),['dsh','markdown','routine'])
+  assert.deepEqual(['host','source'].map(k=>x.get('setup-'+k).value),['dsh','markdown'])
   await x.get('setup-form').onsubmit({preventDefault(){}})
   assert.equal(x.calls.length,1);assert.match(x.get('setup-result').textContent,/尚未启用/)
-  x.get('setup-review').value='manual';x.get('setup-review').onchange()
+  assert.doesNotMatch(x.get('main').markup,/id="setup-review"|AI 自动记日常/)
+  assert.match(x.get('main').markup,/不能证明操作者是真人/)
   assert.match(x.get('setup-summary').innerHTML,/日常消息也需逐条批准/)
   x.get('setup-ack').checked=true
   await x.get('setup-form').onsubmit({preventDefault(){}})
@@ -67,7 +68,7 @@ test('首次向导默认推荐项，需明确确认后才能向宿主持久保�
   assert.equal(x.calls[1].headers['X-Lingshu-CSRF'],'test')
   assert.match(x.get('setup-result').textContent,/宿主保存并生效/)
   const next=await launch({choice:x.getChoice(),hash:'#setup'})
-  assert.equal(next.get('setup-review').value,'manual')
+  assert.match(next.get('setup-summary').innerHTML,/不按重要度自动放行/)
 })
 
 test('断连可看向导并跳过；深链不重定向；已有设置不再拦首页',async()=>{

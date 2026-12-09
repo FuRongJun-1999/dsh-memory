@@ -87,10 +87,17 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       if (req.method !== 'POST' || (path !== '/plugins/lingshu/call' && !setupRoute)) return reply(res, 405, { error: '不支持的请求' });
       const origin = req.headers.origin;
       const host = req.headers.host;
-      // 桌面 dsh-app 代理移除 Origin，宿主 admission 仍验证浏览器登录。
+      const isDecision = path === '/plugins/lingshu/setup/decide';
+      // 不把缺失的 Origin 当作审批同源；桌面代理若剥离它，应从浏览器操作。
+      if (isDecision && (typeof origin !== 'string' || !origin.trim())) {
+        return reply(res, 403, { error: '审批需要保留来源（Origin）；请从已登录的 DSH 浏览器界面重试。' });
+      }
       let originOk = !origin || origin === 'dsh-app://app';
       if (!originOk) {
-        try { originOk = new URL(origin).host === host; } catch { originOk = false; }
+        try {
+          const url = new URL(origin);
+          originOk = url.host === host && (!isDecision || (url.origin === origin && ['http:', 'https:'].includes(url.protocol)));
+        } catch { originOk = false; }
       }
       if (!originOk || req.headers['sec-fetch-site'] === 'cross-site') return reply(res, 403, { error: '仅允许同源界面调用' });
       const supplied = String(req.headers['x-lingshu-csrf'] ?? '');
@@ -102,8 +109,8 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       if (setupRoute) {
         if (!config.setupWorkflow) return reply(res, 503, { error: '首次使用服务尚未启动' });
         if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(res, 400, { error: '请求格式无效' });
-        // actor 来源仅为宿主认证会话，不把浏览器字段当人类身份或验证签章。
-        const actor = 'authenticated-host-ui';
+        // 固定服务端来源标签，不是个人身份、真人在场证明或独立签章。
+        const actor = 'authenticated-host-session';
         if (path.endsWith('/configure')) {
           if (body.confirm !== true) return reply(res, 409, { error: '请先确认该设置对日常写入的影响' });
           return reply(res, 200, { setup: await config.setupWorkflow.configure(body.choice) });

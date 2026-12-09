@@ -23,7 +23,15 @@ test('配置和审批接口遵守 admission、同源、CSRF、确认；不接受
  assert.equal(written.length,0)
  assert.equal((await request(h,'setup/configure',body,headers)).code,200)
  assert.deepEqual(written[0],body.choice)
- assert.equal((await request(h,'setup/decide',{id:'abc',decision:'approve',ack:true,actor:'human:fake'},headers)).code,200)
- assert.equal(written[1][3],'authenticated-host-ui')
+ const decision={id:'abc',decision:'approve',ack:true,actor:'client-claim'}
+ const {'origin':_origin,...missingOrigin}=headers
+ for(const origin of [undefined,'','null','http://different.invalid']) {
+   assert.equal((await request(h,'setup/decide',decision,{...missingOrigin,origin})).code,403)
+ }
+ assert.equal((await request(h,'setup/decide',{...decision,decision:'reject'},missingOrigin)).code,403)
+ assert.equal((await request(h,'setup/decide',decision,{...headers,'sec-fetch-site':'cross-site'})).code,403)
+ assert.equal(written.length,1)
+ assert.equal((await request(h,'setup/decide',decision,headers)).code,200)
+ assert.equal(written[1][3],'authenticated-host-session')
  assert.equal((await request(h,'setup/preview',{format:'text'},headers)).code,503)
 })

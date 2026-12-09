@@ -16,8 +16,8 @@ export function validChoice(value: any): value is SetupChoice {
 const readOps = new Set(['info','read','route','help','edges','status'])
 const readActions: Record<string, string[]> = { goal:['list'], task:['list','get','find','session'], recent:['list'], identity:['profile'], self_state:['snapshot'], metacognition:['report'], review:['list','records'], protect:['stats','check','history'], evolution:['summary','history','entries'], sustain:['status'], maintain:['stat'], ref:['stat'], theory:['check'], link:['ls'], whitebox:['ping'], session:['recall'], ccg:['status','show','list','help'] }
 const readTools = new Set(['mdcg_recall','mdcg_search','mdcg_get','mdcg_review_list','mdcg_review_records','mdcg_forgetting_history','mdcg_health','mdcg_whoami','mdcg_service_info','mdcg_watermarks'])
-// 自动写入唯一放行的持久面是普通情景记录；其余变更保守入队，未知 op 不猜。
-export function needsReview(tool: string, args: Args, mode: 'routine' | 'manual'): boolean {
+// 调用方自报的字段不参与授权。已启用的持久写入策略默认入队，未知 op 不猜。
+export function needsReview(tool: string, args: Args): boolean {
   const unsafe = ['content','text','goal','set','apply','write','force','override','auto_flywheel'].some(k=>args[k] !== undefined)
   const op = String(args.op || ''), action = String(args.action || '')
   if (readTools.has(tool)) return false
@@ -25,12 +25,7 @@ export function needsReview(tool: string, args: Args, mode: 'routine' | 'manual'
   if (tool==='cg' && !unsafe && (readOps.has(op) || readActions[op]?.includes(action))) return false
   // 滚动上下文不是长期记忆；这条机制仍由 contextWindow 控制。
   if (tool==='cg' && op==='recent' && action==='add' && !args.apply && !args.override) return false
-  const routine = tool==='mdcg_remember' && args.layer==='contextual'
-    && !args.node_id && !args.override && !args.force && args.importance !== undefined
-    && typeof args.importance==='number' && Number.isFinite(args.importance) && args.importance>=0 && args.importance<0.7
-    && !args.importance_hint && !args.derived_from && !args.relation
-    && !JSON.stringify(args.tags||[]).match(/identity|subject:|permission|protected/i)
-  return !(mode==='routine' && routine)
+  return true
 }
 function checkArgs(args: Args): void {
   const text=JSON.stringify(args)
@@ -74,12 +69,13 @@ export class SetupWorkflow {
   }
   snapshot() {
     const s=this.load()
-    return { choice:s.choice, storage:'markdown', scope:'current-dsh-memory-library', pending:s.items.filter(i=>i.status==='pending').length,
+    // 兼容读取旧档位，不让它恢复自动放行；读取不会重写历史。
+    return { choice:s.choice && {...s.choice, review:'manual' as const}, storage:'markdown', scope:'current-dsh-memory-library', pending:s.items.filter(i=>i.status==='pending').length,
       hive:{ configured:false, note:'此向导不改变既有验证执行路径，不签发单元令牌' } }
   }
   configure(choice: unknown) {
     if (!validChoice(choice)) throw Object.assign(new Error('使用配置无效'),{status:400})
-    return this.exclusive(s=>{s.choice={host:choice.host,source:choice.source,review:choice.review};this.save(s);return this.snapshot()})
+    return this.exclusive(s=>{s.choice={host:choice.host,source:choice.source,review:'manual'};this.save(s);return this.snapshot()})
   }
   list() {return this.load().items.map(i=>({...i,args:{...i.args}})).reverse()}
   page(offset=0) {
@@ -123,7 +119,7 @@ export class SetupWorkflow {
   }
   async intercept(tool:string,args:Args):Promise<McpCallResult|null> {
     const choice=this.load().choice
-    if(!choice || !needsReview(tool,args,choice.review))return null
+    if(!choice || !needsReview(tool,args))return null
     const item=await this.enqueue(tool,args)
     return reply({ok:false,proposed:true,status:'pending_human',pending_id:item.id,persisted_to_memory:false,
       next:'请在灵枢「待我审批」查看内容、依据与影响后确认；不要让 AI 自批，不需要管理员权限'})
