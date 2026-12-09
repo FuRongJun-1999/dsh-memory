@@ -70,6 +70,16 @@
     "架构": "dsh-memory-0.12.0",
     "本投影": "中文默认召回"
    }
+  },
+  {
+   "id": "issue-1119-session-identity",
+   "source": "docs/architecture/会话身份与工作日常分离_v0.1.md",
+   "echo": "docs/output/echo/issue-1119-session-identity.md",
+   "anchors": {
+    "理论": "s5确定性五元组-v1",
+    "架构": "dsh-memory-0.12.0",
+    "本投影": "issue-1119-session-identity"
+   }
   }
  ]
 }

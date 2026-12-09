@@ -26,7 +26,7 @@ export function slugWorkspace(path: unknown): string {
 
 /** 首条用户消息原文截断 1024 字符 → sha1 前 12 位（小写 hex）。 */
 export function digestMessage(firstMessage: unknown): string {
-  const raw = String(firstMessage ?? '').slice(0, SESSION5_MSG_MAX)
+  const raw = Array.from(String(firstMessage ?? '')).slice(0, SESSION5_MSG_MAX).join('')
   return createHash('sha1').update(raw, 'utf8').digest('hex').slice(0, 12)
 }
 

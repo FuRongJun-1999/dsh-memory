@@ -5,13 +5,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { makeSession5, isSession5, parseSession5, slugWorkspace, digestMessage } from '../src/lib/session5.ts'
 
 const cases = [
   { harness: 'dsh', unit: 'maintainer', workspace: 'X:\\ws\\demo', epoch: 1791340000, msg: '灵枢的记忆该怎么分类？' },
   { harness: 'dsh', unit: 'agent', workspace: '/home/x/y', epoch: 1791340001, msg: 'hi' },
   { harness: 'zcode', unit: 'verifier', workspace: 'C-proj-app', epoch: 1791340002, msg: '第一条消息' },
+  { harness: 'dsh', unit: 'agent', workspace: '/emoji', epoch: 1791340002, msg: '🐳'.repeat(1023) + '末尾截断' },
 ]
 
 test('S1 端侧与 Python 真源逐位一致（跨端可复算）', () => {
@@ -47,34 +47,25 @@ test('S4 首条消息摘要取前 12 位十六进制', () => {
   assert.match(digestMessage('abc'), /^[0-9a-f]{12}$/)
 })
 
-test('S5 端侧接线开关缺省关闭（不改变既有行为）', () => {
-  const src = readFileSync(new URL('../src/hooks.ts', import.meta.url), 'utf8')
-  assert.ok(src.includes("process.env.MDCG_SESSION5 === '1'"), '开关必须是显式启用（缺省关闭）')
-  assert.ok(src.includes('function s5For('), '缺端侧接线函数')
-  assert.ok(src.includes('HOST_TO_S5'), '需记住「宿主标识 → 五元组」映射，保证同会话稳定')
-  assert.ok(src.includes('已写入的旧标识不回填'), '需写明存量不回填纪律')
+test('S5 实例默认关闭，不调解析器、不改已有宿主标识', async () => {
+  const { SessionIdentityResolver } = await import('../src/lib/session_identity.js')
+  const r = new SessionIdentityResolver(async () => { throw Error('must not call') }, {})
+  assert.equal(await r.resolve({ id: 'session-existing' }), 'session-existing')
 })
 
-test('S6 开关关闭时 s5For 不产出五元组（不猜）', () => {
-  const prev = process.env.MDCG_SESSION5
-  delete process.env.MDCG_SESSION5
-  try {
-    const s = makeSession5('dsh', 'agent', '/x', 1791340000, 'm')
-    assert.ok(isSession5(s))
-    // s5For 未导出：以源码断言 + 开关语义为准（行为级验证需端侧集成）
-    const src = readFileSync(new URL('../src/hooks.ts', import.meta.url), 'utf8')
-    assert.ok(/if \(!on\) return ''/.test(src), '开关未启用时必须返回空串而不是编造标识')
-  } finally {
-    if (prev !== undefined) process.env.MDCG_SESSION5 = prev
-  }
+test('S6 开启但解析失败时不编造五元组，也不回退宿主ID写入', async () => {
+  const { SessionIdentityResolver } = await import('../src/lib/session_identity.js')
+  const r = new SessionIdentityResolver(async () => ({ session: null, reason: 'missing' }), { MDCG_SESSION5: '1' })
+  assert.equal(await r.resolve({ id: 'session-existing' }), '')
 })
 
-test('S7 身份取值来自配置登记（选项 C），未匹配回退、均无则 agent', () => {
-  const src = readFileSync(new URL('../src/hooks.ts', import.meta.url), 'utf8')
-  assert.ok(src.includes('MDCG_SESSION5_UNITS'), '缺配置登记变量')
-  assert.ok(src.includes('function unitFor('), '缺身份取值函数')
-  assert.ok(src.includes('先长后短') || src.includes('sort((a, b) => b[0].length - a[0].length)'),
-    '前缀匹配需按长度降序（避免短前缀抢先）')
-  assert.ok(src.includes("process.env.MDCG_UNIT || 'agent'"), '回退链：MDCG_UNIT → agent')
-  assert.ok(!src.includes("unitFor(hostSid) || 'maintainer'"), '不得把某个身份写死成默认')
+test('S7 身份来自配置登记；前缀优先，未匹配回退，非法登记忽略', async () => {
+  const { SessionIdentityResolver } = await import('../src/lib/session_identity.js')
+  const units: string[] = []
+  const r = new SessionIdentityResolver(async (input) => {
+    units.push(input.unit)
+    return { session: makeSession5('dsh', input.unit, '/fixture', 1700000000, input.id) }
+  }, { MDCG_SESSION5: '1', MDCG_UNIT: 'designer', MDCG_SESSION5_UNITS: 'sess=agent;sess-long=maintainer;invalid' })
+  await r.resolve({ id: 'sess-long-1' }); await r.resolve({ id: 'sess-2' }); await r.resolve({ id: 'other' })
+  assert.deepEqual(units, ['maintainer', 'agent', 'designer'])
 })

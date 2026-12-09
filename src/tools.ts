@@ -17,7 +17,8 @@ import type { LingshuBridge, McpTool } from './bridge.ts'
 // B 治本批（2026-10-06）：写归因注入单点（运行期会话 → 写归因调用）。
 // 运行时导入写 `.js`（本仓口径：type-only 才写 `.ts`，tsconfig 未开
 // allowImportingTsExtensions —— 值导入写 `.ts` 会 TS5097 编译失败）。
-import { attributeSession } from './lib/session_state.js'
+import { attributeSession, UNASSIGNED_SESSION } from './lib/session_state.js'
+import type { SessionIdentityResolver } from './lib/session_identity.js'
 import { neutralizeUntrustedBoundary, stripLoneSurrogates, truncateSafe } from './lib/prompt_safety.js'
 
 /** 默认暴露的核心工具集合：**记忆面已基元化**，只注册 `cg` / `stg` 两个认知基元。
@@ -205,7 +206,7 @@ export function toolPublicNames(
 export async function registerLingshuTools(
   ctx: Context,
   bridge: LingshuBridge,
-  opts: { selection: ToolSelection; toolPrefix: string; legacyAliases?: boolean },
+  opts: { selection: ToolSelection; toolPrefix: string; legacyAliases?: boolean; sessionIdentity?: SessionIdentityResolver },
 ): Promise<() => void> {
   let defineTool: typeof import('@deepseek-ai/dsh-tools').defineTool
   try {
@@ -263,7 +264,7 @@ export async function registerLingshuTools(
         isConcurrencySafe: () => isToolConcurrencySafe(tool.name),
         // P1 修复（GPT 审查）：接收 exec.signal（用户取消/上层超时）——
         // 此前完全忽略取消，取消后写操作（remember/relate/ingest 等）仍可能产生副作用
-        async execute(args: Record<string, unknown>, exec: { signal: AbortSignal }) {
+        async execute(args: Record<string, unknown>, exec: { signal: AbortSignal; agent?: { session?: unknown } }) {
           if (exec.signal.aborted) throw new Error(`灵枢 ${tool.name} 已取消`)
           // B 治本批（2026-10-06）：agent 直调工具的转发面把**运行期会话**注入
           // **写归因调用**——env（MDCG_SESSION）取消后，请求声明即归因唯一来源
@@ -271,7 +272,15 @@ export async function registerLingshuTools(
           // 判据单点在 lib/session_state.ts 的 attributeSession：只注入
           // mdcg_remember 与 cg(op=write) 两个写面；读面（视图过滤）/ op 特化语义
           // 一律不动。命中且未显式声明时返回新对象，否则原样透传。
-          const forwarded = attributeSession(tool.name, args as Record<string, unknown>)
+          const write = tool.name === 'mdcg_remember' || (tool.name === 'cg' && args.op === 'write')
+          let forwarded = args
+          if (write && !(typeof args.session === 'string' && args.session.trim())) {
+            if (opts.sessionIdentity) {
+              const sid = await opts.sessionIdentity.resolve(exec.agent?.session)
+              if (opts.sessionIdentity.enabled() && !sid) throw new Error('会话身份未就绪，写入暂停；请检查身份解析告警后重试')
+              forwarded = { ...args, session: sid || UNASSIGNED_SESSION }
+            } else forwarded = attributeSession(tool.name, args)
+          }
           const result = await bridge.callTool(tool.name, forwarded, exec.signal)
           if (exec.signal.aborted) throw new Error(`灵枢 ${tool.name} 已取消`)
           if (result.isError) {
