@@ -8,6 +8,7 @@
  * 故：概览页不得用 full=true；检索不得在进页面时自动发；列表必须分页 + 缓存 + 可中止。
  */
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -50,4 +51,43 @@ test('P5 慢请求可中止且**不覆盖调用方信号**（issue #925）', () 
     '不得再出现「展开 options 后直接赋 signal」的覆盖写法')
   assert.ok(app.includes('signal:histCtrl.signal'), '历史/检索请求需把 signal 传下去')
   assert.ok(app.includes('histCtrl.abort()'), '新请求要先中止旧的')
+})
+
+test('P6 空快照只说明状态卡为空，身份档案由用户主动打开', async () => {
+  const source = app.slice(app.indexOf('  async function memory(token, compose) {'), app.indexOf('  const presets = {'))
+  for (const state of [null, { p_trust: 0 }, new Error('fixture unavailable')]) {
+    type Element = { innerHTML?: string; textContent?: string; onclick?: () => void }
+    const elements = new Map<string, Element>(), calls: string[] = [], routes: string[] = []
+    const $ = (id: string) => {
+      if (!elements.has(id)) elements.set(id, {})
+      return elements.get(id)!
+    }
+    await runInNewContext(source + '\nmemory(1, false)', {
+      $, generation: 1, title: () => '', loading: () => '', t: String, esc: String,
+      bindNodes: () => {}, feedRows: () => '', navigate: (page: string) => routes.push(page),
+      errorHTML: (e: Error) => e.message,
+      call: async (_tool: string, args: { op: string; action: string }) => {
+        calls.push(args.op + '/' + args.action)
+        if (args.op !== 'self_state') return {}
+        if (state instanceof Error) throw state
+        return { state }
+      },
+    })
+    assert.deepEqual(calls, ['self_state/snapshot', 'review/list', 'recent/list'])
+    assert.deepEqual(routes, [])
+    const html = $('sec-self').innerHTML ?? ''
+    if (state === null) {
+      assert.match(html, /当前主体暂无自我状态卡/)
+      assert.match(html, /不代表身份锚点或自我层记忆为空/)
+      assert.match(html, /id="open-self-profile"/)
+      $('open-self-profile').onclick!()
+      assert.deepEqual(routes, ['self'])
+    } else if (state instanceof Error) {
+      assert.equal(html, state.message)
+      assert.equal($('self-badge').textContent, '读取失败')
+    } else {
+      assert.match(html, />0<\/span>/)
+      assert.doesNotMatch(html, /open-self-profile/)
+    }
+  }
 })

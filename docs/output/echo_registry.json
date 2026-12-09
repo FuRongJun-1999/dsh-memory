@@ -70,6 +70,16 @@
     "架构": "dsh-memory-0.12.0",
     "本投影": "中文默认召回"
    }
+  },
+  {
+   "id": "issue-1117-self-state-empty",
+   "source": "ui/minimal/payload/web/app.js",
+   "echo": "docs/output/echo/issue-1117-self-state-empty.md",
+   "anchors": {
+    "理论": "状态与身份分离-v1",
+    "架构": "dsh-memory-0.12.0",
+    "本投影": "issue-1117-self-state-empty"
+   }
   }
  ]
 }
