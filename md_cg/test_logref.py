@@ -337,16 +337,24 @@ def guard_boundary(tmp: str) -> None:
              ("tempdir 之外", os.path.dirname(tempfile.gettempdir()), tr),
              ("转写根自身", tr, tr),
              ("转写根的**大小写变体**", tr.upper(), tr),
-             ("活库形态尾段", os.path.join(tmp, "AEIS", "data", "mdcg"), tr)]
+             ("活库形态尾段", os.path.join(tmp, "AEIS", "data", "mdcg"), tr),
+             ("活库形态小写", os.path.join(tmp, "aeis", "data", "mdcg"), tr),
+             ("活库形态混合大小写", os.path.join(tmp, "AeIs", "Data", "MdCg"), tr)]
     for label, r, t in cases:
         try:
             TOOL.guard_root(r, t)
             ck("0a[拒绝 %s]" % label, False, "未拒：%r" % (r,))
         except ValueError:
             ck("0a[拒绝 %s]" % label, True)
-    ck("0b[normcase 判据存在] 大小写变体的归一结果相等",
-       TOOL._norm(tr) == TOOL._norm(tr.upper()),
-       (TOOL._norm(tr), TOOL._norm(tr.upper())))
+    # normcase 在 Windows 折叠大小写，在 POSIX 保留；不能把 Windows 语义套给 Linux。
+    expected = os.path.normcase(os.path.realpath(os.path.abspath(tr.upper())))
+    ck("0b[normcase 判据存在] 大小写变体遵从宿主路径语义",
+       TOOL._norm(tr.upper()) == expected, (TOOL._norm(tr.upper()), expected))
+    if os.name != "nt":
+        case_variant = os.path.join(tmp, "G0", "TR")
+        ck("0b[POSIX不同路径] 同一临时根下大小写不同的路径不误拦",
+           TOOL._norm(tr) != TOOL._norm(case_variant)
+           and bool(TOOL.guard_root(case_variant, tr)))
     ck("0c[放行] tempfile 之下的库根", bool(TOOL.guard_root(lib, tr)))
 
 

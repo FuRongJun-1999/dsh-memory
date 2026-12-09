@@ -318,13 +318,16 @@ def g_p():
         with _mode("confirm"):
             o1 = pipe.execute(cg, {"content_kind": "text", "content": PLAIN % "对拍",
                                    "layer": "knowledge", "node_id": "p_a1"})
+            # 等待前一次提交的异步索引落盘；切档观测区间内仍比较全部文件。
+            cg.flush()
             fp_run = _fingerprint(cg.root)
         with _mode(second):
             fp_sw = _fingerprint(cg.root)
             ok(fp_run == fp_sw,
                "P 切档本身零写入：库盘面指纹跨 confirm→%s 切换逐位相同"
                "（%d 文件）" % (second, len(fp_run)),
-               sorted(set(fp_run) ^ set(fp_sw))[:4])
+               sorted(k for k in set(fp_run) | set(fp_sw)
+                      if fp_run.get(k) != fp_sw.get(k))[:4])
             ok(autonomy_modes.mode() == second,
                "P 切档锚不空转：切到 %s 后 mode() 读回 %s（命中控值）"
                % (second, second), autonomy_modes.mode())
@@ -358,6 +361,7 @@ def g_p():
             r1 = mod.recalc(cg, apply=True, min_delta=0.0001, **kw)
             fm1 = _strip(dict((cg.get("pe_1") or {}).get("frontmatter") or {}))
             rb = mod.rollback(cg)           # 既有回滚（设计 §四 第 4 条）
+        cg.flush()  # 回滚/重算的在途索引先完成，再观察纯切档。
         fp_run = _fingerprint(cg.root)
         with _mode("full"):
             fp_sw = _fingerprint(cg.root)
