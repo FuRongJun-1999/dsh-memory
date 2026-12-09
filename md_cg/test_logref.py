@@ -895,6 +895,7 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
     cg = open_lib(lib, can_write=False)
     try:
         stale = readable = 0
+        stale_ids = []
         for nid in old_ids:
             node = cg.get(nid)
             _kd, ref = refindex.ref_of(node)
@@ -903,6 +904,7 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
                 readable += 1
                 if got.get("hash_match") is False:
                     stale += 1
+                    stale_ids.append(nid)
         ck("7g[无静默/stale] 旧条目仍**可读**（text 取回）且按哈希判为 stale，计数非零",
            stale > 0 and readable > 0, (stale, readable, len(old_ids)))
         print("      [P2④ 插入后·重跑前] 旧节点 %d 条：可读 %d · 判 stale %d（计数非零=%s）"
@@ -934,7 +936,9 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
 
         # ---- 生产读面（mcp_server op=ref action=read）：同一单点 read_ref + 两层状态 ----
         from md_cg.mcp_server import call_tool
-        nid0 = (_res4[0][0].get("id") if _res4 else None)
+        # 必须选已被插话影响的旧节点；搜索第一条可能是新插入的正常节点。
+        # 按 id 固定选择，不依赖搜索分数或路径哈希在不同平台的排序。
+        nid0 = sorted(stale_ids)[0] if stale_ids else None
         _kd, ref0 = refindex.ref_of(cg.get(nid0))
         lines4 = _read_lines(tp)
         want0 = "\n".join(lines4[max(0, int(ref0["lineno"]) - 1):max(0, int(ref0["end"]))])
