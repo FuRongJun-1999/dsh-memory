@@ -847,4 +847,3 @@ function cacheSet(key,value){
   $('theme').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('lingshu.theme',next);}catch{}};
   window.addEventListener('hashchange',()=>navigate(location.hash.slice(1))); void boot();
 })();
-
