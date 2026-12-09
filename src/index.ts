@@ -60,7 +60,9 @@ import { MdcgClient } from './lib/mdcg_client.js'
 // 可用 env MDCG_PYTHON 覆盖；此前写死 'python' 使 Linux/macOS 首装即挂。
 import { defaultPython, selfCheckCommand } from './lib/python_path.js'
 import { stripLoneSurrogates, truncateSafe } from './lib/prompt_safety.js'   // issue #762：模型可见文本截断/清洗
-import { describeDataPaths, migrateLegacyData, mdcgRoot, repoRoot } from './lib/datapath.js'
+import { describeDataPaths, migrateLegacyData, mdcgRoot, repoRoot, stateRoot } from './lib/datapath.js'
+import { SetupWorkflow } from './lib/setup_workflow.js'
+import { SetupImport } from './lib/setup_import.js'
 // 写入凭据密钥环（首启引导）：显式配置 → ~/.mdcg/token → 首启自动签发。
 import { auxRoot, defaultKeyringPath, resolveToken, type TokenResolution } from './lib/token_store.js'
 
@@ -325,6 +327,12 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       env: mdcgEnv,
       timeoutMs: config.toolCallTimeoutMs,
       maxRetryDelayMs: config.maxRetryDelayMs,
+    })
+    mdcg.bridge.installCallGate(execute => {
+      const workflow = new SetupWorkflow(stateRoot(), JSON.stringify([resolvedRoot, config.mdcg.tenant, config.mdcg.actor]), execute)
+      Object.defineProperty(config, 'setupWorkflow', { value: workflow, enumerable: false })
+      Object.defineProperty(config, 'setupImport', { value: new SetupImport(config.python, workflow), enumerable: false })
+      return (name, args) => workflow.intercept(name, args)
     })
     // 数据面迁出插件包（issue #18 相邻问题）：旧版把运行时数据与路径配置写在包内
     // `<pkg>/data`，pnpm 更新会连目录一起替换（实机实证：data/ 54 文件 → 0，

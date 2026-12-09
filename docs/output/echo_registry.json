@@ -1,85 +1,95 @@
 {
- "schema": 1,
- "deliverables": [
-  {
-   "id": "ui-minimal",
-   "source": "docs/UI_极简前端.md",
-   "echo": "docs/output/echo/ui-minimal.md",
-   "anchors": {
-    "理论": "v1.1",
-    "架构": "v0.9.14",
-    "本投影": "v0.11.3"
-   }
-  },
-  {
-   "id": "context-cohesion",
-   "source": "md_cg/cohesion.py",
-   "echo": "docs/output/echo/context-cohesion.md",
-   "anchors": {
-    "理论": "v3.4",
-    "架构": "上下文管理研究v2",
-    "本投影": "v1"
-   }
-  },
-  {
-   "id": "issue-1085-review-proof",
-   "source": "README.md",
-   "echo": "docs/output/echo/issue-1085-review-proof.md",
-   "anchors": {
-    "理论": "review-proof-fail-closed-v1",
-    "架构": "0.11.3",
-    "本投影": "issue-1085-local-patch"
-   }
-  },
-  {
-   "id": "dsh-rc5-compat",
-   "source": "README.md",
-   "echo": "docs/output/echo/dsh-rc5-compat.md",
-   "anchors": {
-    "理论": "compatibility-check-v1",
-    "架构": "0.11.3",
-    "本投影": "2026-12-02"
-   }
-  },
-  {
-   "id": "beginner-memory-guide",
-   "source": "docs/新手指南_让灵枢记住并找回.md",
-   "echo": "docs/output/echo/beginner-memory-guide.md",
-   "anchors": {
-    "理论": "图书馆入门教学",
-    "架构": "dsh-memory-0.11.4",
-    "本投影": "2026-12-03-draft"
-   }
-  },
-  {
-   "id": "companion-integration-tutorial",
-   "source": "docs/mdcg/通用接线教程_自我关系情绪与上下文隔离_v0.1.md",
-   "echo": "docs/output/echo/companion-integration-tutorial.md",
-   "anchors": {
-    "理论": "智能论3.4",
-    "架构": "自我层与护栏宪章v2.0",
-    "本投影": "通用接线教程v0.1"
-   }
-  },
-  {
-   "id": "0.12.0-default-recall",
-   "source": "CHANGELOG.md",
-   "echo": "docs/output/echo/0.12.0-default-recall.md",
-   "anchors": {
-    "理论": "#1101检索装包作答分离",
-    "架构": "dsh-memory-0.12.0",
-    "本投影": "中文默认召回"
-   }
-  },
-  {
-   "id": "issue-1119-session-identity",
-   "source": "docs/architecture/会话身份与工作日常分离_v0.1.md",
-   "echo": "docs/output/echo/issue-1119-session-identity.md",
-   "anchors": {
-    "理论": "s5确定性五元组-v1",
-    "架构": "dsh-memory-0.12.0",
-    "本投影": "issue-1119-session-identity"
-   }
-  }
- ]
+  "schema": 1,
+  "deliverables": [
+    {
+      "id": "ui-minimal",
+      "source": "docs/UI_极简前端.md",
+      "echo": "docs/output/echo/ui-minimal.md",
+      "anchors": {
+        "理论": "v1.1",
+        "架构": "v0.9.14",
+        "本投影": "v0.11.3"
+      }
+    },
+    {
+      "id": "context-cohesion",
+      "source": "md_cg/cohesion.py",
+      "echo": "docs/output/echo/context-cohesion.md",
+      "anchors": {
+        "理论": "v3.4",
+        "架构": "上下文管理研究v2",
+        "本投影": "v1"
+      }
+    },
+    {
+      "id": "issue-1085-review-proof",
+      "source": "README.md",
+      "echo": "docs/output/echo/issue-1085-review-proof.md",
+      "anchors": {
+        "理论": "review-proof-fail-closed-v1",
+        "架构": "0.11.3",
+        "本投影": "issue-1085-local-patch"
+      }
+    },
+    {
+      "id": "dsh-rc5-compat",
+      "source": "README.md",
+      "echo": "docs/output/echo/dsh-rc5-compat.md",
+      "anchors": {
+        "理论": "compatibility-check-v1",
+        "架构": "0.11.3",
+        "本投影": "2026-12-02"
+      }
+    },
+    {
+      "id": "beginner-memory-guide",
+      "source": "docs/新手指南_让灵枢记住并找回.md",
+      "echo": "docs/output/echo/beginner-memory-guide.md",
+      "anchors": {
+        "理论": "图书馆入门教学",
+        "架构": "dsh-memory-0.11.4",
+        "本投影": "2026-12-03-draft"
+      }
+    },
+    {
+      "id": "companion-integration-tutorial",
+      "source": "docs/mdcg/通用接线教程_自我关系情绪与上下文隔离_v0.1.md",
+      "echo": "docs/output/echo/companion-integration-tutorial.md",
+      "anchors": {
+        "理论": "智能论3.4",
+        "架构": "自我层与护栏宪章v2.0",
+        "本投影": "通用接线教程v0.1"
+      }
+    },
+    {
+      "id": "0.12.0-default-recall",
+      "source": "CHANGELOG.md",
+      "echo": "docs/output/echo/0.12.0-default-recall.md",
+      "anchors": {
+        "理论": "#1101检索装包作答分离",
+        "架构": "dsh-memory-0.12.0",
+        "本投影": "中文默认召回"
+      }
+    },
+    {
+      "id": "issue-1117-self-state-empty",
+      "source": "ui/minimal/payload/web/app.js",
+      "echo": "docs/output/echo/issue-1117-self-state-empty.md",
+      "anchors": {
+        "理论": "状态与身份分离-v1",
+        "架构": "dsh-memory-0.12.0",
+        "本投影": "issue-1117-self-state-empty"
+      }
+    },
+    {
+      "id": "issue-1119-session-identity",
+      "source": "docs/architecture/会话身份与工作日常分离_v0.1.md",
+      "echo": "docs/output/echo/issue-1119-session-identity.md",
+      "anchors": {
+        "理论": "s5确定性五元组-v1",
+        "架构": "dsh-memory-0.12.0",
+        "本投影": "issue-1119-session-identity"
+      }
+    }
+  ]
 }
