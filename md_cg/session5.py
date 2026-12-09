@@ -77,6 +77,26 @@ def slug_workspace(path):
     return p
 
 
+def first_user_text(event):
+    if not isinstance(event, dict) or event.get("type") != "user/message":
+        return None
+    data = event.get("data") or {}
+    source = data.get("source") or {}
+    if not isinstance(source, dict) or source.get("kind", "user") != "user" or source.get("form") == "relay":
+        return None
+    content = data.get("content")
+    if isinstance(content, str):
+        text = content
+    elif isinstance(content, list):
+        text = "\n".join(x["text"] for x in content if isinstance(x, dict)
+                         and x.get("type") == "text" and isinstance(x.get("text"), str) and x["text"])
+    else:
+        return None
+    if not text.strip() or any(text.lstrip().startswith(p) for p in _SYS_INJECT_PREFIXES):
+        return None
+    return text
+
+
 def digest_message(first_message):
     """决定②：首条 user 消息原文截断 SESSION5_MSG_MAX 字符 → sha1 前 12 位。"""
     raw = str(first_message or "")[:SESSION5_MSG_MAX]
@@ -246,17 +266,8 @@ def read_session_file(path):
         return None, None, "no_session_header"
     users.sort(key=lambda x: x.get("seq") or 0)
     for u in users:
-        d = u.get("data") or {}
-        c = d.get("content")
-        parts = []
-        if isinstance(c, list):
-            for x in c:
-                if isinstance(x, dict) and x.get("type") == "text":
-                    parts.append(str(x.get("text") or ""))
-        elif isinstance(c, str):
-            parts = [c]
-        txt = "\n".join(p for p in parts if p)
-        if txt and not any(txt.lstrip().startswith(p) for p in _SYS_INJECT_PREFIXES):
+        txt = first_user_text(u)
+        if txt is not None:
             return hdr, txt, None
     return hdr, None, "no_real_user_message"
 

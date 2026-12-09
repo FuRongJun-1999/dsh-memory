@@ -53,6 +53,7 @@ import { homedir } from 'node:os'
 import { LingshuBridge, type McpCallResult } from './bridge.js'
 import { registerLingshuTools, type ToolSelection } from './tools.js'
 import { installMemoryHooks, type MemoryHooksOptions } from './hooks.js'
+import { SessionIdentityResolver, pythonSessionLoader } from './lib/session_identity.js'
 // LIB 本地库：角色扮演网页 / 互维维护 / 白箱 LLM 适配器统一收在 src/lib/。
 import { MdcgClient } from './lib/mdcg_client.js'
 // 解释器解析（issue #19）：默认值按平台取（Windows: python / 其它: python3），
@@ -457,6 +458,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     }
   }
 
+  const sessionIdentity = new SessionIdentityResolver(
+    pythonSessionLoader(config.python, config.env), { ...process.env, ...config.env },
+    (message) => ctx.logger.warn(message))
   const disposers: Array<() => void> = []
   let toolsPoll: NodeJS.Timeout | null = null
   try {
@@ -468,6 +472,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       try {
         const dispose = await registerLingshuTools(ctx, bridge, {
           selection: config.tools,
+          sessionIdentity,
           // 工具名口径（2026-10-19 设计者裁定 A）：**不加任何前缀**——全端与 MCP 服务同名为
       // `cg` / `stg` / `mdcg_*`。此前按 `${config.serverName}_` 拼成 `cg`，造成「同一个
       // MCP 服务、不同端看到不同工具名」的初次识别错误。serverName 仍用于内部 provider/日志标识。
@@ -495,7 +500,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       disposers.push(() => { if (toolsPoll) clearInterval(toolsPoll) })
     }
     // 自动记忆：沉淀进 md_cg 认知图（记忆唯一真源）。mdcg=null 时整体停用。
-    disposers.push(installMemoryHooks(ctx, mdcg, config.memory))
+    disposers.push(installMemoryHooks(ctx, mdcg, config.memory, sessionIdentity))
     // 角色扮演网页（同源挂载 /roleplay）：生成能力走可选「身体」后端（capability），
     // 转录/历史/翻译/落图走大脑（mdcg）。capability=null 时生成接口 fail-closed。
     mountRoleplayWeb(ctx, capability, config, disposers, mdcg)

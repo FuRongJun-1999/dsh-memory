@@ -13,7 +13,7 @@ test('真实 MCP 库：人格预览未入库，批准后写入并在 identity pr
  const root=mkdtempSync(join(tmpdir(),'lingshu-real-import-'))
  let client:MdcgClient|undefined
  try{
-  const isolated:any={...process.env,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1',MDCG_AUX_ROOT:join(root,'support'),MDCG_TOKEN_FILE:join(root,'tokens.json'),MDCG_STATE_ROOT:join(root,'state'),MDCG_TOKEN:''}
+  const isolated:any={...process.env,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1',MDCG_AUX_ROOT:join(root,'support'),MDCG_TOKEN_FILE:join(root,'tokens.json'),MDCG_STATE_ROOT:join(root,'state'),MDCG_TOKEN:'',MDCG_REVIEW_CHANNELS:'subagent',MDCG_REVIEWERS:'reflect,verify,human'}
   const raw=execFileSync(python,['-X','utf8','-c',"import json;from md_cg.tokens import issue;print(json.dumps(issue('designer',actor='onboarding-test',clearance='private',ops_allow=['read','write','identity']),ensure_ascii=False))"],{env:isolated,encoding:'utf8',timeout:15000})
   const token=JSON.parse(raw).token
   assert.ok(token)

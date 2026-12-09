@@ -52,7 +52,9 @@ jobs:
       # 在这里恒红 `ModuleNotFoundError: No module named 'yaml'`，属依赖面不一致，
       # 不是被测缺陷）。两个 job 的依赖面保持同款。
       - name: 依赖（scripts/test_injection_chain 需要 pyyaml）
-        run: python -m pip install pyyaml
+        run: python -m pip install pyyaml zstandard
+      - name: TypeScript 行为回归（含会话身份跨进程复算）
+        run: node --import tsx --test "test/*.test.ts"
       # 全量套件包含需要 release 二进制的 Rust / Hive 守卫；裸 runner 没有
       # 工作区缓存，必须在测试前显式构建，否则会把“未构建”误报成代码失败。
       - name: 构建 Rust release 二进制

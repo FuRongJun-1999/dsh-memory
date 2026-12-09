@@ -112,8 +112,10 @@ def guard_root(root: str, transcript_root: str) -> str:
     # 活库（AEIS 私有库）按**仓内既有约定**的相对形态认（`AEIS/data/mdcg`，见
     # docs/mdcg/ 多份裁定单）——不写盘符：换盘/换机/CI 上绝对形态不同，写死只会
     # 变成假阴性。尾段比对是**第二道**（第一道「必须在 tempdir 之下」已能拦它）。
-    live_tail = os.path.normcase(os.path.join("aeis", "data", "mdcg"))
-    if r == live_tail or r.endswith(os.sep + live_tail):
+    # 约定目录名大小写无关；路径同一性仍由 _norm 按宿主文件系统语义判定。
+    live_tail = os.path.join("aeis", "data", "mdcg").casefold()
+    live_name = r.casefold()
+    if live_name == live_tail or live_name.endswith(os.sep + live_tail):
         raise ValueError("拒绝：库根命中活库（AEIS 私有库，…/AEIS/data/mdcg）：%s" % r)
     repo = _norm(REPO_ROOT)
     if r == repo or r.startswith(repo + os.sep):

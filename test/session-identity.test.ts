@@ -1,0 +1,161 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { SessionIdentityResolver, pythonSessionLoader } from '../src/lib/session_identity.js'
+import { makeSession5 } from '../src/lib/session5.js'
+import { installMemoryHooks } from '../src/hooks.js'
+import { registerLingshuTools } from '../src/tools.js'
+
+const id = 'session-11111111-1111-4111-8111-111111111111'
+const header = { type: 'session', id, createdAt: 1700000000123, cwd: '/fixture/project' }
+const user = (seq: number, text: string, source = { kind: 'user' }) => ({
+  seq, type: 'user/message', data: { source, content: [{ type: 'text', text }] },
+})
+const first = '  原始首句🐳'.repeat(180)
+const expected = makeSession5('dsh', 'agent', header.cwd, 1700000000, first)
+const env = { MDCG_SESSION5: '1' }
+
+function withRoot(t: test.TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 's5-fixture-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  return root
+}
+
+test('I1 首句尚未落盘，创建时间和工作区取持久化头；不读当前时钟、cwd或UUID摘要', async (t) => {
+  const root = withRoot(t)
+  const resolver = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env)
+  const host = { id, header }
+  resolver.observe(host, user(0, '<system-reminder>injected</system-reminder>'))
+  resolver.observe(host, user(1, 'relay', { kind: 'plugin' }))
+  resolver.observe(host, user(2, first))
+  assert.equal(await resolver.resolve(host), expected)
+  assert.equal(await resolver.resolve({ id }), expected)
+})
+
+test('I2 真 Python 多帧会话文件重建；清缓存/重载后身份与A2解析器一致', async (t) => {
+  const root = withRoot(t)
+  const records = [header, user(0, '<system-reminder>x'), user(1, first), user(2, 'later')]
+  execFileSync('python', ['-X', 'utf8', '-c',
+    'import json,sys,pathlib,zstandard; root=pathlib.Path(sys.argv[1]); rows=json.loads(sys.stdin.read()); p=root/"arbitrary-workspace"/rows[0]["id"]/"session.v4.jsonl.zstd"; p.parent.mkdir(parents=True); p.write_bytes(b"".join(zstandard.ZstdCompressor().compress((json.dumps(r,ensure_ascii=False)+"\\n").encode("utf-8")) for r in rows))', root],
+    { input: JSON.stringify(records), encoding: 'utf8' })
+  const create = () => new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env)
+  assert.equal(await create().resolve({ id }), expected)
+  assert.equal(await create().resolve({ id, header }), expected)
+  const a2 = execFileSync('python', ['-X', 'utf8', '-c',
+    'from md_cg.session5 import session5_resolve; import sys; print(session5_resolve(sys.argv[1],sessions_root=sys.argv[2]))', id, root], { encoding: 'utf8' }).trim()
+  assert.equal(a2, expected)
+})
+
+test('I3 缺起点事件/缺头时失败可重试，不用后来首句或负缓存', async (t) => {
+  const root = withRoot(t)
+  const messages: string[] = []
+  const resolver = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env, (m) => messages.push(m))
+  const host = { id, header }
+  resolver.observe(host, user(4, '后来消息'))
+  assert.equal(await resolver.resolve(host), '')
+  assert.equal(await resolver.resolve(host), '')
+  assert.equal(messages.length, 1)
+  resolver.observe(host, user(0, first))
+  assert.equal(await resolver.resolve(host), expected)
+  const missing = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env)
+  missing.observe({ id }, user(0, first))
+  assert.equal(await missing.resolve({ id }), '')
+  assert.equal(await missing.resolve(host), expected)
+})
+
+test('I4 默认关闭、合法s5透传；失败不缓存，並发去重且会话隔离', async () => {
+  let count = 0
+  const resolver = new SessionIdentityResolver(async (input) => {
+    count++; await new Promise((r) => setImmediate(r))
+    return { session: makeSession5('dsh', input.unit, header.cwd, 1700000000, input.id) }
+  }, { ...env, MDCG_SESSION5_UNITS: 'session-=agent;session-111=maintainer;bad' })
+  const [a, b, c] = await Promise.all([resolver.resolve({ id }), resolver.resolve({ id }), resolver.resolve({ id: id.replaceAll('1', '2') })])
+  assert.equal(a, b); assert.notEqual(a, c); assert.equal(count, 2); assert.match(a, /^s5.dsh.maintainer/)
+  assert.equal(await resolver.resolve({ id: expected }), expected)
+  const off = new SessionIdentityResolver(async () => { throw Error('must not call') }, {})
+  assert.equal(await off.resolve({ id }), id)
+})
+
+function hooks(identity: SessionIdentityResolver) {
+  const handlers = new Map<string, Function[]>()
+  const writes: string[] = [], reads: string[] = [], recent: string[] = []
+  const graph = { isReady: () => true, remember: async (_: unknown, extra: any) => { writes.push(extra.session) },
+    read: async () => null, recentAdd: async (_: unknown, __: unknown, meta: any) => { recent.push(meta.session) },
+    sessionRecall: async (sid: string) => { reads.push(sid); return { recent: [], nodes: [] } },
+    timeline: async () => ({ items: [] }), get: async () => null }
+  const ctx = { logger: { info() {}, warn() {} }, on(name: string, fn: Function) {
+    handlers.set(name, [...handlers.get(name) || [], fn])
+  } }
+  installMemoryHooks(ctx as never, graph as never, { userMessage: true, assistantMessage: false, toolResult: false,
+    autoRecall: true, importance: .6, desensitize: false, turnReminder: false,
+    auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity)
+  return { writes, reads, recent,
+    send(session: unknown, event: unknown) { for (const fn of handlers.get('session/event') || []) fn(session, event) },
+    async assemble(session: unknown) { const a = { contexts: [], variables: {} }; for (const fn of handlers.get('system-prompt/assemble') || []) await fn(a, { agent: { session } }, async () => a) },
+  }
+}
+
+test('I5 真实hook自动写入、窗口与assemble使用同一解析身份，交错会话不串台', async (t) => {
+  const root = withRoot(t)
+  const resolver = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env)
+  const h = hooks(resolver), host = { id, header }
+  const other = { id: id.replaceAll('1', '2'), header: { ...header, id: id.replaceAll('1', '2') } }
+  h.send(host, user(0, first)); h.send(other, user(0, '另一会话'))
+  await h.assemble(host); await h.assemble(other)
+  assert.deepEqual(h.writes.sort(), [expected, makeSession5('dsh', 'agent', header.cwd, 1700000000, '另一会话')].sort())
+  assert.deepEqual(h.reads, [expected, makeSession5('dsh', 'agent', header.cwd, 1700000000, '另一会话')])
+  assert.deepEqual(h.recent.sort(), h.writes)
+})
+
+test('I6 工具实际注册执行：按本次agent会话写入，读面/显式目标不改；无身份拒写', async () => {
+  const definitions: any[] = [], calls: any[] = []
+  const identity = new SessionIdentityResolver(async (input) => ({ session: input.id === id ? expected : null }), env)
+  const bridge = { listTools: async () => [{ name: 'cg', description: 'fixture', inputSchema: { type: 'object', properties: {} } }],
+    callTool: async (...args: any[]) => { calls.push(args); return { content: [], isError: false } } }
+  const ctx = { tools: { register(definition: any) { definitions.push(definition); return () => {} } }, logger: { info() {} } }
+  await registerLingshuTools(ctx as never, bridge as never, { selection: 'all', toolPrefix: '', legacyAliases: false, sessionIdentity: identity })
+  const execute = definitions[0].execute, signal = new AbortController().signal
+  await execute({ op: 'write' }, { signal, agent: { session: { id } } })
+  assert.equal(calls[0][1].session, expected)
+  await execute({ op: 'read' }, { signal, agent: { session: { id } } }); assert.equal(calls[1][1].session, undefined)
+  await execute({ op: 'write', session: 'explicit-target' }, { signal }); assert.equal(calls[2][1].session, 'explicit-target')
+  await assert.rejects(execute({ op: 'write' }, { signal, agent: { session: { id: 'unknown' } } }), /身份未就绪/)
+  assert.equal(calls.length, 3)
+})
+
+test('I7 身份故障暂存事件，恢复后assemble补写一次；未就绪时不读全库', async () => {
+  let available = false
+  const identity = new SessionIdentityResolver(async () => available ? { session: expected } : { session: null, reason: 'zstandard_missing' }, env)
+  const h = hooks(identity), host = { id, header }
+  h.send(host, user(0, first)); await h.assemble(host)
+  assert.equal(h.writes.length, 0); assert.equal(h.reads.length, 0)
+  available = true; await h.assemble(host); await h.assemble(host)
+  assert.deepEqual(h.writes, [expected]); assert.deepEqual(h.recent, [expected])
+})
+
+test('I8 Python解析器拒绝冲突/损坏/缺依赖；人工首句不能被插件消息或relay替代', () => {
+  const out = execFileSync('python', ['-X', 'utf8', '-c', [
+    'import json,sys,tempfile,pathlib,os',
+    'from unittest.mock import patch',
+    'from md_cg.session_identity import resolve_identity',
+    'from md_cg.session5 import first_user_text',
+    'a=json.loads(sys.stdin.read()); root=tempfile.TemporaryDirectory(); os.environ["MDCG_DSH_SESSIONS_ROOT"]=root.name',
+    'base={"id":a["id"],"header":a["header"],"events":[a["user"]]}',
+    'good=resolve_identity(base); assert good["session"]',
+    'assert first_user_text({**a["user"],"data":{"source":{"kind":"plugin"},"content":"wrong"}}) is None',
+    'assert first_user_text({**a["user"],"data":{"source":{"kind":"user","form":"relay"},"content":"wrong"}}) is None',
+    'assert resolve_identity({**base,"events":[{**a["user"],"seq":2}]})["reason"]=="event_prefix_missing"',
+    'assert resolve_identity({**base,"header":{**a["header"],"createdAt":0}})["reason"]=="header_incomplete"',
+    'assert resolve_identity({**base,"header":{**a["header"],"id":"wrong"}})["reason"]=="header_id_mismatch"',
+    'p=pathlib.Path(root.name)/"ws"/a["id"]/"session.v4.jsonl.zstd";p.parent.mkdir(parents=True);p.write_bytes(b"bad")',
+    'with patch.dict(sys.modules,{"zstandard":None}): assert resolve_identity(base)["reason"]=="zstandard_missing"',
+    'assert resolve_identity(base)["reason"].startswith("session_read_failed")',
+    'import zstandard; p.write_bytes(zstandard.ZstdCompressor().compress((json.dumps({**a["header"],"cwd":"/other"})+chr(10)).encode()))',
+    'assert resolve_identity(base)["reason"]=="header_conflict"',
+    'print("8 failure/filter assertions passed")',
+  ].join('\n')], { input: JSON.stringify({ id, header, user: user(0, first) }), encoding: 'utf8' })
+  assert.match(out, /assertions passed/)
+})

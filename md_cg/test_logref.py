@@ -337,16 +337,24 @@ def guard_boundary(tmp: str) -> None:
              ("tempdir 之外", os.path.dirname(tempfile.gettempdir()), tr),
              ("转写根自身", tr, tr),
              ("转写根的**大小写变体**", tr.upper(), tr),
-             ("活库形态尾段", os.path.join(tmp, "AEIS", "data", "mdcg"), tr)]
+             ("活库形态尾段", os.path.join(tmp, "AEIS", "data", "mdcg"), tr),
+             ("活库形态小写", os.path.join(tmp, "aeis", "data", "mdcg"), tr),
+             ("活库形态混合大小写", os.path.join(tmp, "AeIs", "Data", "MdCg"), tr)]
     for label, r, t in cases:
         try:
             TOOL.guard_root(r, t)
             ck("0a[拒绝 %s]" % label, False, "未拒：%r" % (r,))
         except ValueError:
             ck("0a[拒绝 %s]" % label, True)
-    ck("0b[normcase 判据存在] 大小写变体的归一结果相等",
-       TOOL._norm(tr) == TOOL._norm(tr.upper()),
-       (TOOL._norm(tr), TOOL._norm(tr.upper())))
+    # normcase 在 Windows 折叠大小写，在 POSIX 保留；不能把 Windows 语义套给 Linux。
+    expected = os.path.normcase(os.path.realpath(os.path.abspath(tr.upper())))
+    ck("0b[normcase 判据存在] 大小写变体遵从宿主路径语义",
+       TOOL._norm(tr.upper()) == expected, (TOOL._norm(tr.upper()), expected))
+    if os.name != "nt":
+        case_variant = os.path.join(tmp, "G0", "TR")
+        ck("0b[POSIX不同路径] 同一临时根下大小写不同的路径不误拦",
+           TOOL._norm(tr) != TOOL._norm(case_variant)
+           and bool(TOOL.guard_root(case_variant, tr)))
     ck("0c[放行] tempfile 之下的库根", bool(TOOL.guard_root(lib, tr)))
 
 
@@ -887,6 +895,7 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
     cg = open_lib(lib, can_write=False)
     try:
         stale = readable = 0
+        stale_ids = []
         for nid in old_ids:
             node = cg.get(nid)
             _kd, ref = refindex.ref_of(node)
@@ -895,6 +904,7 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
                 readable += 1
                 if got.get("hash_match") is False:
                     stale += 1
+                    stale_ids.append(nid)
         ck("7g[无静默/stale] 旧条目仍**可读**（text 取回）且按哈希判为 stale，计数非零",
            stale > 0 and readable > 0, (stale, readable, len(old_ids)))
         print("      [P2④ 插入后·重跑前] 旧节点 %d 条：可读 %d · 判 stale %d（计数非零=%s）"
@@ -926,7 +936,9 @@ def guard_p2_search_readback(tmp: str, sroot: str) -> None:
 
         # ---- 生产读面（mcp_server op=ref action=read）：同一单点 read_ref + 两层状态 ----
         from md_cg.mcp_server import call_tool
-        nid0 = (_res4[0][0].get("id") if _res4 else None)
+        # 必须选已被插话影响的旧节点；搜索第一条可能是新插入的正常节点。
+        # 按 id 固定选择，不依赖搜索分数或路径哈希在不同平台的排序。
+        nid0 = sorted(stale_ids)[0] if stale_ids else None
         _kd, ref0 = refindex.ref_of(cg.get(nid0))
         lines4 = _read_lines(tp)
         want0 = "\n".join(lines4[max(0, int(ref0["lineno"]) - 1):max(0, int(ref0["end"]))])

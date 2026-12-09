@@ -77,7 +77,8 @@ import { HookAuditRecorder, kindOf, type HookWriteRole } from './lib/hook_audit.
 // 运行期会话状态单点（B 治本批）：观测在 hooks 面，写归因注入在工具面
 // （src/tools.ts）——两处共用同一状态，见 lib/session_state.ts 头注。
 import { noteSession, UNASSIGNED_SESSION } from './lib/session_state.js'
-import { isSession5, makeSession5 } from './lib/session5.js'
+import { SessionIdentityResolver, pythonSessionLoader } from './lib/session_identity.js'
+import { defaultPython } from './lib/python_path.js'
 
 /** 自动记忆开关。 */
 export interface MemoryHooksOptions {
@@ -823,52 +824,7 @@ function sessionIdOf(raw: unknown): string {
   return typeof v === 'string' ? v.trim() : ''
 }
 
-// ---- 会话五元组接线（goal-caf158e5 第①步）----
-// 为什么需要：真实库里五元组标识 **0 条**（旧形态 82.7%），「用途」维度因此没有输入。
-// 设计：端侧在**首条用户消息**处按五元组算出标识，并记住「宿主标识 → 五元组」的映射，
-// 之后的写入与读取都用五元组；**已写入的旧标识不回填**（纪律）。
-// 开关：缺省关闭（MDCG_SESSION5=1 或 opts.session5=true 才启用）——避免在身份段取值定稿前改行为。
-const HOST_TO_S5 = new Map<string, string>()
-
-// 身份取值（选项 C：**配置里登记**，不由端侧推断、不猜）：
-//   MDCG_SESSION5_UNITS='前缀=身份;前缀=身份' —— 按宿主会话标识前缀匹配，先长后短；
-//   未匹配则回退 MDCG_UNIT；两者都无 ⇒ 'agent'（保守默认）。
-// 为什么这么设计：实测真实库五元组 0 条，而身份段语义必须由使用者决定（agent/维护者/设计者…）。
-let UNIT_MAP: Array<[string, string]> | null = null
-function unitFor(hostSid: string): string {
-  if (UNIT_MAP === null) {
-    UNIT_MAP = []
-    for (const part of String(process.env.MDCG_SESSION5_UNITS || '').split(';')) {
-      const i = part.indexOf('=')
-      if (i > 0) UNIT_MAP.push([part.slice(0, i).trim(), part.slice(i + 1).trim().toLowerCase()])
-    }
-    UNIT_MAP.sort((a, b) => b[0].length - a[0].length)
-  }
-  for (const [prefix, unit] of UNIT_MAP) if (prefix && hostSid.startsWith(prefix) && unit) return unit
-  return String(process.env.MDCG_UNIT || 'agent').trim().toLowerCase() || 'agent'
-}
-
-// 生效条件：给出宿主会话标识与首条用户消息，返回五元组标识；开关未启用或无法算出时返回空串（不猜）
-function s5For(hostSid: string, firstMessage: string): string {
-  if (!hostSid || isSession5(hostSid)) return hostSid || ''
-  const on = process.env.MDCG_SESSION5 === '1'
-  if (!on) return ''
-  const cached = HOST_TO_S5.get(hostSid)
-  if (cached) return cached
-  try {
-    const made = makeSession5(
-      'dsh',
-      unitFor(hostSid),
-      process.cwd(),
-      Math.floor(Date.now() / 1000),
-      firstMessage || hostSid,
-    )
-    HOST_TO_S5.set(hostSid, made)
-    return made
-  } catch {
-    return ''
-  }
-}
+// #1119：五元组由同一实例的会话文件解析器恢复；已写入的旧标识不回填。
 
 
 // UNASSIGNED_SESSION（会话归属未知时的显式占位常量）单点已移至
@@ -1054,7 +1010,8 @@ export function eventReceivedAt(event: unknown): number | null {
   return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t / 1000 : null
 }
 
-export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions): () => void {
+export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions,
+  identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m))): () => void {
   if (!mdcg) {
     ctx.logger.warn('dsh-memory: 认知图未启用（config.mdcg.enabled=false），自动记忆已停用')
     return () => {}
@@ -1276,7 +1233,9 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
         // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
         const hostCtx = (_ctx as unknown) as { agent?: { session?: unknown } } | undefined
         const rawSid = sessionIdOf(hostCtx?.agent?.session)
-        const sid = rawSid === '*' ? '' : (s5For(rawSid, '') || rawSid)
+        if (rawSid) await pendingEvents.get(rawSid)
+        const sid = rawSid === '*' ? '' : await identity.resolve(hostCtx?.agent?.session)
+        if (sid) drainDeferred(rawSid, hostCtx?.agent?.session, sid)
         // 会话 id 为空时，短期时间线 fail-closed；只告警一次，避免每步刷日志。
         if (!sid && !warnedEmptySid) {
           warnedEmptySid = true
@@ -1479,7 +1438,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
           // 上方既有块已先 push，本块的失败**不影响**既有块（反之亦然）。
           // 门控 = 注入面总开关 autoRecall（本 handler 的注册条件）× 本机制开关
           // contextWindow.enabled。
-          if (cwEnabled) {
+          if (cwEnabled && (!identity.enabled() || !!sid)) {
             try {
               const completeRounds = cwTurns === 12
               const win = await graph.sessionRecall(sid, completeRounds ? 13 : cwTurns,
@@ -1540,7 +1499,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     })
   }
 
-  ctx.on('session/event', (session, event: SessionEvent) => {
+  const processSessionEvent = (session: unknown, event: SessionEvent, sid: string) => {
     // H1（2026-09-30）**会话级**判据：子代理/委派子会话的自动记忆**整条会话**拦掉。
     // 位置在取 sid **之前**——子代理会话不得污染会话状态（lib/session_state.ts
     // 单点），否则顶层会话的自动召回会拿子代理的 session 去读（读错会话）。
@@ -1554,7 +1513,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     // 空串 = 宿主未给出会话标识 → **显式标注 unassigned**（H2③：不落内核的进程级
     // 随机 sess_*，也不编造宿主会话 id——见 lib/session_state.ts 的常量注释）。
     const hostSid = sessionIdOf(session)
-    const sid = hostSid ? (s5For(hostSid, '') || hostSid) : ''
+    if (identity.enabled() && !sid) return // 未恢复稳定身份，不切换到另一个桶写入
     // 观测即记录（B 治本批）：注入单点在 lib/session_state.ts——工具面
     // （src/tools.ts 的写归因转发）读同一个状态；位置不动（H1 子代理闸之后）。
     if (sid) {
@@ -1574,8 +1533,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     // 不可区分（同 kind=user、同带 rpcId），故按会话显式排除。**只门控知识面轨**
     // （三类 remember + 语义召回 + 逢十轮计数）；窗口写侧（windowEntry/noteRecent）
     // 照常——它是运行态、不进检索正排（见 docs/ops「自动记忆的会话级排除」）。
-    const excludedSession = !!sid && Array.isArray(opts.excludeSessions)
-      && isExcludedSession(sid, opts.excludeSessions)
+    const excludedSession = Array.isArray(opts.excludeSessions)
+      && (isExcludedSession(sid, opts.excludeSessions) || isExcludedSession(hostSid, opts.excludeSessions))
     if (excludedSession && (event.type === 'user/message'
         || event.type === 'assistant/message' || event.type === 'tool/result')) {
       // 只有 user/message 带 source.kind；assistant/tool 只记 reason（不留痕反而是缺口）。
@@ -1705,12 +1664,45 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
         }
       }
     }
+  }
+  let stopped = false
+  const pendingEvents = new Map<string, Promise<void>>()
+  const deferredEvents = new Map<string, SessionEvent[]>()
+  const drainDeferred = (id: string, session: unknown, sid: string) => {
+    const events = deferredEvents.get(id) || []
+    deferredEvents.delete(id)
+    if (!stopped) for (const event of events) processSessionEvent(session, event, sid)
+  }
+  ctx.on('session/event', (session, event: SessionEvent) => {
+    if (isSubagentSession(session)) {
+      processSessionEvent(session, event, '')
+      return
+    }
+    const id = sessionIdOf(session)
+    identity.observe(session, event)
+    if (!identity.enabled()) { processSessionEvent(session, event, id); return }
+    if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
+    const waiting = deferredEvents.get(id) || []
+    if (waiting.length >= 64) {
+      ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条，本条未自动写入；原文仍在宿主会话文件中')
+      return
+    }
+    waiting.push(event)
+    deferredEvents.set(id, waiting)
+    const task = (pendingEvents.get(id) || Promise.resolve()).then(async () => {
+      const sid = await identity.resolve(session)
+      if (sid) drainDeferred(id, session, sid)
+    }).catch(() => ctx.logger.warn('dsh-memory: 会话身份解析失败，本次自动记忆暂停'))
+      .finally(() => { if (pendingEvents.get(id) === task) pendingEvents.delete(id) })
+    pendingEvents.set(id, task)
   })
 
   let reported = false
   return () => {
     if (reported) return
     reported = true
+    stopped = true
+    deferredEvents.clear()
     try {
       const summary = audit.summary()
       if (summary) ctx.logger.info(summary)
