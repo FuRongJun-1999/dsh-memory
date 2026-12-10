@@ -1,7 +1,7 @@
 /** #1119：会话身份只由持久化会话头及原始事件复算；失败不缓存、不造身份。 */
 import { execFile } from 'node:child_process'
-import { delimiter } from 'node:path'
-import { repoRoot, runRoot } from './datapath.js'
+import { runRoot } from './datapath.js'
+import { mdcgChildEnv } from './python_env.js'
 import { isSession5 } from './session5.js'
 
 export type SessionResolution = { session: string | null; reason?: string }
@@ -18,8 +18,7 @@ export function pythonSessionLoader(python: string, env: Record<string, string> 
     // 原始首句走 stdin，不出现在进程 argv 或日志里；不启动 shell。
     const child = execFile(python, ['-X', 'utf8', '-m', 'md_cg.session_identity'], {
       cwd: runRoot(), timeout: 15_000, maxBuffer: 256 * 1024, encoding: 'utf8',
-      env: { ...process.env, ...env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8',
-        PYTHONPATH: [repoRoot(), env.PYTHONPATH || process.env.PYTHONPATH].filter(Boolean).join(delimiter) },
+      env: mdcgChildEnv(env),
       windowsHide: true,
     }, (err, stdout) => {
       if (err) { resolve({ session: null, reason: 'resolver_unavailable' }); return }

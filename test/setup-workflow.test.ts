@@ -116,6 +116,37 @@ test('Python 不可用时返回可识别状态和明确错误',async()=>{
   }finally{rmSync(root,{recursive:true,force:true})}
 })
 
+test('Python 状态沿用实际 config.env 合并后的 SESSION5 开关',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-python-status-'))
+  const previous=process.env.MDCG_SESSION5
+  try {
+    process.env.MDCG_SESSION5='1'
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    const importer=new SetupImport('python',f,{})
+    const status=await importer.pythonStatus()
+    assert.equal(status.sessionIdentity.enabled,true)
+  } finally {
+    if(previous===undefined) delete process.env.MDCG_SESSION5
+    else process.env.MDCG_SESSION5=previous
+    rmSync(root,{recursive:true,force:true})
+  }
+})
+
+test('Python 可用但 session5 依赖缺失时报告具体能力状态',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-python-dependency-'))
+  try {
+    writeFileSync(join(root,'zstandard.py'), "raise ImportError('blocked', name='zstandard')\n", 'utf8')
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    const importer=new SetupImport('python',f,{MDCG_SESSION5:'1',PYTHONPATH:root})
+    const status=await importer.pythonStatus()
+    assert.equal(status.available,true)
+    assert.equal(status.sessionIdentity.enabled,true)
+    assert.equal(status.sessionIdentity.available,false)
+    assert.equal(status.sessionIdentity.code,'zstandard_missing')
+    assert.match(status.message,/会话身份解析依赖不可用/)
+  } finally { rmSync(root,{recursive:true,force:true}) }
+})
+
 test('批量候选全有或全无；分页优先待审批；只清理已处理历史',async()=>{
   const root=mkdtempSync(join(tmpdir(),'lingshu-batch-test-'))
   try{

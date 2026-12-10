@@ -854,7 +854,7 @@ function cacheSet(key,value){
       if(typeof meta?.memory?.userMessage==='boolean')items.push(meta.memory.userMessage?'宿主采集用户消息已开启；人工模式会将其放入待审批。':'宿主采集用户消息已关闭；此页不会开启它。');
       if(!meta?.setup)items.push('当前后端没有首次使用接口，请更新插件后再启用。');
       const pythonStatus=$('setup-python-status');
-      if(pythonStatus){const available=meta?.python?.available===true;pythonStatus.className='notice'+(meta?.python&&!available?' error':'');pythonStatus.textContent=meta?.python?.message||(available?'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。':'没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览暂不可用；星汐文件夹和 Markdown／文本导入仍可用。');}
+      if(pythonStatus){const available=meta?.python?.available===true;const session=meta?.python?.sessionIdentity;const blocked=session?.enabled===true&&session?.available!==true;pythonStatus.className='notice'+(meta?.python&&!available||blocked?' error':'');pythonStatus.textContent=meta?.python?.message||(available?'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。':'没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览暂不可用；星汐文件夹和 Markdown／文本导入仍可用。');if(blocked)pythonStatus.textContent+=' 会话身份解析依赖不可用，MDCG_SESSION5 会暂停该会话自动记忆。';}
       $('setup-summary').innerHTML=items.map(i=>'<p>'+esc(i)+'</p>').join('')+(host==='mcp'?'<a target="_blank" rel="noopener noreferrer" href="https://github.com/FuRongJun-1999/dsh-memory/tree/main/docs/en/harnesses">查看其他宿主接入指南 ↗</a>':'');$('setup-save').disabled=!meta?.setup;
     }
     for(const [key] of setupFields)$('setup-'+key).onchange=()=>{$('setup-ack').checked=false;$('setup-result').textContent='';summary();};
