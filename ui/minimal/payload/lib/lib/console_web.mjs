@@ -114,7 +114,7 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       if (isDecision && (typeof origin !== 'string' || !origin.trim())) {
         return reply(res, 403, { error: '审批需要保留来源（Origin）；请从已登录的 DSH 浏览器界面重试。' });
       }
-      let originOk = !origin || origin === 'dsh-app://app';
+      let originOk = !isDecision && (!origin || origin === 'dsh-app://app');
       if (!originOk) {
         try {
           const url = new URL(origin);

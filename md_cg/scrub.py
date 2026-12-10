@@ -72,6 +72,7 @@ from .mdcg import bigrams
 SCRUB_LOG = "_scrub.jsonl"
 
 DEFAULT_SAMPLE = 12
+DEFAULT_SWEEP_BUDGET_S = 45
 DEFAULT_HOPS = 2
 STALE_DAYS = 30.0            # 多久没被访问算「陈旧」
 UNVERIFIED_DAYS = 14.0       # knowledge 层多久没验证算「长期未验证」
@@ -253,20 +254,26 @@ def _handled(cg) -> set:
 # --------------------------------------------------------------------------
 
 # 生效条件：当 cg 的节点/访问/邻接数据可取时，对每个「layer 不在 SELF_LAYERS」的节点（源码仅以 `if layer in SELF_LAYERS: continue` 排除，未要求 layer 非空）按 now、stale_days、unverified_days 判定入池——last 访问时间距今≥stale_days 时入 stale，last 为假值且 created_at 距今≥stale_days 时入 stale，访问计数 acc≥3 入 hot，邻接度 deg==0 且 layer=="contextual" 入 orphan，evidence_count≤0 且 layer=="knowledge" 且 age_d≥unverified_days 入 unverified，evidence_count>0 且 reads<int(max_reads) 且 _fm_of 返回非空前台时按 negative_evidence>0 入 disputed、按 confidence<LOW_CONF（confidence 缺键回落 0.6）入 low_conf（max_reads 为 0 时 int(max_reads)=0，reads<0 恒假，故 disputed/low_conf 不产生），每个节点无条件入 random 池，最后按各池 key 排序返回 pools（片段仅见排序段，未展示抽样阶段）；多分支无法一句话覆盖全部分支。
-def _pool_candidates(cg, *, now, stale_days, unverified_days, max_reads=200):
+def _pool_candidates(cg, *, now, stale_days, unverified_days, max_reads=200, deadline=None):
     """构造各层候选池（不读文件的部分先用索引 + 访问日志）。"""
+    pools = {s: [] for s in STRATA}
+    if _budget_exhausted(deadline):
+        return pools
     nodes = _nodes(cg)
     counts, last = _access(cg)
+    if _budget_exhausted(deadline):
+        return pools
     adj = _adjacency(cg)
     indeg = {}
     for _src, outs in adj.items():
         for tgt, _e in outs:
             indeg[tgt] = indeg.get(tgt, 0) + 1
 
-    pools = {s: [] for s in STRATA}
     cache, reads = {}, 0
     # 快照遍历：同进程守护线程会经 _stage 原地写 index["nodes"]（见 _nodes_items 注）。
     for nid, e in _nodes_items(cg):
+        if _budget_exhausted(deadline):
+            return pools
         if not isinstance(e, dict):
             continue
         layer = str(e.get("layer") or "")
@@ -369,7 +376,7 @@ def _pick(pool, k: int, seed, stratum: str, *, ordered: bool = True):
 def sample(cg, n: int = DEFAULT_SAMPLE, *, strategy: str = "stratified",
            seed=None, stale_days: float = STALE_DAYS,
            unverified_days: float = UNVERIFIED_DAYS,
-           max_reads: int = 200) -> dict:
+           max_reads: int = 200, deadline: float | None = None) -> dict:
     """分层抽查记忆，返回带分层标签的样本。
 
     strategy：`stratified`（默认，风险层 + 对照组）· `risk`（只查风险层）
@@ -382,7 +389,11 @@ def sample(cg, n: int = DEFAULT_SAMPLE, *, strategy: str = "stratified",
     seed = 0 if seed is None else seed
     pools = _pool_candidates(cg, now=now, stale_days=stale_days,
                              unverified_days=unverified_days,
-                             max_reads=max_reads)
+                             max_reads=max_reads, deadline=deadline)
+    if _budget_exhausted(deadline):
+        return {"ok": False, "partial": True, "strategy": strategy, "seed": seed,
+                "n": 0, "strata": {s: len(pools[s]) for s in STRATA},
+                "sample": [], "t": now}
     quota = _quota(n, strategy)
     picked, seen = [], set()
     for s in STRATA:
@@ -794,7 +805,7 @@ def _audit_result(issues, checked, partial, now):
         by_kind[i["kind"]] = by_kind.get(i["kind"], 0) + 1
     high = sum(1 for i in issues if i["severity"] == "high")
     med = sum(1 for i in issues if i["severity"] == "medium")
-    return {"ok": not (high or med), "n_checked": checked,
+    return {"ok": not (partial or high or med), "n_checked": checked,
             "n_issues": len(issues), "issues": issues, "by_kind": by_kind,
             "partial": partial,
             "stats": {"checked": checked, "high": high, "medium": med,
@@ -1191,6 +1202,9 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
     `apply=True` 会据此把全库 confidence 一律下调 —— 即「一个不携带信息的
     读数」直接改写事实层。恒红比不报更有害的同一道理，这里恒偏置比不调更有害。
     """
+    if _budget_exhausted(deadline):
+        return {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
+
     from . import metacognition
     cal = metacognition.calibration(cg)
     if _budget_exhausted(deadline):
@@ -1264,7 +1278,7 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     """
     t0 = time.time()
     deadline = (t0 + float(max_seconds)) if max_seconds else None
-    smp = sample(cg, n, strategy=strategy, seed=seed)
+    smp = sample(cg, n, strategy=strategy, seed=seed, deadline=deadline)
     ids = [s["node_id"] for s in smp["sample"]]
     assoc = {}
     for nid in ids[:8]:
@@ -1279,17 +1293,15 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
         cal = {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
     else:
         cal = calibrate(cg, apply=apply_calibration, actor=actor, deadline=deadline)
-    partial = bool(rep.get("partial") or dec.get("partial")
+    partial = bool(smp.get("partial") or rep.get("partial") or dec.get("partial")
                    or cal.get("partial") or cal.get("reason") == "budget_exhausted")
     hi = [i for i in rep["issues"] if i["severity"] in ("high", "medium")]
-    out = {"ok": not hi, "dry_run": dry_run, "n_high_medium": len(hi),
+    out = {"ok": not (partial or hi), "dry_run": dry_run, "n_high_medium": len(hi),
            "partial": partial,
            "elapsed_s": round(time.time() - t0, 2),
            "sample": smp, "associate": assoc, "audit": rep,
            "decontaminate": dec, "calibration": cal, "t": time.time()}
-    # issue #804（反思单元意见）：成功轮**显式写 ok=True**——
-    # 历史行无 ok 键，判据只能写 `is not False`（`not r.get("ok")` 会把成功行误判失败）。
-    # 新行统一带 ok，旧行仍按 `is not False` 兼容。
+    # 台账的 ok 表示执行过程中没有抛异常。partial 单列覆盖不完整的轮次。
     _log(cg, "sweep", ok=True, n_sample=smp["n"], n_issues=rep["n_issues"],
          n_high_medium=len(hi), applied=dec["applied"], dry_run=dry_run,
          partial=partial,
@@ -1317,29 +1329,30 @@ def summary(cg) -> dict:
     """给 health_os / 自维持循环用的只读摘要。
 
     issue #804 读法（务必同时看两键）：
-      · `sweeps` = **成功轮**数（旧台账无 ok 键的行也算成功，按 `is not False` 判）；
-      · `failed_sweeps` + `last_sweep_failed` = 崩溃轮（summary 记 t/error/phase/round）；
-      · `last_sweep` 取**最近成功轮** —— 连续失败时它的 t 会停在旧时间，**只读它会误判「在正常跑」**。
+      · `sweeps` / `last_sweep` 记录完成轮（兼容没有 ok 的旧台账）。
+      · `partial_sweeps` / `last_partial_sweep` 记录预算截断及实际检查数。
+      · `failed_sweeps` / `last_sweep_failed` 记录异常退出轮。
 
     `decontaminated`（issue #66 口径修正）= 批量汇总记录的**累计 applied 之和**
     ——「实际处置量」；原口径（`op="decontaminate"` 单条记录条数）另留
     `decontaminated_records`，`batches` 为批量轮数——三键并置，信息不丢。
     """
     recs = list(read_jsonl(os.path.join(cg.root, SCRUB_LOG)))
-    # issue #804：失败轮也写 op="sweep" ok=False（崩溃补账）。
-    # 口径必须分开：`sweeps` 仍只数**成功轮**（否则崩溃轮会被读成「自净过一轮」），
-    # 失败轮单列 `failed_sweeps`，且 `last_sweep` 仍取**最近成功轮**
-    # （旧读数含义不变：最后一个字段齐备的轮次）。
-    sweeps = [r for r in recs
-              if r.get("op") == "sweep" and r.get("ok") is not False]
-    failed = [r for r in recs
-              if r.get("op") == "sweep" and r.get("ok") is False]
+    rounds = [r for r in recs if r.get("op") == "sweep"]
+    sweeps = [r for r in rounds if not r.get("partial") and r.get("ok") is not False]
+    partial = [r for r in rounds if r.get("partial")]
+    failed = [r for r in rounds if not r.get("partial") and r.get("ok") is False]
     decs = [r for r in recs if r.get("op") == "decontaminate" and r.get("ok")]
     batches = [r for r in recs if r.get("op") == "decontaminate_batch"
                and r.get("ok")]
     last = sweeps[-1] if sweeps else None
     _last_failed = failed[-1] if failed else None
     return {"sweeps": len(sweeps),
+            "partial_sweeps": len(partial),
+            "last_partial_sweep": ({key: partial[-1].get(key) for key in (
+                "t", "partial", "n_sample", "n_checked", "elapsed_s", "n_issues",
+                "n_high_medium", "applied", "dry_run",
+            )} if partial else None),
             "failed_sweeps": len(failed),
             "last_sweep_failed": (None if not _last_failed else {
                 "t": _last_failed.get("t"),

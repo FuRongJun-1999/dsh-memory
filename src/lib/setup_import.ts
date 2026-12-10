@@ -8,13 +8,20 @@ import type { SetupWorkflow } from './setup_workflow.js'
 
 type ImportEntry = { content: string; metadata?: Record<string, unknown> }
 type Preview = { at: number; owner: string; kind: string; subject: string; format: string; layer: string; entries: ImportEntry[] }
+type SessionIdentityCode = 'zstandard_missing' | 'session_resolver_unavailable' | 'session_resolver_import_error'
+const SESSION_IDENTITY_MESSAGES: Record<SessionIdentityCode, string> = {
+  zstandard_missing: '会话身份解析缺少 zstandard。',
+  session_resolver_unavailable: '灵枢会话身份解析模块未找到。',
+  session_resolver_import_error: '会话身份模块或依赖加载失败，请检查灵枢安装。',
+}
+
 export type PythonStatus = {
   available: boolean
   /** `python_timeout` = 4 秒探测未回（解释器慢/被扫描），不是「未安装」。 */
   code?: 'python_unavailable' | 'python_timeout'
   message: string
   version?: string
-  sessionIdentity: { enabled: boolean; available: boolean; code?: 'zstandard_missing' | 'session_resolver_unavailable'; message: string }
+  sessionIdentity: { enabled: boolean; available: boolean; code?: SessionIdentityCode; message: string }
 }
 export const PYTHON_UNAVAILABLE_MESSAGE = '没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览需要 Python 3；请安装 Python 3，或在插件配置中设置可用的 python / MDCG_PYTHON 后重启 DSH。星汐文件夹和 Markdown／文本导入不依赖 Python。'
 export const PYTHON_TIMEOUT_MESSAGE = 'Python 3 探测超时（4 秒内没有响应）。这不等于「没安装」：常见原因是解释器冷启动慢、安全软件扫描或 conda 初始化脚本。可先在终端直接运行 python -c "import sys;print(sys.version)" 看耗时；仍超时再看 python / MDCG_PYTHON 是否指向了慢启动的包装脚本。'
@@ -46,17 +53,23 @@ export class SetupImport {
       let settled = false
       const finish = (status: PythonStatus) => { if (!settled) { settled = true; resolve(status) } }
       const script = [
-        'import json, sys',
+        'import contextlib, json, sys',
         'result = {"version": str(sys.version_info[0]), "sessionIdentity": {"enabled": ' + (sessionEnabled ? 'True' : 'False') + ', "available": False}}',
         'try:',
-        ' import md_cg.session_identity',
-        'except ImportError:',
-        ' result["sessionIdentity"]["code"] = "session_resolver_unavailable"',
+        ' with contextlib.redirect_stdout(sys.stderr):',
+        '  import md_cg.session_identity',
+        'except ImportError as exc:',
+        ' result["sessionIdentity"]["code"] = "session_resolver_unavailable" if exc.name in ("md_cg", "md_cg.session_identity") else "session_resolver_import_error"',
+        'except Exception:',
+        ' result["sessionIdentity"]["code"] = "session_resolver_import_error"',
         'else:',
         ' try:',
-        '  import zstandard',
-        ' except ImportError:',
-        '  result["sessionIdentity"]["code"] = "zstandard_missing"',
+        '  with contextlib.redirect_stdout(sys.stderr):',
+        '   import zstandard',
+        ' except ImportError as exc:',
+        '  result["sessionIdentity"]["code"] = "zstandard_missing" if exc.name == "zstandard" else "session_resolver_import_error"',
+        ' except Exception:',
+        '  result["sessionIdentity"]["code"] = "session_resolver_import_error"',
         ' else:',
         '  result["sessionIdentity"]["available"] = True',
         'print(json.dumps(result))',
@@ -82,9 +95,17 @@ export class SetupImport {
         try {
           const result = JSON.parse(String(stdout || ''))
           const identity = result.sessionIdentity || {}
-          const identityStatus = { enabled: identity.enabled === true, available: identity.available === true, code: identity.code, message: identity.available === true ? '会话身份解析依赖可用。' : '会话身份解析不可用；启用 MDCG_SESSION5 时将暂停该会话自动记忆。' }
+          const identityAvailable = identity.available === true
+          const code: SessionIdentityCode | undefined = identityAvailable ? undefined
+            : Object.hasOwn(SESSION_IDENTITY_MESSAGES, identity.code) ? identity.code : 'session_resolver_unavailable'
+          const identityStatus = {
+            enabled: sessionEnabled,
+            available: identityAvailable,
+            code,
+            message: code ? SESSION_IDENTITY_MESSAGES[code] : '会话身份解析依赖可用。',
+          }
           if (String(result.version) !== '3') { finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE, version: String(result.version || ''), sessionIdentity: identityStatus }); return }
-          finish({ available: true, message: identityStatus.available ? 'Python 3 环境可用，会话身份解析依赖可用。' : 'Python 3 环境可用，但会话身份解析依赖不可用。', version: String(result.version), sessionIdentity: identityStatus })
+          finish({ available: true, message: 'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。', version: String(result.version), sessionIdentity: identityStatus })
         } catch { finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE, sessionIdentity: { enabled: sessionEnabled, available: false, code: 'session_resolver_unavailable', message: 'Python 状态探测输出无效。' } }) }
       })
       child.once('error', (err: unknown) => {

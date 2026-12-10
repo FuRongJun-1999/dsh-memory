@@ -2188,7 +2188,7 @@ class SustainLoop:
     def _tick_scrub(self):
         """记忆自净：抽查 → 联想 → 去污染 → 校准偏差。
 
-        `auto_scrub=False`（默认）时只做只读巡检并记账，不动任何节点；
+        `auto_scrub=False` 时只做只读巡检并记账，不动任何节点；
         开启后才执行去污染（仍只做可逆动作、永不删节点）。
 
         抽样轮转（issue #66）：seed 按**轮次**派生（`scrub_round` 每 tick
@@ -2206,7 +2206,8 @@ class SustainLoop:
         # 然后**照旧向上抛**：台账补账不等于掩盖失败，心跳面仍记 tick 失败。
         # 幂等账不受影响：_handled 只认 op=="decontaminate" and ok。
         try:
-            rep = scrub.sweep(self.cg, dry_run=not self.auto_scrub, seed=seed)
+            rep = scrub.sweep(self.cg, dry_run=not self.auto_scrub, seed=seed,
+                              max_seconds=scrub.DEFAULT_SWEEP_BUDGET_S)
         except Exception as _e:
             try:
                 scrub.record_event(self.cg, "sweep", ok=False,
@@ -2218,6 +2219,9 @@ class SustainLoop:
             raise
         dec = rep["decontaminate"]
         rec = {"t": rep["t"], "ok": rep["ok"],
+               "partial": bool(rep.get("partial")),
+               "n_checked": rep["audit"].get("n_checked"),
+               "elapsed_s": rep.get("elapsed_s"),
                "n_issues": rep["audit"]["n_issues"],
                "n_high_medium": rep["n_high_medium"],
                "applied": dec["applied"],

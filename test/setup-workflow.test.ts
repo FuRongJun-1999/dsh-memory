@@ -192,8 +192,31 @@ test('Python 可用但 session5 依赖缺失时报告具体能力状态',async()
     assert.equal(status.sessionIdentity.enabled,true)
     assert.equal(status.sessionIdentity.available,false)
     assert.equal(status.sessionIdentity.code,'zstandard_missing')
-    assert.match(status.message,/会话身份解析依赖不可用/)
+    assert.match(status.message, /可预览/)
+    assert.match(status.sessionIdentity.message, /缺少 zstandard/)
   } finally { rmSync(root,{recursive:true,force:true}) }
+})
+
+test('身份模块加载失败时，仍显示 Python 导入能力可用', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'lingshu-python-identity-broken-'))
+  try {
+    writeFileSync(join(root, 'sitecustomize.py'), [
+      'import sys',
+      'class BrokenResolver:',
+      ' def find_spec(self, fullname, path=None, target=None):',
+      '  if fullname == "md_cg.session_identity":',
+      '   raise RuntimeError("synthetic probe fixture")',
+      'sys.meta_path.insert(0, BrokenResolver())',
+    ].join('\n'), 'utf8')
+    const workflow = new SetupWorkflow(root, 'scope', async () => result)
+    const importer = new SetupImport('python', workflow, { MDCG_SESSION5: '1', PYTHONPATH: root })
+    const status = await importer.pythonStatus()
+    assert.equal(status.available, true)
+    assert.equal(status.code, undefined)
+    assert.equal(status.sessionIdentity.available, false)
+    assert.equal(status.sessionIdentity.code, 'session_resolver_import_error')
+    assert.match(status.sessionIdentity.message, /加载失败/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('批量候选全有或全无；分页优先待审批；只清理已处理历史',async()=>{
