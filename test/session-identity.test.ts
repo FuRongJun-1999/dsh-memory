@@ -79,7 +79,7 @@ test('I4 默认关闭、合法s5透传；失败短时退避，並发去重且会
   assert.equal(await off.resolve({ id }), id)
 })
 
-function hooks(identity: SessionIdentityResolver) {
+function hooks(identity: SessionIdentityResolver, now?: () => number) {
   const handlers = new Map<string, Function[]>()
   const writes: string[] = [], reads: string[] = [], recent: string[] = [], queries: string[] = [], warnings: string[] = []
   const graph = { isReady: () => true, remember: async (_: unknown, extra: any) => { writes.push(extra.session) },
@@ -91,7 +91,7 @@ function hooks(identity: SessionIdentityResolver) {
   } }
   installMemoryHooks(ctx as never, graph as never, { userMessage: true, assistantMessage: false, toolResult: false,
     autoRecall: true, importance: .6, desensitize: false, turnReminder: false,
-    auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity)
+    auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity, now ?? Date.now)
   return { writes, reads, recent, queries, warnings,
     send(session: unknown, event: unknown) { for (const fn of handlers.get('session/event') || []) fn(session, event) },
     dispose(session: unknown) { for (const fn of handlers.get('session/disposed') || []) fn(session) },
@@ -223,6 +223,21 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
   assert.equal(await identity.resolve(host), expected)
   assert.equal(calls, 3)
+})
+
+test('I12 空闲超 TTL 的会话被回收并如实报告丢弃的待写事件', async () => {
+  let now = 0
+  const identity = new SessionIdentityResolver(async () => ({ session: null, reason: 'resolver_unavailable' }), env)
+  const h = hooks(identity, () => now)
+  const hostA = { id: 'session-ttl-a', header: { type: 'session', id: 'session-ttl-a', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  for (let i = 0; i < 3; i++) { h.send(hostA, user(i, 'ttl-' + i)); await new Promise((r) => setImmediate(r)) }
+  now = 30 * 60 * 1000 + 1
+  const hostB = { id: 'session-ttl-b', header: { type: 'session', id: 'session-ttl-b', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  h.send(hostB, user(0, 'other'))
+  await new Promise((r) => setImmediate(r))
+  const evict = h.warnings.filter((m: string) => m.includes('已回收'))
+  assert.equal(evict.length, 1, '应有一次回收提示')
+  assert.match(evict[0], /丢弃 3 条未写入事件/, '丢弃条数必须如实可见')
 })
 
 test('I11 宿主会话超上限时回收空闲会话本地状态，该会话可重建', async () => {

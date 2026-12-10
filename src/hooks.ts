@@ -1011,7 +1011,8 @@ export function eventReceivedAt(event: unknown): number | null {
 }
 
 export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions,
-  identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m))): () => void {
+  identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m)),
+  now: () => number = Date.now): () => void {
   if (!mdcg) {
     ctx.logger.warn('dsh-memory: 认知图未启用（config.mdcg.enabled=false），自动记忆已停用')
     return () => {}
@@ -1681,8 +1682,13 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // 维护活跃序，超过上限时回收最久未活跃且**没有在飞解析**的本地状态。
   // 回收只丢本地缓存：原文仍在宿主会话文件，需要时由后续事件重建。
   const HOOK_SESSIONS_MAX = 256
+  // 时间维度同款（A8 残留）：从未 announce 的会话既没有 dispose 事件，也可能
+  // 长期不再出现事件——只按计数淘汰会把这些「安静会话」永远留在表里。
+  const HOOK_SESSION_TTL_MS = 30 * 60 * 1000
   const sessionActivity = new Map<string, number>()
-  const forgetHostState = (id: string): void => {
+  /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**（要给用户看得见）。 */
+  const forgetHostState = (id: string): number => {
+    const dropped = deferredEvents.get(id)?.length ?? 0
     deferredEvents.delete(id)
     deferredOverflow.delete(id)
     lastInjected.delete(id)
@@ -1692,18 +1698,37 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     excludedLogged.delete(id)
     injectSeen.delete(id)
     sessionActivity.delete(id)
+    return dropped
   }
-  const evictIdleSessions = (): void => {
-    if (sessionActivity.size <= HOOK_SESSIONS_MAX) return
-    const evictable = [...sessionActivity.entries()]
+  const evictIdleSessions = (at: number): void => {
+    let droppedEvents = 0
+    let evicted = 0
+    const evictable = ([...sessionActivity.entries()] as Array<[string, number]>)
+      .filter(([id]) => !pendingEvents.has(id))
+      .sort((a, b) => a[1] - b[1])
+    // ① 时间 TTL：空闲超过阈值的会话先走
+    for (const [id, seen] of evictable) {
+      if (at - seen < HOOK_SESSION_TTL_MS) continue
+      droppedEvents += forgetHostState(id)
+      evicted++
+    }
+    // ② 计数上限：仍超上限则继续淘汰最久未活跃的
+    const remaining = ([...sessionActivity.entries()] as Array<[string, number]>)
       .filter(([id]) => !pendingEvents.has(id))
       .sort((a, b) => a[1] - b[1])
     const over = sessionActivity.size - HOOK_SESSIONS_MAX
-    const victims = evictable.slice(0, Math.min(over, evictable.length)).map(([id]) => id)
-    if (victims.length === 0) return
-    for (const id of victims) forgetHostState(id)
-    ctx.logger.warn('dsh-memory: 本地会话状态超过上限 ' + HOOK_SESSIONS_MAX + '，已回收 '
-      + victims.length + ' 个空闲会话的缓存（原文仍在宿主会话文件中，后续事件会重建）')
+    if (over > 0) {
+      for (const [id] of remaining.slice(0, Math.min(over, remaining.length))) {
+        droppedEvents += forgetHostState(id)
+        evicted++
+      }
+    }
+    if (evicted === 0) return
+    ctx.logger.warn('dsh-memory: 已回收 ' + evicted + ' 个空闲会话的本地状态（上限 '
+      + HOOK_SESSIONS_MAX + ' / 空闲 ' + Math.round(HOOK_SESSION_TTL_MS / 60_000) + ' 分钟）；'
+      + (droppedEvents > 0
+        ? '随之丢弃 ' + droppedEvents + ' 条未写入事件（原文仍在宿主会话文件中，本 hook 不回放）'
+        : '无待写事件被丢弃'))
   }
   const sessionGeneration = (id: string): number => sessionGenerations.get(id) ?? 0
   const drainDeferred = (id: string, session: unknown, sid: string, generation = sessionGeneration(id)) => {
@@ -1750,8 +1775,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     identity.observe(session, event)
     if (!identity.enabled()) { processSessionEvent(session, event, id); return }
     if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
-    sessionActivity.set(id, Date.now())
-    evictIdleSessions()
+    sessionActivity.set(id, now())
+    evictIdleSessions(now())
     const waiting = deferredEvents.get(id) || []
     if (waiting.length >= 64) {
       const dropped = (deferredOverflow.get(id) ?? 0) + 1
