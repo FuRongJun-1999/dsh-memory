@@ -21,7 +21,7 @@ test('A5 /meta 提供包版本，且与 package.json 一致（生产者—消费
   const app = readFileSync(new URL('../ui/minimal/payload/web/app.js', import.meta.url), 'utf8')
   assert.match(app, /meta\.version/)
 })
-test('A6 来源矩阵：缺 Origin 的 configure/import 现状；decide 必须带 Origin（dsh-app 短路放行）', async () => {
+test('A6 来源矩阵：配置和导入保留桌面兼容，审批要求同源 HTTP(S) 来源', async () => {
   const importCalls: any[] = []
   const workflow = {
     snapshot: () => ({ choice: null }), page: () => ({ items: [], next: null, total: 0 }),
@@ -48,16 +48,10 @@ test('A6 来源矩阵：缺 Origin 的 configure/import 现状；decide 必须�
   const denied = await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true }, json)
   assert.equal(denied.code, 403)
   assert.match(String(denied.data.error), /Origin/)
-  // ④ dsh-app://app：handler 层**短路放行**（configure 与 decide 都是 200）。
-  //    实测差异（2026-12）：原以为 decision 面上还有「必须 http(s) 同源」这条
-  //    更严判据，实际 `originOk = !origin || origin === 'dsh-app://app'` 先短路，
-  //    `url.origin === origin && http(s)` 那段只在非 originOk 分支才生效。
-  //    即 handler 的决定面同源门比注释描述的宽：余下防线是宿主 connection.admit
-  //    （当前 DSH 0.2.2-rc.5 的 Host/Origin fence 只接受 http(s)，故实际部署里
-  //    dsh-app scheme 会在 admission 被挡）。此处如实钉住现状，供将来收紧时红灯。
+  // ④ 即便宿主已接受请求，审批仍校验普通浏览器来源。配置保留桌面代理兼容。
   assert.equal((await request(h, 'setup/configure', body, { ...json, origin: 'dsh-app://app' })).code, 200)
   assert.equal((await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true },
-    { ...json, origin: 'dsh-app://app' })).code, 200)
+    { ...json, origin: 'dsh-app://app' })).code, 403)
   // ⑤ 同 host 的 http(s) 同源：decide 放行
   const ok = await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true },
     { ...json, origin: 'https://localhost:3080' })

@@ -7,7 +7,7 @@
         },
         {
             "path": "web/app.js",
-            "sha256": "FD6753CF59AC03352E6D0B7D6035F8ED2551C96CF9287A621C21021B5A487B8B"
+            "sha256": "09EEAF5FC81C398CFE733F799730D9E2BC6297226845AFAEC77FE049C572F8D4"
         },
         {
             "path": "web/style.css",
@@ -27,15 +27,15 @@
         },
         {
             "path": "src/lib/console_web.mjs",
-            "sha256": "D218A521E55E3CF573F546AD7C55FEE44EF39AA9619B7E636E63549F1DC62F25"
+            "sha256": "F808C9052F3B9C47FCC60B98F07E035E6CDDF4DF6DAEAAD75487F1D87D0692F9"
         },
         {
             "path": "lib/lib/console_web.mjs",
-            "sha256": "D218A521E55E3CF573F546AD7C55FEE44EF39AA9619B7E636E63549F1DC62F25"
+            "sha256": "F808C9052F3B9C47FCC60B98F07E035E6CDDF4DF6DAEAAD75487F1D87D0692F9"
         },
         {
             "path": "lib/client.js",
-            "sha256": "2BB059E9E8C5F62ED62AA858CD26C7FEB63EC8470C5E2C12323328D9BA4E4A35"
+            "sha256": "E2AA5D66CF4627318AEB0692148C3030B8BBAD1FE7196F386465C9D0F84BEB71"
         }
     ]
 }

@@ -53,8 +53,15 @@ test('Python 可用时显示可预览提示',async()=>{
 
 test('启用 SESSION5 但解析依赖缺失时明确提示会暂停自动记忆',async()=>{
   const x=await launch({python:{available:true,message:'Python 3 环境可用，但会话身份解析依赖不可用。',sessionIdentity:{enabled:true,available:false,code:'zstandard_missing',message:'会话身份解析不可用'}}})
-  assert.match(x.get('setup-python-status').textContent,/暂停该会话自动记忆/)
+  assert.match(x.get('setup-python-status').textContent,/当前会话自动记忆会暂停/)
   assert.match(x.get('setup-python-status').className,/error/)
+})
+
+test('首次使用页显示稳定会话身份关闭及启用方式', async () => {
+  const x = await launch({ python: { available: true, sessionIdentity: { enabled: false, available: true } } })
+  assert.match(x.get('setup-python-status').textContent, /稳定会话身份默认关闭/)
+  assert.match(x.get('setup-python-status').textContent, /MDCG_SESSION5=1/)
+  assert.doesNotMatch(x.get('setup-python-status').className, /error/)
 })
 
 test('首次向导只提供逐条确认，需明确确认后才能向宿主持久保存',async()=>{

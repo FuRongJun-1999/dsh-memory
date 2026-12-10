@@ -144,14 +144,19 @@ def case_c4_budget_returns_partial():
     cg = MdCG(root)
     ids = _mk(cg, 40)
     rep = _scrub.audit(cg, ids, deadline=time.time() - 1)   # 预算已过
-    ok(bool(rep.get("partial")), "C4 audit 预算已过 ⇒ partial=True")
+    ok(rep.get("partial") is True and rep.get("ok") is False,
+       "C4 audit 预算已过 ⇒ partial=True，且不给出健康通过")
     ok(rep.get("n_checked") == 0, "C4 预算已过 ⇒ 未检查任何节点（n_checked=%s）" % rep.get("n_checked"))
     out = _scrub.sweep(cg, dry_run=True, max_seconds=0.001)
-    ok(bool(out.get("partial")), "C4 sweep max_seconds 极小 ⇒ partial=True")
+    ok(out.get("partial") is True and out.get("ok") is False,
+       "C4 sweep max_seconds 极小 ⇒ partial=True，且不给出健康通过")
     ok("elapsed_s" in out, "C4 sweep 回报 elapsed_s=%s" % out.get("elapsed_s"))
     sm = _scrub.summary(cg)
-    last = sm.get("last_sweep") or {}
-    ok(last.get("partial") is True, "C4 台账 last_sweep.partial 可读（%s）" % last.get("partial"))
+    last = sm.get("last_partial_sweep") or {}
+    ok(sm["partial_sweeps"] == 1 and last.get("partial") is True,
+       "C4 摘要单列预算截断轮并保留检查进度")
+    ok(sm["sweeps"] == 0 and sm["failed_sweeps"] == 0 and sm["last_sweep"] is None,
+       "C4 截断轮不计入完整轮或异常轮")
 
 
 def case_c4_expired_budget_skips_unstarted_phases():

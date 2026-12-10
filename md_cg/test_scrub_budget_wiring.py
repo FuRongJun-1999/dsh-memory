@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from md_cg import scrub as _scrub           # noqa: E402
 from md_cg import mcp_server as _ms        # noqa: E402
+from md_cg.sustain import SustainLoop      # noqa: E402
 
 FAILS = []
 
@@ -96,11 +99,29 @@ def case_no_budget_means_none():
        + repr(seen.get("max_seconds")))
 
 
+def case_sustain_budget_and_status():
+    with tempfile.TemporaryDirectory() as root:
+        cg = _FakeCG()
+        cg.root = root
+        loop = SustainLoop(cg, d=root, auto_scrub=False)
+        rep = _fake_sweep_result()
+        rep.update(ok=False, dry_run=True, elapsed_s=45.0)
+        rep["audit"].update(n_issues=0, n_checked=9)
+        with patch.object(_scrub, "sweep", return_value=rep) as sweep:
+            loop._tick_scrub()
+        ok(sweep.call_args.kwargs.get("max_seconds") == _scrub.DEFAULT_SWEEP_BUDGET_S,
+           "S5 常驻巡检传入预算")
+        state = loop.status()["last_scrub"]
+        ok(state["partial"] and not state["ok"] and state["n_checked"] == 9
+           and state["elapsed_s"] == 45.0, "S6 常驻状态显式记录截断及已有检查数")
+
+
 def main():
     print("== A12 预算接线 ==")
     case_sweep_budget_passed()
     case_audit_budget_passed()
     case_no_budget_means_none()
+    case_sustain_budget_and_status()
     print()
     if FAILS:
         print("FAILED", len(FAILS), FAILS)
