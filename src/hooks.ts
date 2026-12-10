@@ -1010,13 +1010,35 @@ export function eventReceivedAt(event: unknown): number | null {
   return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t / 1000 : null
 }
 
+/** 同一宿主上下文的活动安装（A13 热重载防护）。
+ *
+ * 实测机制：同一 ctx 装两次 hooks ⇒ 'session/event' 挂两个 handler ⇒ 一条用户
+ * 消息被处理两遍（探针读数 WRITES=2）。真实热重载若给的是新 fiber，旧 handler
+ * 由 Cordis 随 fiber 释放；但只要出现「同一 ctx 重装」，旧 handler 就会残留。
+ * 这里用 WeakMap 记下每个 ctx 当前的 disposer，重装时先卸载上一次再装，
+ * 使「同 ctx 重装」不再可能叠加 handler。 */
+const ACTIVE_HOOK_INSTALLS = new WeakMap<object, () => void>()
+
 export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions,
-  identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m))): () => void {
+  identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m)),
+  now: () => number = Date.now): () => void {
+  const prevInstall = ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object)
+  if (prevInstall) {
+    ctx.logger.warn('dsh-memory: 同一宿主上下文重复安装自动记忆钩子（热重载），已先卸载上一次以免事件被处理两遍')
+    try { prevInstall() } catch { ctx.logger.info('dsh-memory: 上一次钩子安装卸载失败（不阻断本次重装）') }
+  }
   if (!mdcg) {
     ctx.logger.warn('dsh-memory: 认知图未启用（config.mdcg.enabled=false），自动记忆已停用')
     return () => {}
   }
   const graph = mdcg
+  // 事件注销收集（A13）：ctx.on 的返回值是注销函数时收下来，dispose 时一并调用；
+  // 宿主不返回（仅靠 fiber 释放）时 offs 为空，行为与旧版一致。
+  const offs: Array<() => void> = []
+  const on = (name: string, handler: (...args: any[]) => unknown): void => {
+    const off = (ctx.on as unknown as (n: string, f: unknown) => unknown)(name, handler)
+    if (typeof off === 'function') offs.push(off as () => void)
+  }
 
   /** 落盘审计（issue #56，诊断面）：三处过滤分支与写入/跳过路径各留一道**盘面**
    *  痕迹——宿主 logger 不落盘时，单看记忆侧无法区分「被设计滤除」与
@@ -1227,15 +1249,23 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     // 本 handler **恒定注册**（#657）：提醒是独立配置（memory.turnReminder），
     // 关掉自动召回不该让它只写不读；召回部分在内部按 opts.autoRecall 门控。
     const recallLimit = Math.max(1, Math.min(20, opts.autoRecallLimit || 20))
-    ctx.on('system-prompt/assemble', async (assembly, _ctx, next) => {
+    on('system-prompt/assemble', async (assembly, _ctx, next) => {
       try {
         // 异步取最近记忆节点（失败静默——不阻塞模型请求）
         // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
         const hostCtx = (_ctx as unknown) as { agent?: { session?: unknown } } | undefined
+        if (stopped) return next()
         const rawSid = sessionIdOf(hostCtx?.agent?.session)
-        if (rawSid) await pendingEvents.get(rawSid)
+        const activity = rawSid && rawSid !== '*' ? touchSession(rawSid) : null
+        const isCurrent = () => !stopped && (!activity || sessionActivity.get(rawSid) === activity)
+        if (activity) await pendingEvents.get(rawSid)
+        if (!isCurrent()) return next()
         const sid = rawSid === '*' ? '' : await identity.resolve(hostCtx?.agent?.session)
-        if (sid) drainDeferred(rawSid, hostCtx?.agent?.session, sid)
+        if (!isCurrent()) return next()
+        if (sid && activity) {
+          activity.sid = sid
+          drainDeferred(rawSid, hostCtx?.agent?.session, sid)
+        }
         // 会话 id 为空时，短期时间线 fail-closed；只告警一次，避免每步刷日志。
         if (!sid && !warnedEmptySid) {
           warnedEmptySid = true
@@ -1338,6 +1368,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
                 return { items }
               })
             : null
+          if (!isCurrent()) return next()
           // issue #739：同一会话内同一条最多注入 2 次（见 dedupeRepeatedItems 的实测数据）。
           const seenKey = sid || '__no_sid__'
           let seenMap = injectSeen.get(seenKey)
@@ -1443,6 +1474,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
               const completeRounds = cwTurns === 12
               const win = await graph.sessionRecall(sid, completeRounds ? 13 : cwTurns,
                 completeRounds ? 8000 : WINDOW_BUDGET_TOKENS)
+              if (!isCurrent()) return next()
               // issue #712：sid 交服务端**按会话取数**（真值时严格过滤）与行内归因；
               // 前端不再二次过滤（两份判据会分裂，本仓已多次栽在这上面）。
               // 2026-11-01 实测补充：服务端在**会话标识缺失**时会把 recent 段降级为
@@ -1668,46 +1700,170 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   let stopped = false
   const pendingEvents = new Map<string, Promise<void>>()
   const deferredEvents = new Map<string, SessionEvent[]>()
+  // Events beyond the 64-item identity wait queue are retained by the host,
+  // but this hook does not replay them. Keep only a counter here so the loss is
+  // observable without retaining another unbounded copy of the events.
+  const deferredOverflow = new Map<string, number>()
+  // A8 残留面（2026-12）：session/disposed 只覆盖「已 announce」的会话，宿主
+  // 对仍然 pending、从未 announce 的会话不发该事件——那些会话的本地状态
+  // （队列/计数/最近文本/提醒/注入去重）会只增不减。故这里按**宿主会话 id**
+  // 维护活跃序，超过上限时回收最久未活跃且**没有在飞解析**的本地状态。
+  // 回收只丢本地缓存：原文仍在宿主会话文件，需要时由后续事件重建。
+  const HOOK_SESSIONS_MAX = 256
+  // 时间维度同款（A8 残留）：从未 announce 的会话既没有 dispose 事件，也可能
+  // 长期不再出现事件——只按计数淘汰会把这些「安静会话」永远留在表里。
+  const HOOK_SESSION_TTL_MS = 30 * 60 * 1000
+  // Each entry also identifies one lifetime of the host session. Delayed work
+  // can only update the entry it began with, even if that host id is reused.
+  const sessionActivity = new Map<string, { at: number; sid?: string }>()
+  /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**与其他键清理结果。
+   *  丢弃不只是数字（A7）：调用方按 role 记进审计账，事后能答「丢了哪些角色的事件」。 */
+  const forgetHostState = (id: string, stable = sessionActivity.get(id)?.sid): number => {
+    const droppedEvents = deferredEvents.get(id) ?? []
+    for (const event of droppedEvents) audit.dropped(roleOfEvent(event))
+    const dropped = droppedEvents.length
+    deferredEvents.delete(id)
+    deferredOverflow.delete(id)
+    sessionActivity.delete(id)
+    for (const key of stable ? [id, stable] : [id]) {
+      lastInjected.delete(key)
+      lastUserText.delete(key)
+      userTurns.delete(key)
+      pendingReminder.delete(key)
+      excludedLogged.delete(key)
+      injectSeen.delete(key)
+    }
+    return dropped
+  }
+  const roleOfEvent = (event: unknown): 'user' | 'assistant' | 'tool' | undefined => {
+    const type = (event as { type?: unknown } | null)?.type
+    if (type === 'user/message') return 'user'
+    if (type === 'assistant/message') return 'assistant'
+    if (type === 'tool/result') return 'tool'
+    return undefined
+  }
+  const evictIdleSessions = (at: number, keepId?: string): void => {
+    let droppedEvents = 0
+    let evicted = 0
+    const evictable = [...sessionActivity.entries()]
+      .filter(([id]) => id !== keepId && !pendingEvents.has(id))
+      .sort((a, b) => a[1].at - b[1].at)
+    // ① 时间 TTL：空闲超过阈值的会话先走
+    for (const [id, seen] of evictable) {
+      if (at - seen.at < HOOK_SESSION_TTL_MS) continue
+      droppedEvents += forgetHostState(id)
+      evicted++
+    }
+    // ② 计数上限：仍超上限则继续淘汰最久未活跃的
+    const over = sessionActivity.size - HOOK_SESSIONS_MAX
+    if (over > 0) {
+      const remaining = evictable.filter(([id]) => sessionActivity.has(id))
+      for (const [id] of remaining.slice(0, over)) {
+        droppedEvents += forgetHostState(id)
+        evicted++
+      }
+    }
+    if (evicted === 0) return
+    ctx.logger.warn('dsh-memory: 已回收 ' + evicted + ' 个空闲会话的本地状态（上限 '
+      + HOOK_SESSIONS_MAX + ' / 空闲 ' + Math.round(HOOK_SESSION_TTL_MS / 60_000) + ' 分钟）；'
+      + (droppedEvents > 0
+        ? '随之丢弃 ' + droppedEvents + ' 条未写入事件（原文仍在宿主会话文件中，本 hook 不回放）'
+        : '无待写事件被丢弃'))
+  }
+  const touchSession = (id: string) => {
+    const at = now()
+    evictIdleSessions(at)
+    const activity = sessionActivity.get(id) ?? { at }
+    activity.at = at
+    sessionActivity.set(id, activity)
+    if (sessionActivity.size > HOOK_SESSIONS_MAX) evictIdleSessions(at, id)
+    return activity
+  }
   const drainDeferred = (id: string, session: unknown, sid: string) => {
     const events = deferredEvents.get(id) || []
     deferredEvents.delete(id)
-    if (!stopped) for (const event of events) processSessionEvent(session, event, sid)
+    const dropped = deferredOverflow.get(id) ?? 0
+    deferredOverflow.delete(id)
+    if (dropped > 0) {
+      ctx.logger.warn('dsh-memory: 稳定身份恢复；此前有 ' + dropped + ' 条事件因待写缓存上限未自动写入，原文仍在宿主会话文件中（本 hook 不回放）')
+    }
+    for (const event of events) processSessionEvent(session, event, sid)
   }
-  ctx.on('session/event', (session, event: SessionEvent) => {
+  const disposeSession = (session: unknown): void => {
+    const id = sessionIdOf(session)
+    if (stopped || !id || id === '*') return
+    pendingEvents.delete(id)
+    forgetHostState(id, identity.dispose(session) ?? sessionActivity.get(id)?.sid)
+  }
+  on('session/event', (session, event: SessionEvent) => {
+    if (stopped) return
     if (isSubagentSession(session)) {
       processSessionEvent(session, event, '')
       return
     }
     const id = sessionIdOf(session)
+    const memoryEvent = ['user/message', 'assistant/message', 'tool/result'].includes(event.type)
+    const activity = id && id !== '*' && memoryEvent ? touchSession(id) : null
     identity.observe(session, event)
     if (!identity.enabled()) { processSessionEvent(session, event, id); return }
-    if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
+    if (!activity) return
     const waiting = deferredEvents.get(id) || []
     if (waiting.length >= 64) {
-      ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条，本条未自动写入；原文仍在宿主会话文件中')
-      return
+      const dropped = (deferredOverflow.get(id) ?? 0) + 1
+      deferredOverflow.set(id, dropped)
+      if (dropped === 1 || dropped % 64 === 0) {
+        ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条；累计 ' + dropped + ' 条事件未自动写入，原文仍在宿主会话文件中')
+      }
+      if (pendingEvents.has(id)) return
+    } else {
+      waiting.push(event)
+      deferredEvents.set(id, waiting)
     }
-    waiting.push(event)
-    deferredEvents.set(id, waiting)
+    const isCurrent = () => !stopped && sessionActivity.get(id) === activity
     const task = (pendingEvents.get(id) || Promise.resolve()).then(async () => {
+      if (!isCurrent()) return
       const sid = await identity.resolve(session)
-      if (sid) drainDeferred(id, session, sid)
+      if (sid && isCurrent()) {
+        activity.sid = sid
+        drainDeferred(id, session, sid)
+      }
     }).catch(() => ctx.logger.warn('dsh-memory: 会话身份解析失败，本次自动记忆暂停'))
-      .finally(() => { if (pendingEvents.get(id) === task) pendingEvents.delete(id) })
+      .finally(() => {
+        if (pendingEvents.get(id) === task) pendingEvents.delete(id)
+      })
     pendingEvents.set(id, task)
   })
+  // dsh-session emits this only after an announced session leaves the store;
+  // pending, never-announced sessions intentionally have no disposal event.
+  on('session/disposed', (session: unknown) => disposeSession(session))
 
   let reported = false
-  return () => {
+  const dispose = (): void => {
     if (reported) return
     reported = true
     stopped = true
+    for (const off of offs) {
+      try { off() } catch { ctx.logger.info('dsh-memory: 事件注销失败（交由宿主 fiber 释放）') }
+    }
+    offs.length = 0
+    if (ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object) === dispose) ACTIVE_HOOK_INSTALLS.delete(ctx as unknown as object)
     deferredEvents.clear()
+    deferredOverflow.clear()
+    pendingEvents.clear()
+    sessionActivity.clear()
+    lastInjected.clear()
+    lastUserText.clear()
+    userTurns.clear()
+    pendingReminder.clear()
+    excludedLogged.clear()
+    injectSeen.clear()
     try {
       const summary = audit.summary()
       if (summary) ctx.logger.info(summary)
     } catch { diagnosticFailuresSilently += 1 /* 诊断输出失败不得阻断插件收尾 */ }
   }
+  ACTIVE_HOOK_INSTALLS.set(ctx as unknown as object, dispose)
+  return dispose
 }
 
 

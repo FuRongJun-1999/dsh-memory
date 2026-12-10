@@ -50,7 +50,8 @@ export type HookSkipReason = 'sanitized' | 'not_ready' | 'failed'
 /** last 的一条摘要（**绝不含消息内容**——只有动作、成因、kind 与 role）。 */
 export interface HookAuditEntry {
   ts: string
-  action: 'filtered' | 'written' | 'skipped'
+  /** `dropped` = 会话状态被回收时随之丢弃的待写事件（A7 诊断面，只记角色不记内容）。 */
+  action: 'filtered' | 'written' | 'skipped' | 'dropped'
   reason?: HookFilterReason | HookSkipReason
   kind?: string
   role?: HookWriteRole
@@ -65,6 +66,8 @@ export interface HookAuditState {
     written: Record<HookWriteRole, number>
     /** 跳过写入的计数（脱敏置空 / 认知图未就绪 / 写入失败）。 */
     skipped: Record<HookSkipReason, number>
+    /** 被丢弃的待写事件计数（会话状态回收时队列随之丢弃；A7 诊断面）。 */
+    dropped: { evicted: number }
   }
   /** 进入消息级处理的 `source.kind` 分布（缺字段/空串/非字符串记 "undefined"）。 */
   kinds: Record<string, number>
@@ -133,6 +136,7 @@ function emptyState(): HookAuditState {
       filtered: { subagent: 0, relay: 0, kind: 0, session_excluded: 0 },
       written: { user: 0, assistant: 0, tool: 0 },
       skipped: { sanitized: 0, not_ready: 0, failed: 0 },
+      dropped: { evicted: 0 },
     },
     kinds: {},
     source_shapes: {},
@@ -172,11 +176,13 @@ function mergeState(raw: unknown): HookAuditState {
   if (!raw || typeof raw !== 'object') return s
   const r = raw as { counts?: unknown; kinds?: unknown; source_shapes?: unknown; last?: unknown }
   if (r.counts && typeof r.counts === 'object') {
-    const c = r.counts as { filtered?: unknown; written?: unknown; skipped?: unknown }
+    const c = r.counts as { filtered?: unknown; written?: unknown; skipped?: unknown; dropped?: unknown }
     const buckets: Array<[Record<string, number>, string[], unknown]> = [
       [s.counts.filtered as Record<string, number>, FILTER_REASONS, c.filtered],
       [s.counts.written as Record<string, number>, WRITE_ROLES, c.written],
       [s.counts.skipped as Record<string, number>, SKIP_REASONS, c.skipped],
+      // 新增桶：旧盘面没有它时 countOf 归 0（前向兼容）。
+      [s.counts.dropped as Record<string, number>, ['evicted'], c.dropped],
     ]
     for (const [dst, keys, src] of buckets) {
       if (!src || typeof src !== 'object') continue
@@ -198,7 +204,8 @@ function mergeState(raw: unknown): HookAuditState {
       if (!e || typeof e !== 'object') continue
       const entry = e as Partial<HookAuditEntry>
       if (typeof entry.ts !== 'string') continue
-      if (entry.action !== 'filtered' && entry.action !== 'written' && entry.action !== 'skipped') continue
+      if (entry.action !== 'filtered' && entry.action !== 'written'
+        && entry.action !== 'skipped' && entry.action !== 'dropped') continue
       s.last.push(entry as HookAuditEntry)
     }
     if (s.last.length > MAX_LAST) s.last = s.last.slice(-MAX_LAST)
@@ -237,7 +244,10 @@ export class HookAuditRecorder {
       const filtered = sumCounts(buckets.filtered, FILTER_REASONS)
       const skipped = sumCounts(buckets.skipped, SKIP_REASONS)
       if (written === null || filtered === null || skipped === null) return null
-      return `dsh-memory: 自动记忆审计（累计）written=${written} filtered=${filtered} skipped=${skipped}`
+      const droppedTotal = sumCounts(buckets.dropped, ['evicted'])
+      // 只在非零时附上：旧断言按原格式匹配，dropped=0 不改变既有摘要文本。
+      const droppedNote = droppedTotal ? ` dropped=${droppedTotal}` : ''
+      return `dsh-memory: 自动记忆审计（累计）written=${written} filtered=${filtered} skipped=${skipped}${droppedNote}`
     } catch {
       return null
     }
@@ -278,6 +288,17 @@ export class HookAuditRecorder {
     this.#mutate((s) => {
       s.counts.written[role] += 1
       s.last.push({ ts: nowIso(), action: 'written', role })
+    })
+  }
+
+  /** 一条**随会话状态回收而丢弃**的待写事件（A7 诊断面：只记 role，不记内容）。
+   *  与 skipped 分开计：skipped 是「本该写但被判定不写」，dropped 是「本该写但队列被回收」。 */
+  dropped(role?: HookWriteRole): void {
+    this.#mutate((s) => {
+      s.counts.dropped.evicted += 1
+      s.last.push(role === undefined
+        ? { ts: nowIso(), action: 'dropped' }
+        : { ts: nowIso(), action: 'dropped', role })
     })
   }
 

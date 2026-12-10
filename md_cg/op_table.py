@@ -366,6 +366,7 @@ _OP_TABLE = {
             "min_severity",
             "apply",
             "lexical",
+            "max_seconds",
         ),
         "actions": (
             "associate",

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { SetupWorkflow, needsReview } from '../src/lib/setup_workflow.ts'
-import { SetupImport } from '../src/lib/setup_import.ts'
+import { SetupImport, classifyPythonProbeFailure, PYTHON_TIMEOUT_MESSAGE, PYTHON_UNAVAILABLE_MESSAGE } from '../src/lib/setup_import.ts'
 
 const result = {isError:false,content:[{type:'text',text:'{"id":"created"}'}]}
 
@@ -114,6 +114,86 @@ test('Python 不可用时返回可识别状态和明确错误',async()=>{
     assert.equal(status.available,false);assert.equal(status.code,'python_unavailable');assert.match(status.message,/没有可用的 Python 环境/)
     await assert.rejects(()=>importer.preview({format:'sqlite',kind:'memory',layer:'knowledge',data:Buffer.from('not-sqlite').toString('base64')},'ui'),(error:any)=>error.status===503&&error.code==='python_unavailable'&&/没有可用的 Python 环境/.test(error.message))
   }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test('A4 现状钉住：自报 session 只进 args，不算提议者，也不影响审批者 actor', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'lingshu-proposer-'))
+  try {
+    const calls: any[] = []
+    const execute = async (name: string, args: any) => { calls.push({ name, args }); return result }
+    const flow = new SetupWorkflow(root, 'scope', execute)
+    await flow.configure({ host: 'dsh', source: 'markdown', review: 'manual' })
+    // 调用方在 args 里自报一个 s5 会话：这是可控输入，不是身份凭据
+    const forged = 's5.dsh.agent.evil_dir.1700000000.deadbeefdead'
+    const pending = await flow.intercept('mdcg_remember', { content: 'x', layer: 'contextual', session: forged })
+    assert.ok(pending, '人工档下应当入队')
+    const item = flow.list()[0]!
+    // ① 自报值只作为 args 的一部分被保存（可见、可核对，但**不**成为独立身份字段）
+    assert.equal((item.args as any).session, forged)
+    assert.ok(!('proposer' in item), '现状没有独立 proposer 字段（A4 缺口在此）')
+    assert.ok(!('proposerSession' in item), '现状没有 proposerSession 字段')
+    // ② 审批者的 actor 由裁决侧固定传入，与自报 session 无关
+    const decided = await flow.decide(item.id, 'approve', true, 'authenticated-host-session')
+    assert.equal((decided as any).actor, 'authenticated-host-session')
+    assert.equal(calls.length, 1, '批准后执行一次')
+    // ③ 自报值确实被透传到执行层（说明它只是参数，不是身份）——这是缺口，不是保障
+    assert.equal((calls[0].args as any).session, forged)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+test('A9 Python 探测超时与「未安装」分型：超时不得被说成请安装', async () => {
+  // ① 分型判据：超时看 killed/signal，起不来看其它
+  assert.equal(classifyPythonProbeFailure({ killed: true }), 'python_timeout')
+  assert.equal(classifyPythonProbeFailure({ signal: 'SIGTERM' }), 'python_timeout')
+  assert.equal(classifyPythonProbeFailure({ code: 'ENOENT' }), 'python_unavailable')
+  assert.equal(classifyPythonProbeFailure(null), 'python_unavailable')
+  // ② 文案各指一个方向：超时不许出现「请安装 Python 3」
+  assert.match(PYTHON_TIMEOUT_MESSAGE, /探测超时/)
+  assert.match(PYTHON_TIMEOUT_MESSAGE, /不等于/)
+  assert.doesNotMatch(PYTHON_TIMEOUT_MESSAGE, /请安装 Python 3/)
+  assert.match(PYTHON_UNAVAILABLE_MESSAGE, /请安装 Python 3/)
+  // ③ 端到端：sitecustomize 睡 6 秒 ⇒ 4 秒探测超时，状态须为 python_timeout
+  const root = mkdtempSync(join(tmpdir(), 'lingshu-python-timeout-'))
+  try {
+    writeFileSync(join(root, 'sitecustomize.py'), "import time\ntime.sleep(6)\n", 'utf8')
+    const f = new SetupWorkflow(root, 'scope', async () => result)
+    const importer = new SetupImport('python', f, { PYTHONPATH: root })
+    const status = await importer.pythonStatus()
+    assert.equal(status.available, false)
+    assert.equal(status.code, 'python_timeout')
+    assert.match(status.message, /探测超时/)
+    assert.equal(status.sessionIdentity.available, false)
+    assert.match(status.sessionIdentity.message, /超时/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+test('Python 状态沿用实际 config.env 合并后的 SESSION5 开关',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-python-status-'))
+  const previous=process.env.MDCG_SESSION5
+  try {
+    process.env.MDCG_SESSION5='1'
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    const importer=new SetupImport('python',f,{})
+    const status=await importer.pythonStatus()
+    assert.equal(status.sessionIdentity.enabled,true)
+  } finally {
+    if(previous===undefined) delete process.env.MDCG_SESSION5
+    else process.env.MDCG_SESSION5=previous
+    rmSync(root,{recursive:true,force:true})
+  }
+})
+
+test('Python 可用但 session5 依赖缺失时报告具体能力状态',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'lingshu-python-dependency-'))
+  try {
+    writeFileSync(join(root,'zstandard.py'), "raise ImportError('blocked', name='zstandard')\n", 'utf8')
+    const f=new SetupWorkflow(root,'scope',async()=>result)
+    const importer=new SetupImport('python',f,{MDCG_SESSION5:'1',PYTHONPATH:root})
+    const status=await importer.pythonStatus()
+    assert.equal(status.available,true)
+    assert.equal(status.sessionIdentity.enabled,true)
+    assert.equal(status.sessionIdentity.available,false)
+    assert.equal(status.sessionIdentity.code,'zstandard_missing')
+    assert.match(status.message,/会话身份解析依赖不可用/)
+  } finally { rmSync(root,{recursive:true,force:true}) }
 })
 
 test('批量候选全有或全无；分页优先待审批；只清理已处理历史',async()=>{

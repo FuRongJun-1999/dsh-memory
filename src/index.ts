@@ -331,7 +331,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     mdcg.bridge.installCallGate(execute => {
       const workflow = new SetupWorkflow(stateRoot(), JSON.stringify([resolvedRoot, config.mdcg.tenant, config.mdcg.actor]), execute)
       Object.defineProperty(config, 'setupWorkflow', { value: workflow, enumerable: false })
-      Object.defineProperty(config, 'setupImport', { value: new SetupImport(config.python, workflow), enumerable: false })
+      Object.defineProperty(config, 'setupImport', { value: new SetupImport(config.python, workflow, { ...process.env, ...config.env }), enumerable: false })
       return (name, args) => workflow.intercept(name, args)
     })
     // 数据面迁出插件包（issue #18 相邻问题）：旧版把运行时数据与路径配置写在包内

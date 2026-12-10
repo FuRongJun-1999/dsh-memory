@@ -116,6 +116,33 @@ def _nodes(cg) -> dict:
     return (getattr(cg, "index", None) or {}).get("nodes") or {}
 
 
+# 生效条件：同 _nodes 取值口径，但返回**快照副本**（list(items) / list(keys)），供循环里逐条 get 时使用。
+def _nodes_items(cg):
+    """索引节点集合的**快照**——遍历期间不得持有活字典的迭代器。
+
+    缺陷（2026-12 实测台账）：`_scrub.jsonl` 记到 4 轮 sweep 失败，
+    错误 `RuntimeError: dictionary changed size during iteration`，
+    帧链 `decontaminate <- audit <- associate`（末帧 associate 为抛点）。
+    根因不是 cg.get 自身：MCP 服务主循环单线程，但同进程还有
+    `mdcg-warm` / `mdcg-reconcile` / `mdcg-search-job` 守护线程，
+    而 `MdCG._stage` 以 `self.index["nodes"][nid] = entry` **原地**写索引
+    （mdcg.py:4975）——活字典在别处被改，迭代器随即抛错。
+    全库巡检（抽查→联想→去污染→校准）因此 100% 失败，
+    summary 只剩 sweeps/failed_sweeps 各 1、decontaminated 恒 0。
+
+    仓库已多次确认这条纪律（"先取快照"）：mdcos.py:4447、forgetting.py:722、
+    mdcg.py:2243/2804/3174/3829 都写明"直接迭代活字典会抛 dictionary changed
+    size"。本模块是唯一没跟上的面，故在此收口。
+    """
+    nodes = _nodes(cg)
+    try:
+        return list(nodes.items())
+    except (AttributeError, RuntimeError):
+        # 极端情形（并发清空导致 items() 自身失败）：退化为按 id 逐条取，
+        # 仍不持有活迭代器；取不到条目时下游按"不存在"处理。
+        return [(nid, None) for nid in list(dict(nodes))]
+
+
 # 生效条件：cg 与 nid 传入后，若 cache 非 None 且 nid 已在 cache 中则直接返回 cache[nid]（即使其值为假值）；否则尝试 cg.get(nid)，异常或返回假值时按空节点处理，再取其中的 "frontmatter" 真值，若为假值则用 {}；cache 非 None 时把结果写入 cache[nid] 后返回；
 def _fm_of(cg, nid, cache=None) -> dict:
     """取节点 frontmatter（带可选缓存）。不可读（缺密钥 / 已删）→ {}。"""
@@ -238,7 +265,10 @@ def _pool_candidates(cg, *, now, stale_days, unverified_days, max_reads=200):
 
     pools = {s: [] for s in STRATA}
     cache, reads = {}, 0
-    for nid, e in nodes.items():
+    # 快照遍历：同进程守护线程会经 _stage 原地写 index["nodes"]（见 _nodes_items 注）。
+    for nid, e in _nodes_items(cg):
+        if not isinstance(e, dict):
+            continue
         layer = str(e.get("layer") or "")
         if layer in SELF_LAYERS:
             continue
@@ -389,7 +419,8 @@ def _jaccard(a: set, b: set) -> float:
 # 生效条件：对 node_id 汇总关系链（chain.walk 出边与入边，max_depth=int(hops)）、子图层级（subgraph.expand 命中项与父索引逐级上溯 int(hops) 层）以及 lexical 为真时的词法近邻（只在 _nodes 前 int(max_scan) 个节点内比 bigram、sim≥min_sim 者），返回按 weight 降序的 items[:int(limit)]。
 def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
               lexical: bool = True, min_sim: float = 0.25,
-              max_scan: int = MAX_ASSOC_SCAN) -> dict:
+              max_scan: int = MAX_ASSOC_SCAN,
+              adj=None, pmap=None) -> dict:
     """三路邻域联想：关系链 + 子图层级 + 词法近邻。
 
     返回按权重降序的 `related`；每条带 `via`（哪一路发现）与 `weight`，
@@ -426,13 +457,18 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
         pass
 
     # 子图层级：向下展开子树 + 向上追溯祖先（父边唯一，逐级上溯）。
+    # 2026-12（性能，A12）：`adj` / `pmap` 可由调用方一次算好复用——巡检面
+    # 每个被审节点都各算一遍全库邻接与父索引，成本 ∝ 库规模（实测 600 节点
+    # 库 associate 58.9ms、外推 39,953 节点单轮 ≈50–55s，贴宿主 60s 上限）。
+    # 缺省仍按需计算，直接调用者行为不变。
     try:
         from . import subgraph
         ex = subgraph.expand(cg, node_id, max_depth=int(hops))
         for nid, path in (ex.get("paths") or {}).items():
             d = str(path).count("/")
             put(nid, "subgraph", 1.0 / (1 + d), depth=d)
-        pmap = subgraph.parents_index(cg)
+        if pmap is None:
+            pmap = subgraph.parents_index(cg)
         cur, d = node_id, 0
         while d < int(hops):
             ps = pmap.get(cur) or []
@@ -454,12 +490,19 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
         bg = bigrams((base or {}).get("content") or "")
         if bg:
             cands = []
-            for i, nid in enumerate(_nodes(cg)):
+            # 快照：`cg.get` 期间同进程写入会改 index["nodes"] 的尺寸
+            # （台账 4 轮 sweep 失败即此帧，见 _nodes_items 注释）。
+            for i, nid in enumerate([nid for nid, _e in _nodes_items(cg)]):
                 if i >= int(max_scan):
                     break
                 if nid == node_id or nid in related:
                     continue
                 try:
+                    # probe=False：词法近邻只是相似度素材，不需要「他进程刚写就可见」
+                    # 那一层代际探测；每次 probe 会 listdir+stat 一轮索引（剖析实测
+                    # 7344 次探测占巡检大头，且成本随库规模增长——A12 的真放大项）。
+                    node = cg.get(nid, probe=False)
+                except TypeError:
                     node = cg.get(nid)
                 except Exception:
                     node = None
@@ -741,10 +784,30 @@ def _contradiction(cg, content, related, max_compare=10):
     return None
 
 
+def _budget_exhausted(deadline):
+    return deadline is not None and time.time() >= deadline
+
+
+def _audit_result(issues, checked, partial, now):
+    by_kind = {}
+    for i in issues:
+        by_kind[i["kind"]] = by_kind.get(i["kind"], 0) + 1
+    high = sum(1 for i in issues if i["severity"] == "high")
+    med = sum(1 for i in issues if i["severity"] == "medium")
+    return {"ok": not (high or med), "n_checked": checked,
+            "n_issues": len(issues), "issues": issues, "by_kind": by_kind,
+            "partial": partial,
+            "stats": {"checked": checked, "high": high, "medium": med,
+                      "low": sum(1 for i in issues if i["severity"] == "low"),
+                      "partial": partial},
+            "t": now}
+
+
 # 生效条件：ids 在 node_ids 为 None 时取索引全部键、为 str 时取单元素列表、否则取 list(node_ids)，limit 为真值时截断为前 int(limit) 个；跳过 layer 在 SELF_LAYERS 的节点和 cg.get 取不到正文的节点，对剩余每个节点按 min_severity 门限累加 expired/unverified/orphan_noise/duplicate/contradiction，返回 ok=无 high 且无 medium 的结果。
 def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
           limit=None, unverified_days: float = UNVERIFIED_DAYS,
-          lexical: bool = True, min_sim: float = 0.15) -> dict:
+          lexical: bool = True, min_sim: float = 0.15,
+          deadline: float | None = None) -> dict:
     """对指定节点（默认全库）做污染体检。**只读**，不改动任何节点。
 
     `min_severity` 是**含等号**的档位门限（`>=`）：`SEVERITY_ORDER` 为
@@ -754,6 +817,8 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
     缺键按 0 计（等于把未知档位当 info）。实测：同一低重要情境噪音节点在
     `info`/`low` 下都返回 1 条、`medium`/`high` 下返回 0 条。
     """
+    if _budget_exhausted(deadline):
+        return _audit_result([], 0, True, time.time())
     nodes = _nodes(cg)
     ids = list(nodes.keys()) if node_ids is None else (
         [node_ids] if isinstance(node_ids, str) else list(node_ids))
@@ -766,9 +831,25 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
         for tgt, _e in outs:
             indeg[tgt] = indeg.get(tgt, 0) + 1
     now = time.time()
+    if _budget_exhausted(deadline):
+        return _audit_result([], 0, bool(ids), now)
     issues, checked = [], 0
+    # 全库父索引只算一次（每个被审节点各算一遍是 O(样本×库规模)，A12 放大项）。
+    try:
+        from . import subgraph as _sg
+        _pmap = _sg.parents_index(cg)
+    except Exception:
+        _pmap = None
 
+    partial = False
     for nid in ids:
+        # 时间预算（2026-12）：全库巡检逐条 get + bigram 比对在真实库上贴着
+        # 宿主 60s 调用上限（`config.toolCallTimeoutMs` 缺省 60000ms，实测
+        # 60007ms 收到 -32000）；被掐断时 Python 侧已跑完但结果全丢。到期即收，
+        # 交回已检查部分并标 partial，不假装跑满。
+        if _budget_exhausted(deadline):
+            partial = True
+            break
         e = nodes.get(nid)
         if not e:
             continue
@@ -835,21 +916,13 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
                 duplicate_with=red.get("with"))
 
         rel = associate(cg, nid, hops=max(1, int(hops)), limit=10,
-                        lexical=lexical, min_sim=min_sim)["related"]
+                        lexical=lexical, min_sim=min_sim,
+                        pmap=_pmap)["related"]
         bad = _contradiction(cg, content, rel)
         if bad:
             add("contradiction", bad["why"], conflict_with=bad.get("with"))
 
-    by_kind = {}
-    for i in issues:
-        by_kind[i["kind"]] = by_kind.get(i["kind"], 0) + 1
-    high = sum(1 for i in issues if i["severity"] == "high")
-    med = sum(1 for i in issues if i["severity"] == "medium")
-    return {"ok": not (high or med), "n_checked": checked,
-            "n_issues": len(issues), "issues": issues, "by_kind": by_kind,
-            "stats": {"checked": checked, "high": high, "medium": med,
-                      "low": sum(1 for i in issues if i["severity"] == "low")},
-            "t": now}
+    return _audit_result(issues, checked, partial, now)
 
 
 #: `_weaken` 的**去重哨兵**（issue #827）：区分「这一条已经扣过」与
@@ -894,7 +967,7 @@ def _weaken(cg, nid, kind, detail, times=1):
 def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
                   min_severity: str = "medium", hops: int = 1, actor=None,
                   override: bool = False, weaken_times: int = 1,
-                  demote: bool = True) -> dict:
+                  demote: bool = True, deadline: float | None = None) -> dict:
     """按体检结果处置污染。**默认 dry_run**；实修只做可逆动作。
 
     动作：`weaken`（verify weakened → 反例+1、置信-0.15、跌破 0.2 自动降级）、
@@ -906,8 +979,10 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
     两者与 `applied` / `skipped_protected` / `hints` 构成逐条去向的互斥分类
     （`checked_breakdown`，仅读数，不回喂 `_handled`）。
     """
-    rep = audit(cg, node_ids, hops=hops, min_severity=min_severity)
-    handled = _handled(cg)
+    rep = audit(cg, node_ids, hops=hops, min_severity=min_severity,
+                deadline=deadline)
+    handled = _handled(cg) if rep["issues"] and not _budget_exhausted(deadline) else set()
+    partial = bool(rep.get("partial"))
     actions = []
     n_applied = n_prot = n_done = n_hint = n_planned = 0
     n_failed = 0                     # #411：本轮动作**未全成功**的条数（写进批次 ok）
@@ -916,6 +991,9 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
         nid, kind = issue["node_id"], issue["kind"]
         if kinds and kind not in kinds:
             continue
+        if _budget_exhausted(deadline):
+            partial = True
+            break
         # 只给建议的动作必须按 CONTAMINATION 的**声明**判定，不能靠 kind 白名单：
         # `not_yet` 声明 fix=("hint",)，原实现只排除 duplicate/unverified，
         # 于是它会落到 _weaken 分支（实测 min_severity="info" 时 confidence
@@ -1010,14 +1088,14 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
         # #411：批次 ok 同样必须是**真实结果**（任一子条失败即 False），
         # 否则 `summary` 的 batches/decontaminated 会把失败批次算成成功轮。
         _log(cg, "decontaminate_batch", ok=(n_failed == 0), applied=n_applied,
-             failed_actions=n_failed,
+             failed_actions=n_failed, partial=partial,
              # 覆盖账（issue #66）：分类明细只读数不回喂 `_handled`；
              # `already_handled` 为 `skipped_done` 的正名（二者恒等）。
              already_handled=n_done, planned_dry_run=n_planned,
              skipped_protected=n_prot, skipped_done=n_done, hints=n_hint,
              checked_breakdown=breakdown, actor=actor)
     return {"ok": True, "dry_run": dry_run, "n_issues": rep["n_issues"],
-            "applied": n_applied, "skipped_protected": n_prot,
+            "partial": partial, "applied": n_applied, "skipped_protected": n_prot,
             # 正名（issue #66）：`skipped_done` = 命中幂等名单，**非「检查并跳过」**；
             # 兼容键保留（值恒等），新读数请用 `already_handled`。
             "already_handled": n_done, "skipped_done": n_done,
@@ -1035,7 +1113,10 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
 def _apply_offset(cg, offset, *, override=False, min_evidence=1, actor=None):
     nodes = _nodes(cg)
     adjusted = skipped = 0
-    for nid, e in nodes.items():
+    # 快照遍历（本函数在循环内写盘，并发写者会改活字典尺寸，见 _nodes_items）。
+    for nid, e in _nodes_items(cg):
+        if not isinstance(e, dict):
+            continue
         if str(e.get("layer") or "") in SELF_LAYERS:
             skipped += 1
             continue
@@ -1101,7 +1182,8 @@ def _apply_offset(cg, offset, *, override=False, min_evidence=1, actor=None):
 
 # 生效条件：cg 和 apply/override/actor/max_offset/min_evidence 传入后，若 metacognition.calibration(cg) 返回 ok 假或 calibration_defined 假（issue #829：分母无正例，gap 恒等于 expected、不携带方向信息），则返回 {'ok':False,'reason':...} 且 **不产出 suggested_offset、零写回**；若 ok 真且 calibration_defined 真，则用 gap=float(cal.get('gap') or 0.0) 和 max_offset 计算 offset=round(max(-max_offset,min(max_offset,-gap)),4)，对 cal.get('bins') or [] 中 accuracy 非 None 的 bin 生成 bins_bias 并排序；仅当 apply 为真且 abs(offset)>1e-9 时调用 _apply_offset(cg,offset,override=override,min_evidence=min_evidence) 并写日志，最后返回 ok True 及 verdict/gap/建议 offset 等字段；
 def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
-              max_offset: float = MAX_OFFSET, min_evidence: int = 1) -> dict:
+              max_offset: float = MAX_OFFSET, min_evidence: int = 1,
+              deadline: float | None = None) -> dict:
     """校准偏差：自报置信 vs 实测正确率 → 偏置建议（`apply=True` 才写回）。
 
     issue #829：`calibration_defined=False`（分母里正例为 0）时**拒绝出偏置**。
@@ -1111,6 +1193,8 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
     """
     from . import metacognition
     cal = metacognition.calibration(cg)
+    if _budget_exhausted(deadline):
+        return {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
     if not cal.get("ok") or not cal.get("calibration_defined", True):
         reason = (cal.get("reason") or
                   ("no_positive_evidence"
@@ -1142,19 +1226,21 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
                                           actor=actor)
         _log(cg, "calibrate", ok=True, offset=offset, gap=gap,
              adjusted=adjusted, actor=actor)
-    blind = 0
-    try:
-        blind = int(metacognition.blindspots(cg, limit=1)
-                    .get("unresolved_count") or 0)
-    except Exception:
-        pass
+    partial = _budget_exhausted(deadline)
+    blind = None if partial else 0
+    if not partial:
+        try:
+            blind = int(metacognition.blindspots(cg, limit=1)
+                        .get("unresolved_count") or 0)
+        except Exception:
+            pass
     return {"ok": True, "verdict": cal.get("verdict"), "gap": gap,
             "expected_accuracy": cal.get("expected_accuracy"),
             "actual_accuracy": cal.get("actual_accuracy"),
             "ece": cal.get("ece"), "n_nodes": cal.get("n_nodes"),
             "suggested_offset": offset, "applied": bool(apply),
             "n_adjusted": adjusted, "skipped_protected": skipped,
-            "bins_bias": bins_bias[:MAX_BINS_REPORT], "blindspots": blind,
+            "bins_bias": bins_bias[:MAX_BINS_REPORT], "blindspots": blind, "partial": partial,
             "hint": ("整体偏过度自信" if gap > 0.05 else
                      "整体偏保守" if gap < -0.05 else "校准良好")}
 
@@ -1166,19 +1252,39 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
 # 生效条件：cg 与 n/seed/dry_run/hops/strategy/apply_calibration/actor 传入后，按 n 与 strategy、seed 调 sample；对 sample 结果前 8 个 node_id 按 hops 调 associate；按 dry_run/hops/actor 调 decontaminate；按 apply_calibration/actor 调 calibrate；若 decontaminate 的 audit.issues 中存在 severity 为 high 或 medium 的项则 out.ok 为 False，否则为 True，并返回含 sample/associate/audit/decontaminate/calibration/t 的 out；
 def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
           hops: int = DEFAULT_HOPS, strategy: str = "stratified",
-          apply_calibration: bool = False, actor=None) -> dict:
-    """一轮自净闭环：抽查 → 联想 → 体检 → 去污染 → 校准偏差。"""
+          apply_calibration: bool = False, actor=None,
+          max_seconds: float | None = None) -> dict:
+    """一轮自净闭环：抽查 → 联想 → 体检 → 去污染 → 校准偏差。
+
+    `max_seconds`（2026-12）：本轮**时间预算**。宿主工具桥缺省 60s
+    （`src/index.ts` 的 `toolCallTimeoutMs` = 60000ms），真实库全库巡检
+    会贴着上限被掐断——Python 侧其实跑完，客户端却拿到 -32000，结果全丢。
+    在阶段与逐条工作边界检查预算。到期后保留已检查部分并标 `partial`，
+    台账同步记录。已经开始的单次读写可以完成。
+    """
+    t0 = time.time()
+    deadline = (t0 + float(max_seconds)) if max_seconds else None
     smp = sample(cg, n, strategy=strategy, seed=seed)
     ids = [s["node_id"] for s in smp["sample"]]
     assoc = {}
     for nid in ids[:8]:
+        if _budget_exhausted(deadline):
+            break
         assoc[nid] = [r["node_id"] for r in associate(
             cg, nid, hops=hops, lexical=False, limit=5)["related"]]
-    dec = decontaminate(cg, ids, dry_run=dry_run, hops=hops, actor=actor)
+    dec = decontaminate(cg, ids, dry_run=dry_run, hops=hops, actor=actor,
+                        deadline=deadline)
     rep = dec["audit"]
-    cal = calibrate(cg, apply=apply_calibration, actor=actor)
+    if _budget_exhausted(deadline):
+        cal = {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
+    else:
+        cal = calibrate(cg, apply=apply_calibration, actor=actor, deadline=deadline)
+    partial = bool(rep.get("partial") or dec.get("partial")
+                   or cal.get("partial") or cal.get("reason") == "budget_exhausted")
     hi = [i for i in rep["issues"] if i["severity"] in ("high", "medium")]
     out = {"ok": not hi, "dry_run": dry_run, "n_high_medium": len(hi),
+           "partial": partial,
+           "elapsed_s": round(time.time() - t0, 2),
            "sample": smp, "associate": assoc, "audit": rep,
            "decontaminate": dec, "calibration": cal, "t": time.time()}
     # issue #804（反思单元意见）：成功轮**显式写 ok=True**——
@@ -1186,6 +1292,9 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     # 新行统一带 ok，旧行仍按 `is not False` 兼容。
     _log(cg, "sweep", ok=True, n_sample=smp["n"], n_issues=rep["n_issues"],
          n_high_medium=len(hi), applied=dec["applied"], dry_run=dry_run,
+         partial=partial,
+         n_checked=rep.get("n_checked"),
+         elapsed_s=round(time.time() - t0, 2),
          # 覆盖账（issue #66）：轮级读数也带逐条去向分类——dry_run 轮是常驻
          # 默认下**唯一的账**（批量记录仅在实修轮写），不带则「三个旧面孔 +
          # 一个新问题」与「四个全新问题」在 last_sweep 读数上不可区分。
@@ -1251,6 +1360,11 @@ def summary(cg) -> dict:
                             "already_handled": last.get("already_handled"),
                             "planned_dry_run": last.get("planned_dry_run"),
                             "checked_breakdown": last.get("checked_breakdown"),
+                            # 2026-12：时间预算轮次的可读面——`partial` 为真表示
+                            # 本轮因预算提前收手（`n_checked` 为实际检查数）。
+                            "partial": last.get("partial"),
+                            "n_checked": last.get("n_checked"),
+                            "elapsed_s": last.get("elapsed_s"),
                             "calibration": last.get("calibration")}
                            if last else None)}
 

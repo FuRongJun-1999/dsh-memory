@@ -3,12 +3,27 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { repoRoot } from './datapath.js'
+import { mdcgChildEnv } from './python_env.js'
 import type { SetupWorkflow } from './setup_workflow.js'
 
 type ImportEntry = { content: string; metadata?: Record<string, unknown> }
 type Preview = { at: number; owner: string; kind: string; subject: string; format: string; layer: string; entries: ImportEntry[] }
-export type PythonStatus = { available: boolean; code?: 'python_unavailable'; message: string; version?: string }
+export type PythonStatus = {
+  available: boolean
+  /** `python_timeout` = 4 秒探测未回（解释器慢/被扫描），不是「未安装」。 */
+  code?: 'python_unavailable' | 'python_timeout'
+  message: string
+  version?: string
+  sessionIdentity: { enabled: boolean; available: boolean; code?: 'zstandard_missing' | 'session_resolver_unavailable'; message: string }
+}
 export const PYTHON_UNAVAILABLE_MESSAGE = '没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览需要 Python 3；请安装 Python 3，或在插件配置中设置可用的 python / MDCG_PYTHON 后重启 DSH。星汐文件夹和 Markdown／文本导入不依赖 Python。'
+export const PYTHON_TIMEOUT_MESSAGE = 'Python 3 探测超时（4 秒内没有响应）。这不等于「没安装」：常见原因是解释器冷启动慢、安全软件扫描或 conda 初始化脚本。可先在终端直接运行 python -c "import sys;print(sys.version)" 看耗时；仍超时再看 python / MDCG_PYTHON 是否指向了慢启动的包装脚本。'
+/** 探测失败分型（A9）：超时与「起不来」是两条排查方向，不得合并成一句「请安装 Python」。 */
+export function classifyPythonProbeFailure(error: unknown): 'python_timeout' | 'python_unavailable' {
+  const e = error as { killed?: unknown; signal?: unknown; code?: unknown } | null
+  if (e && (e.killed === true || e.signal === 'SIGTERM' || e.signal === 'SIGKILL')) return 'python_timeout'
+  return 'python_unavailable'
+}
 function safeTag(value: unknown, max = 180): string | null {
   const text = String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
   return text ? text.slice(0, max) : null
@@ -21,22 +36,68 @@ function decodeText(data: string): string {
 export class SetupImport {
   private previews = new Map<string, Preview>()
   private pythonStatusCache: { at: number; value: PythonStatus } | null = null
-  constructor(private python: string, private workflow: SetupWorkflow) {}
+  constructor(private python: string, private workflow: SetupWorkflow, private env: Record<string, string | undefined> = {}) {}
   async pythonStatus(): Promise<PythonStatus> {
     const cached = this.pythonStatusCache
     if (cached && Date.now() - cached.at < 30_000) return cached.value
+    const effectiveEnv = { ...process.env, ...this.env }
+    const sessionEnabled = effectiveEnv.MDCG_SESSION5 === '1'
     const value = await new Promise<PythonStatus>((resolve) => {
       let settled = false
       const finish = (status: PythonStatus) => { if (!settled) { settled = true; resolve(status) } }
-      const child = execFile(this.python, ['-c', 'import sys; print(sys.version_info[0])'], {
-        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, encoding: 'utf8', timeout: 4_000,
+      const script = [
+        'import json, sys',
+        'result = {"version": str(sys.version_info[0]), "sessionIdentity": {"enabled": ' + (sessionEnabled ? 'True' : 'False') + ', "available": False}}',
+        'try:',
+        ' import md_cg.session_identity',
+        'except ImportError:',
+        ' result["sessionIdentity"]["code"] = "session_resolver_unavailable"',
+        'else:',
+        ' try:',
+        '  import zstandard',
+        ' except ImportError:',
+        '  result["sessionIdentity"]["code"] = "zstandard_missing"',
+        ' else:',
+        '  result["sessionIdentity"]["available"] = True',
+        'print(json.dumps(result))',
+      ].join('\n')
+      const child = execFile(this.python, ['-c', script], {
+        env: mdcgChildEnv(this.env), encoding: 'utf8', timeout: 4_000,
         maxBuffer: 100_000, windowsHide: true,
       }, (error, stdout) => {
-        const version = String(stdout || '').trim()
-        if (!error && version === '3') finish({ available: true, message: 'Python 3 环境可用。', version })
-        else finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE })
+        if (error) {
+          const code = classifyPythonProbeFailure(error)
+          finish({
+            available: false, code,
+            message: code === 'python_timeout' ? PYTHON_TIMEOUT_MESSAGE : PYTHON_UNAVAILABLE_MESSAGE,
+            sessionIdentity: {
+              enabled: sessionEnabled, available: false, code: 'session_resolver_unavailable',
+              message: code === 'python_timeout'
+                ? 'Python 3 探测超时，会话身份解析未验证；不代表依赖缺失。'
+                : 'Python 3 或会话身份解析依赖不可用。',
+            },
+          })
+          return
+        }
+        try {
+          const result = JSON.parse(String(stdout || ''))
+          const identity = result.sessionIdentity || {}
+          const identityStatus = { enabled: identity.enabled === true, available: identity.available === true, code: identity.code, message: identity.available === true ? '会话身份解析依赖可用。' : '会话身份解析不可用；启用 MDCG_SESSION5 时将暂停该会话自动记忆。' }
+          if (String(result.version) !== '3') { finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE, version: String(result.version || ''), sessionIdentity: identityStatus }); return }
+          finish({ available: true, message: identityStatus.available ? 'Python 3 环境可用，会话身份解析依赖可用。' : 'Python 3 环境可用，但会话身份解析依赖不可用。', version: String(result.version), sessionIdentity: identityStatus })
+        } catch { finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE, sessionIdentity: { enabled: sessionEnabled, available: false, code: 'session_resolver_unavailable', message: 'Python 状态探测输出无效。' } }) }
       })
-      child.once('error', () => finish({ available: false, code: 'python_unavailable', message: PYTHON_UNAVAILABLE_MESSAGE }))
+      child.once('error', (err: unknown) => {
+        const code = classifyPythonProbeFailure(err)
+        finish({
+          available: false, code,
+          message: code === 'python_timeout' ? PYTHON_TIMEOUT_MESSAGE : PYTHON_UNAVAILABLE_MESSAGE,
+          sessionIdentity: {
+            enabled: sessionEnabled, available: false, code: 'session_resolver_unavailable',
+            message: code === 'python_timeout' ? 'Python 3 探测超时。' : 'Python 进程无法启动。',
+          },
+        })
+      })
     })
     this.pythonStatusCache = { at: Date.now(), value }
     return value
@@ -44,7 +105,7 @@ export class SetupImport {
   private async pythonPreview(payload: Record<string, unknown>) {
     return await new Promise<any>((resolve, reject) => {
       const child = execFile(this.python, ['-X', 'utf8', join(repoRoot(), 'src', 'lib', 'ui_import.py')], {
-        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }, encoding: 'utf8', timeout: 20000,
+        env: mdcgChildEnv(this.env), encoding: 'utf8', timeout: 20000,
         maxBuffer: 1600000, windowsHide: true,
       }, (error, stdout) => {
         const code = (error as NodeJS.ErrnoException | null)?.code
