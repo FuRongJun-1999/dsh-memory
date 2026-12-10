@@ -41,9 +41,19 @@ export class SessionIdentityResolver {
   private observed = new Map<string, Map<number, unknown>>()
   private inflight = new Map<string, Promise<string>>()
   private warned = new Map<string, string>()
+  private failed = new Map<string, { reason: string; retryAt: number; attempts: number; fingerprint: string }>()
   private generations = new Map<string, number>()
   constructor(private load: SessionLoader, private env: Record<string, string | undefined> = process.env,
-    private warn: (message: string) => void = () => {}) {}
+    private warn: (message: string) => void = () => {}, private now: () => number = Date.now) {}
+  private retryDelayMs(attempts: number): number {
+    return Math.min(5_000, 250 * 2 ** Math.min(Math.max(0, attempts - 1), 5))
+  }
+  private fingerprint(id: string, session: unknown): string {
+    const header = (session as { header?: unknown })?.header
+    const h = header && typeof header === 'object' ? header as Record<string, unknown> : {}
+    const prefix = this.observed.get(id)?.has(0) ? 'prefix' : 'no-prefix'
+    return [h.id, h.createdAt, h.cwd, prefix].map((v) => String(v ?? '')).join('|')
+  }
   enabled(): boolean { return this.env.MDCG_SESSION5 === '1' }
   observe(session: unknown, event: unknown): void {
     if (!this.enabled()) return
@@ -55,6 +65,10 @@ export class SessionIdentityResolver {
     if (!events) { events = new Map(); this.observed.set(id, events) }
     // 仅缓存尚未落盘的前 256 个事件；超额后靠持久化前缀补足，不保存整场对话。
     if (events.size < 256) events.set(seq, event)
+    // A new sequence-zero prefix is fresh evidence that a previously missing
+    // session head may now be available; retry immediately instead of waiting
+    // for the cooldown. Other events leave the cooldown intact.
+    if (seq === 0) this.failed.delete(id)
   }
   private unit(id: string): string {
     const pairs = String(this.env.MDCG_SESSION5_UNITS || '').split(';').map((x) => {
@@ -75,6 +89,7 @@ export class SessionIdentityResolver {
     this.resolved.delete(id)
     this.observed.delete(id)
     this.warned.delete(id)
+    this.failed.delete(id)
     this.inflight.delete(id)
     return stable
   }
@@ -85,6 +100,10 @@ export class SessionIdentityResolver {
     const generation = this.generations.get(id) ?? 0
     const cached = this.resolved.get(id)
     if (cached) return Promise.resolve(cached)
+    const fingerprint = this.fingerprint(id, session)
+    const failed = this.failed.get(id)
+    if (failed && failed.fingerprint === fingerprint && this.now() < failed.retryAt) return Promise.resolve('')
+    if (failed && failed.fingerprint !== fingerprint) this.failed.delete(id)
     const active = this.inflight.get(id)
     if (active) return active
     const header = (session as { header?: unknown })?.header
@@ -93,12 +112,14 @@ export class SessionIdentityResolver {
       .then((result) => {
         if ((this.generations.get(id) ?? 0) !== generation) return ''
         if (result.session && isSession5(result.session)) {
-          this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id)
+          this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id); this.failed.delete(id)
           return result.session
         }
         const reason = result.reason || 'invalid_session5'
+        const attempts = (this.failed.get(id)?.attempts ?? 0) + 1
+        this.failed.set(id, { reason, attempts, retryAt: this.now() + this.retryDelayMs(attempts), fingerprint })
         if (this.warned.get(id) !== reason) {
-          this.warn('dsh-memory: 会话身份暂不可解析（' + reason + '），本次自动记忆/本会话召回暂停；恢复后重试')
+          this.warn('dsh-memory: 会话身份暂不可解析（' + reason + '），本次自动记忆/本会话召回暂停；退避后重试')
           this.warned.set(id, reason)
         }
         return ''

@@ -49,7 +49,7 @@ test('I2 真 Python 多帧会话文件重建；清缓存/重载后身份与A2解
   assert.equal(a2, expected)
 })
 
-test('I3 缺起点事件/缺头时失败可重试，不用后来首句或负缓存', async (t) => {
+test('I3 缺起点事件/缺头时失败可重试，退避不永久阻断后来首句', async (t) => {
   const root = withRoot(t)
   const messages: string[] = []
   const resolver = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env, (m) => messages.push(m))
@@ -177,14 +177,38 @@ test('I6c dispose 清掉稳定身份键下的最近用户文本，旧查询不�
   assert.equal(h.queries.length, beforeDispose)
 })
 
-test('I7 身份故障暂存事件，恢复后assemble补写一次；未就绪时不读全库', async () => {
+test('I7 身份故障暂存事件，退避到期恢复后assemble补写一次；未就绪时不读全库', async () => {
   let available = false
-  const identity = new SessionIdentityResolver(async () => available ? { session: expected } : { session: null, reason: 'zstandard_missing' }, env)
+  let now = 0
+  const identity = new SessionIdentityResolver(async () => available ? { session: expected } : { session: null, reason: 'zstandard_missing' }, env, undefined, () => now)
   const h = hooks(identity), host = { id, header }
   h.send(host, user(0, first)); await h.assemble(host)
   assert.equal(h.writes.length, 0); assert.equal(h.reads.length, 0)
-  available = true; await h.assemble(host); await h.assemble(host)
+  available = true; now = 250; await h.assemble(host); await h.assemble(host)
   assert.deepEqual(h.writes, [expected]); assert.deepEqual(h.recent, [expected])
+})
+
+test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负缓存', async () => {
+  let now = 0
+  let available = false
+  let calls = 0
+  const identity = new SessionIdentityResolver(async () => {
+    calls++
+    return available ? { session: expected } : { session: null, reason: 'zstandard_missing' }
+  }, env, undefined, () => now)
+  const host = { id, header }
+  identity.observe(host, user(0, first))
+  assert.equal(await identity.resolve(host), '')
+  assert.equal(await identity.resolve(host), '')
+  assert.equal(calls, 1)
+  now = 250
+  assert.equal(await identity.resolve(host), '')
+  assert.equal(calls, 2)
+  available = true; now = 750
+  assert.equal(await identity.resolve(host), expected)
+  assert.equal(calls, 3)
+  assert.equal(await identity.resolve(host), expected)
+  assert.equal(calls, 3)
 })
 
 test('I8 Python解析器拒绝冲突/损坏/缺依赖；人工首句不能被插件消息或relay替代', () => {
