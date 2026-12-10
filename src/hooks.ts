@@ -1671,6 +1671,10 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // Host session ids may be reused after disposal; the generation invalidates
   // delayed resolver/drain work from the previous incarnation.
   const sessionGenerations = new Map<string, number>()
+  // Events beyond the 64-item identity wait queue are retained by the host,
+  // but this hook does not replay them. Keep only a counter here so the loss is
+  // observable without retaining another unbounded copy of the events.
+  const deferredOverflow = new Map<string, number>()
   const sessionGeneration = (id: string): number => sessionGenerations.get(id) ?? 0
   const drainDeferred = (id: string, session: unknown, sid: string, generation = sessionGeneration(id)) => {
     // Check the incarnation before touching the queue: an old resolver may
@@ -1678,6 +1682,11 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     if (stopped || sessionGeneration(id) !== generation) return
     const events = deferredEvents.get(id) || []
     deferredEvents.delete(id)
+    const dropped = deferredOverflow.get(id) ?? 0
+    deferredOverflow.delete(id)
+    if (dropped > 0) {
+      ctx.logger.warn('dsh-memory: 稳定身份恢复；此前有 ' + dropped + ' 条事件因待写缓存上限未自动写入，原文仍在宿主会话文件中（本 hook 不回放）')
+    }
     for (const event of events) processSessionEvent(session, event, sid)
   }
   const disposeSession = (session: unknown): void => {
@@ -1686,6 +1695,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     if (pendingEvents.has(id)) sessionGenerations.set(id, sessionGeneration(id) + 1)
     else sessionGenerations.delete(id)
     deferredEvents.delete(id)
+    deferredOverflow.delete(id)
     pendingEvents.delete(id)
     const stable = identity.dispose(session)
     // Hook maps are keyed by the resolved stable identity, not the host id.
@@ -1711,7 +1721,11 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
     const waiting = deferredEvents.get(id) || []
     if (waiting.length >= 64) {
-      ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条，本条未自动写入；原文仍在宿主会话文件中')
+      const dropped = (deferredOverflow.get(id) ?? 0) + 1
+      deferredOverflow.set(id, dropped)
+      if (dropped === 1 || dropped % 64 === 0) {
+        ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条；累计 ' + dropped + ' 条事件未自动写入，原文仍在宿主会话文件中')
+      }
       return
     }
     waiting.push(event)
@@ -1742,6 +1756,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     reported = true
     stopped = true
     deferredEvents.clear()
+    deferredOverflow.clear()
     pendingEvents.clear()
     sessionGenerations.clear()
     lastInjected.clear()

@@ -81,18 +81,18 @@ test('I4 默认关闭、合法s5透传；失败不缓存，並发去重且会话
 
 function hooks(identity: SessionIdentityResolver) {
   const handlers = new Map<string, Function[]>()
-  const writes: string[] = [], reads: string[] = [], recent: string[] = [], queries: string[] = []
+  const writes: string[] = [], reads: string[] = [], recent: string[] = [], queries: string[] = [], warnings: string[] = []
   const graph = { isReady: () => true, remember: async (_: unknown, extra: any) => { writes.push(extra.session) },
     read: async (query: string) => { queries.push(query); return null }, recentAdd: async (_: unknown, __: unknown, meta: any) => { recent.push(meta.session) },
     sessionRecall: async (sid: string) => { reads.push(sid); return { recent: [], nodes: [] } },
     timeline: async () => ({ items: [] }), get: async () => null }
-  const ctx = { logger: { info() {}, warn() {} }, on(name: string, fn: Function) {
+  const ctx = { logger: { info() {}, warn(message: string) { warnings.push(message) } }, on(name: string, fn: Function) {
     handlers.set(name, [...handlers.get(name) || [], fn])
   } }
   installMemoryHooks(ctx as never, graph as never, { userMessage: true, assistantMessage: false, toolResult: false,
     autoRecall: true, importance: .6, desensitize: false, turnReminder: false,
     auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity)
-  return { writes, reads, recent, queries,
+  return { writes, reads, recent, queries, warnings,
     send(session: unknown, event: unknown) { for (const fn of handlers.get('session/event') || []) fn(session, event) },
     dispose(session: unknown) { for (const fn of handlers.get('session/disposed') || []) fn(session) },
     async assemble(session: unknown) { const a = { contexts: [], variables: {} }; for (const fn of handlers.get('system-prompt/assemble') || []) await fn(a, { agent: { session } }, async () => a) },
@@ -175,6 +175,20 @@ test('I6c dispose 清掉稳定身份键下的最近用户文本，旧查询不�
   h.dispose(host)
   await h.assemble(host)
   assert.equal(h.queries.length, beforeDispose)
+})
+
+test('I7b 身份未就绪超过64条时只累计并节流告警，恢复摘要报告丢失数', async () => {
+  let release!: (value: { session: string }) => void
+  const pending = new Promise<{ session: string }>((resolve) => { release = resolve })
+  const identity = new SessionIdentityResolver(async () => pending, env)
+  const h = hooks(identity), host = { id, header }
+  for (let i = 0; i < 130; i++) h.send(host, user(i, 'event-' + i))
+  const overflowWarnings = h.warnings.filter((x: string) => x.includes('累计') && x.includes('未自动写入'))
+  assert.equal(overflowWarnings.length, 2)
+  release({ session: expected })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.ok(h.warnings.some((x: string) => x.includes('此前有 66 条事件')))
+  assert.equal(h.writes.length, 64)
 })
 
 test('I7 身份故障暂存事件，退避到期恢复后assemble补写一次；未就绪时不读全库', async () => {
