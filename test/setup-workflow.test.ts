@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { SetupWorkflow, needsReview } from '../src/lib/setup_workflow.ts'
-import { SetupImport } from '../src/lib/setup_import.ts'
+import { SetupImport, classifyPythonProbeFailure, PYTHON_TIMEOUT_MESSAGE, PYTHON_UNAVAILABLE_MESSAGE } from '../src/lib/setup_import.ts'
 
 const result = {isError:false,content:[{type:'text',text:'{"id":"created"}'}]}
 
@@ -116,6 +116,31 @@ test('Python 不可用时返回可识别状态和明确错误',async()=>{
   }finally{rmSync(root,{recursive:true,force:true})}
 })
 
+test('A9 Python 探测超时与「未安装」分型：超时不得被说成请安装', async () => {
+  // ① 分型判据：超时看 killed/signal，起不来看其它
+  assert.equal(classifyPythonProbeFailure({ killed: true }), 'python_timeout')
+  assert.equal(classifyPythonProbeFailure({ signal: 'SIGTERM' }), 'python_timeout')
+  assert.equal(classifyPythonProbeFailure({ code: 'ENOENT' }), 'python_unavailable')
+  assert.equal(classifyPythonProbeFailure(null), 'python_unavailable')
+  // ② 文案各指一个方向：超时不许出现「请安装 Python 3」
+  assert.match(PYTHON_TIMEOUT_MESSAGE, /探测超时/)
+  assert.match(PYTHON_TIMEOUT_MESSAGE, /不等于/)
+  assert.doesNotMatch(PYTHON_TIMEOUT_MESSAGE, /请安装 Python 3/)
+  assert.match(PYTHON_UNAVAILABLE_MESSAGE, /请安装 Python 3/)
+  // ③ 端到端：sitecustomize 睡 6 秒 ⇒ 4 秒探测超时，状态须为 python_timeout
+  const root = mkdtempSync(join(tmpdir(), 'lingshu-python-timeout-'))
+  try {
+    writeFileSync(join(root, 'sitecustomize.py'), "import time\ntime.sleep(6)\n", 'utf8')
+    const f = new SetupWorkflow(root, 'scope', async () => result)
+    const importer = new SetupImport('python', f, { PYTHONPATH: root })
+    const status = await importer.pythonStatus()
+    assert.equal(status.available, false)
+    assert.equal(status.code, 'python_timeout')
+    assert.match(status.message, /探测超时/)
+    assert.equal(status.sessionIdentity.available, false)
+    assert.match(status.sessionIdentity.message, /超时/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
 test('Python 状态沿用实际 config.env 合并后的 SESSION5 开关',async()=>{
   const root=mkdtempSync(join(tmpdir(),'lingshu-python-status-'))
   const previous=process.env.MDCG_SESSION5
