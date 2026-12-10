@@ -1690,9 +1690,12 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // injectSeen 都按**稳定身份 sid** 建键（见 disposeSession 的 keys 注释），只删宿主 id
   // 会漏掉这些条目——那是按 sid 长的另一份表。故回收时两把键一起清。
   const sessionSid = new Map<string, string>()
-  /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**（要给用户看得见）。 */
+  /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**与其他键清理结果。
+   *  丢弃不只是数字（A7）：调用方按 role 记进审计账，事后能答「丢了哪些角色的事件」。 */
   const forgetHostState = (id: string): number => {
-    const dropped = deferredEvents.get(id)?.length ?? 0
+    const droppedEvents = deferredEvents.get(id) ?? []
+    for (const event of droppedEvents) audit.dropped(roleOfEvent(event))
+    const dropped = droppedEvents.length
     deferredEvents.delete(id)
     deferredOverflow.delete(id)
     const stable = sessionSid.get(id)
@@ -1707,6 +1710,13 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
       injectSeen.delete(key)
     }
     return dropped
+  }
+  const roleOfEvent = (event: unknown): 'user' | 'assistant' | 'tool' | undefined => {
+    const type = (event as { type?: unknown } | null)?.type
+    if (type === 'user/message') return 'user'
+    if (type === 'assistant/message') return 'assistant'
+    if (type === 'tool/result') return 'tool'
+    return undefined
   }
   const evictIdleSessions = (at: number): void => {
     let droppedEvents = 0

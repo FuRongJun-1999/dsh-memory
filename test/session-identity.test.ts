@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -79,7 +79,7 @@ test('I4 默认关闭、合法s5透传；失败短时退避，並发去重且会
   assert.equal(await off.resolve({ id }), id)
 })
 
-function hooks(identity: SessionIdentityResolver, now?: () => number) {
+function hooks(identity: SessionIdentityResolver, now?: () => number, auditPath?: string) {
   const handlers = new Map<string, Function[]>()
   const writes: string[] = [], reads: string[] = [], recent: string[] = [], queries: string[] = [], warnings: string[] = []
   const graph = { isReady: () => true, remember: async (_: unknown, extra: any) => { writes.push(extra.session) },
@@ -91,7 +91,7 @@ function hooks(identity: SessionIdentityResolver, now?: () => number) {
   } }
   installMemoryHooks(ctx as never, graph as never, { userMessage: true, assistantMessage: false, toolResult: false,
     autoRecall: true, importance: .6, desensitize: false, turnReminder: false,
-    auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity, now ?? Date.now)
+    auditPath: auditPath ?? join(tmpdir(), 'session-identity-audit.json') }, identity, now ?? Date.now)
   return { writes, reads, recent, queries, warnings,
     send(session: unknown, event: unknown) { for (const fn of handlers.get('session/event') || []) fn(session, event) },
     dispose(session: unknown) { for (const fn of handlers.get('session/disposed') || []) fn(session) },
@@ -225,6 +225,27 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
 })
 
+test('I14 被回收会话的待写事件按 role 记进审计账（A7 诊断面）', async () => {
+  let now = 0
+  const auditPath = join(mkdtempSync(join(tmpdir(), 'a7-audit-')), 'a7.json')
+  const identity = new SessionIdentityResolver(async (input) => (
+    input.id === 'session-drop-a' ? { session: null, reason: 'resolver_unavailable' }
+      : { session: makeSession5('dsh', input.unit, '/fixture/project', 1700000000, input.id) }
+  ), env)
+  const h = hooks(identity, () => now, auditPath)
+  const hostA = { id: 'session-drop-a', header: { type: 'session', id: 'session-drop-a', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  for (let i = 0; i < 3; i++) { h.send(hostA, user(i, 'drop-' + i)); await new Promise((r) => setImmediate(r)) }
+  now = 30 * 60 * 1000 + 1
+  const hostB = { id: 'session-drop-b', header: { type: 'session', id: 'session-drop-b', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  h.send(hostB, user(0, 'keep'))
+  await new Promise((r) => setImmediate(r))
+  const audit = JSON.parse(readFileSync(auditPath, 'utf8'))
+  assert.equal(audit.counts.dropped.evicted, 3, '三条待写事件都必须记进 dropped 桶')
+  const droppedEntries = audit.last.filter((e: any) => e.action === 'dropped')
+  assert.equal(droppedEntries.length, 3, 'last 里应能看到三条 dropped 摘要')
+  assert.ok(droppedEntries.every((e: any) => e.role === 'user'), '角色应如实记为 user')
+  assert.ok(!JSON.stringify(droppedEntries).includes('drop-0'), '审计不得记录消息内容')
+})
 test('I13 回收后按稳定身份键的最近文本一并清除（assemble 不再复用旧查询）', async () => {
   let now = 0
   const identity = new SessionIdentityResolver(async (input) => ({
