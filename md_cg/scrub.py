@@ -419,7 +419,8 @@ def _jaccard(a: set, b: set) -> float:
 # 生效条件：对 node_id 汇总关系链（chain.walk 出边与入边，max_depth=int(hops)）、子图层级（subgraph.expand 命中项与父索引逐级上溯 int(hops) 层）以及 lexical 为真时的词法近邻（只在 _nodes 前 int(max_scan) 个节点内比 bigram、sim≥min_sim 者），返回按 weight 降序的 items[:int(limit)]。
 def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
               lexical: bool = True, min_sim: float = 0.25,
-              max_scan: int = MAX_ASSOC_SCAN) -> dict:
+              max_scan: int = MAX_ASSOC_SCAN,
+              adj=None, pmap=None) -> dict:
     """三路邻域联想：关系链 + 子图层级 + 词法近邻。
 
     返回按权重降序的 `related`；每条带 `via`（哪一路发现）与 `weight`，
@@ -456,13 +457,18 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
         pass
 
     # 子图层级：向下展开子树 + 向上追溯祖先（父边唯一，逐级上溯）。
+    # 2026-12（性能，A12）：`adj` / `pmap` 可由调用方一次算好复用——巡检面
+    # 每个被审节点都各算一遍全库邻接与父索引，成本 ∝ 库规模（实测 600 节点
+    # 库 associate 58.9ms、外推 39,953 节点单轮 ≈50–55s，贴宿主 60s 上限）。
+    # 缺省仍按需计算，直接调用者行为不变。
     try:
         from . import subgraph
         ex = subgraph.expand(cg, node_id, max_depth=int(hops))
         for nid, path in (ex.get("paths") or {}).items():
             d = str(path).count("/")
             put(nid, "subgraph", 1.0 / (1 + d), depth=d)
-        pmap = subgraph.parents_index(cg)
+        if pmap is None:
+            pmap = subgraph.parents_index(cg)
         cur, d = node_id, 0
         while d < int(hops):
             ps = pmap.get(cur) or []
@@ -492,6 +498,11 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
                 if nid == node_id or nid in related:
                     continue
                 try:
+                    # probe=False：词法近邻只是相似度素材，不需要「他进程刚写就可见」
+                    # 那一层代际探测；每次 probe 会 listdir+stat 一轮索引（剖析实测
+                    # 7344 次探测占巡检大头，且成本随库规模增长——A12 的真放大项）。
+                    node = cg.get(nid, probe=False)
+                except TypeError:
                     node = cg.get(nid)
                 except Exception:
                     node = None
@@ -800,6 +811,12 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
             indeg[tgt] = indeg.get(tgt, 0) + 1
     now = time.time()
     issues, checked = [], 0
+    # 全库父索引只算一次（每个被审节点各算一遍是 O(样本×库规模)，A12 放大项）。
+    try:
+        from . import subgraph as _sg
+        _pmap = _sg.parents_index(cg)
+    except Exception:
+        _pmap = None
 
     partial = False
     for nid in ids:
@@ -876,7 +893,8 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
                 duplicate_with=red.get("with"))
 
         rel = associate(cg, nid, hops=max(1, int(hops)), limit=10,
-                        lexical=lexical, min_sim=min_sim)["related"]
+                        lexical=lexical, min_sim=min_sim,
+                        pmap=_pmap)["related"]
         bad = _contradiction(cg, content, rel)
         if bad:
             add("contradiction", bad["why"], conflict_with=bad.get("with"))
