@@ -1022,6 +1022,11 @@ const ACTIVE_HOOK_INSTALLS = new WeakMap<object, () => void>()
 export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions,
   identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m)),
   now: () => number = Date.now): () => void {
+  const prevInstall = ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object)
+  if (prevInstall) {
+    ctx.logger.warn('dsh-memory: 同一宿主上下文重复安装自动记忆钩子（热重载），已先卸载上一次以免事件被处理两遍')
+    try { prevInstall() } catch { ctx.logger.info('dsh-memory: 上一次钩子安装卸载失败（不阻断本次重装）') }
+  }
   if (!mdcg) {
     ctx.logger.warn('dsh-memory: 认知图未启用（config.mdcg.enabled=false），自动记忆已停用')
     return () => {}
@@ -1033,11 +1038,6 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   const on = (name: string, handler: (...args: any[]) => unknown): void => {
     const off = (ctx.on as unknown as (n: string, f: unknown) => unknown)(name, handler)
     if (typeof off === 'function') offs.push(off as () => void)
-  }
-  const prevInstall = ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object)
-  if (prevInstall) {
-    ctx.logger.warn('dsh-memory: 同一宿主上下文重复安装自动记忆钩子（热重载），已先卸载上一次以免事件被处理两遍')
-    try { prevInstall() } catch { ctx.logger.info('dsh-memory: 上一次钩子安装卸载失败（不阻断本次重装）') }
   }
 
   /** 落盘审计（issue #56，诊断面）：三处过滤分支与写入/跳过路径各留一道**盘面**
@@ -1254,10 +1254,18 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
         // 异步取最近记忆节点（失败静默——不阻塞模型请求）
         // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
         const hostCtx = (_ctx as unknown) as { agent?: { session?: unknown } } | undefined
+        if (stopped) return next()
         const rawSid = sessionIdOf(hostCtx?.agent?.session)
-        if (rawSid) await pendingEvents.get(rawSid)
+        const activity = rawSid && rawSid !== '*' ? touchSession(rawSid) : null
+        const isCurrent = () => !stopped && (!activity || sessionActivity.get(rawSid) === activity)
+        if (activity) await pendingEvents.get(rawSid)
+        if (!isCurrent()) return next()
         const sid = rawSid === '*' ? '' : await identity.resolve(hostCtx?.agent?.session)
-        if (sid) drainDeferred(rawSid, hostCtx?.agent?.session, sid)
+        if (!isCurrent()) return next()
+        if (sid && activity) {
+          activity.sid = sid
+          drainDeferred(rawSid, hostCtx?.agent?.session, sid)
+        }
         // 会话 id 为空时，短期时间线 fail-closed；只告警一次，避免每步刷日志。
         if (!sid && !warnedEmptySid) {
           warnedEmptySid = true
@@ -1360,6 +1368,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
                 return { items }
               })
             : null
+          if (!isCurrent()) return next()
           // issue #739：同一会话内同一条最多注入 2 次（见 dedupeRepeatedItems 的实测数据）。
           const seenKey = sid || '__no_sid__'
           let seenMap = injectSeen.get(seenKey)
@@ -1465,6 +1474,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
               const completeRounds = cwTurns === 12
               const win = await graph.sessionRecall(sid, completeRounds ? 13 : cwTurns,
                 completeRounds ? 8000 : WINDOW_BUDGET_TOKENS)
+              if (!isCurrent()) return next()
               // issue #712：sid 交服务端**按会话取数**（真值时严格过滤）与行内归因；
               // 前端不再二次过滤（两份判据会分裂，本仓已多次栽在这上面）。
               // 2026-11-01 实测补充：服务端在**会话标识缺失**时会把 recent 段降级为
@@ -1690,9 +1700,6 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   let stopped = false
   const pendingEvents = new Map<string, Promise<void>>()
   const deferredEvents = new Map<string, SessionEvent[]>()
-  // Host session ids may be reused after disposal; the generation invalidates
-  // delayed resolver/drain work from the previous incarnation.
-  const sessionGenerations = new Map<string, number>()
   // Events beyond the 64-item identity wait queue are retained by the host,
   // but this hook does not replay them. Keep only a counter here so the loss is
   // observable without retaining another unbounded copy of the events.
@@ -1706,21 +1713,17 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // 时间维度同款（A8 残留）：从未 announce 的会话既没有 dispose 事件，也可能
   // 长期不再出现事件——只按计数淘汰会把这些「安静会话」永远留在表里。
   const HOOK_SESSION_TTL_MS = 30 * 60 * 1000
-  const sessionActivity = new Map<string, number>()
-  // 宿主 id → 解析出的稳定身份。hooks 里 lastUserText / userTurns / pendingReminder /
-  // injectSeen 都按**稳定身份 sid** 建键（见 disposeSession 的 keys 注释），只删宿主 id
-  // 会漏掉这些条目——那是按 sid 长的另一份表。故回收时两把键一起清。
-  const sessionSid = new Map<string, string>()
+  // Each entry also identifies one lifetime of the host session. Delayed work
+  // can only update the entry it began with, even if that host id is reused.
+  const sessionActivity = new Map<string, { at: number; sid?: string }>()
   /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**与其他键清理结果。
    *  丢弃不只是数字（A7）：调用方按 role 记进审计账，事后能答「丢了哪些角色的事件」。 */
-  const forgetHostState = (id: string): number => {
+  const forgetHostState = (id: string, stable = sessionActivity.get(id)?.sid): number => {
     const droppedEvents = deferredEvents.get(id) ?? []
     for (const event of droppedEvents) audit.dropped(roleOfEvent(event))
     const dropped = droppedEvents.length
     deferredEvents.delete(id)
     deferredOverflow.delete(id)
-    const stable = sessionSid.get(id)
-    sessionSid.delete(id)
     sessionActivity.delete(id)
     for (const key of stable ? [id, stable] : [id]) {
       lastInjected.delete(key)
@@ -1739,25 +1742,23 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     if (type === 'tool/result') return 'tool'
     return undefined
   }
-  const evictIdleSessions = (at: number): void => {
+  const evictIdleSessions = (at: number, keepId?: string): void => {
     let droppedEvents = 0
     let evicted = 0
-    const evictable = ([...sessionActivity.entries()] as Array<[string, number]>)
-      .filter(([id]) => !pendingEvents.has(id))
-      .sort((a, b) => a[1] - b[1])
+    const evictable = [...sessionActivity.entries()]
+      .filter(([id]) => id !== keepId && !pendingEvents.has(id))
+      .sort((a, b) => a[1].at - b[1].at)
     // ① 时间 TTL：空闲超过阈值的会话先走
     for (const [id, seen] of evictable) {
-      if (at - seen < HOOK_SESSION_TTL_MS) continue
+      if (at - seen.at < HOOK_SESSION_TTL_MS) continue
       droppedEvents += forgetHostState(id)
       evicted++
     }
     // ② 计数上限：仍超上限则继续淘汰最久未活跃的
-    const remaining = ([...sessionActivity.entries()] as Array<[string, number]>)
-      .filter(([id]) => !pendingEvents.has(id))
-      .sort((a, b) => a[1] - b[1])
     const over = sessionActivity.size - HOOK_SESSIONS_MAX
     if (over > 0) {
-      for (const [id] of remaining.slice(0, Math.min(over, remaining.length))) {
+      const remaining = evictable.filter(([id]) => sessionActivity.has(id))
+      for (const [id] of remaining.slice(0, over)) {
         droppedEvents += forgetHostState(id)
         evicted++
       }
@@ -1769,11 +1770,16 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
         ? '随之丢弃 ' + droppedEvents + ' 条未写入事件（原文仍在宿主会话文件中，本 hook 不回放）'
         : '无待写事件被丢弃'))
   }
-  const sessionGeneration = (id: string): number => sessionGenerations.get(id) ?? 0
-  const drainDeferred = (id: string, session: unknown, sid: string, generation = sessionGeneration(id)) => {
-    // Check the incarnation before touching the queue: an old resolver may
-    // finish after a same-id replacement has already queued new events.
-    if (stopped || sessionGeneration(id) !== generation) return
+  const touchSession = (id: string) => {
+    const at = now()
+    evictIdleSessions(at)
+    const activity = sessionActivity.get(id) ?? { at }
+    activity.at = at
+    sessionActivity.set(id, activity)
+    if (sessionActivity.size > HOOK_SESSIONS_MAX) evictIdleSessions(at, id)
+    return activity
+  }
+  const drainDeferred = (id: string, session: unknown, sid: string) => {
     const events = deferredEvents.get(id) || []
     deferredEvents.delete(id)
     const dropped = deferredOverflow.get(id) ?? 0
@@ -1785,38 +1791,22 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   }
   const disposeSession = (session: unknown): void => {
     const id = sessionIdOf(session)
-    if (!id || id === '*') return
-    if (pendingEvents.has(id)) sessionGenerations.set(id, sessionGeneration(id) + 1)
-    else sessionGenerations.delete(id)
-    deferredEvents.delete(id)
-    deferredOverflow.delete(id)
+    if (stopped || !id || id === '*') return
     pendingEvents.delete(id)
-    sessionActivity.delete(id)
-    sessionSid.delete(id)
-    const stable = identity.dispose(session)
-    // Hook maps are keyed by the resolved stable identity, not the host id.
-    // Clear both keys defensively because a session5 host id may equal stable.
-    const keys = new Set([id, stable ?? ''].filter(Boolean))
-    for (const key of keys) {
-      lastInjected.delete(key)
-      lastUserText.delete(key)
-      userTurns.delete(key)
-      pendingReminder.delete(key)
-      excludedLogged.delete(key)
-      injectSeen.delete(key)
-    }
+    forgetHostState(id, identity.dispose(session) ?? sessionActivity.get(id)?.sid)
   }
   on('session/event', (session, event: SessionEvent) => {
+    if (stopped) return
     if (isSubagentSession(session)) {
       processSessionEvent(session, event, '')
       return
     }
     const id = sessionIdOf(session)
+    const memoryEvent = ['user/message', 'assistant/message', 'tool/result'].includes(event.type)
+    const activity = id && id !== '*' && memoryEvent ? touchSession(id) : null
     identity.observe(session, event)
     if (!identity.enabled()) { processSessionEvent(session, event, id); return }
-    if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
-    sessionActivity.set(id, now())
-    evictIdleSessions(now())
+    if (!activity) return
     const waiting = deferredEvents.get(id) || []
     if (waiting.length >= 64) {
       const dropped = (deferredOverflow.get(id) ?? 0) + 1
@@ -1824,23 +1814,22 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
       if (dropped === 1 || dropped % 64 === 0) {
         ctx.logger.warn('dsh-memory: 稳定身份未就绪，待写缓存达到64条；累计 ' + dropped + ' 条事件未自动写入，原文仍在宿主会话文件中')
       }
-      return
+      if (pendingEvents.has(id)) return
+    } else {
+      waiting.push(event)
+      deferredEvents.set(id, waiting)
     }
-    waiting.push(event)
-    deferredEvents.set(id, waiting)
-    const generation = sessionGeneration(id)
+    const isCurrent = () => !stopped && sessionActivity.get(id) === activity
     const task = (pendingEvents.get(id) || Promise.resolve()).then(async () => {
-      if (stopped || sessionGeneration(id) !== generation) return
+      if (!isCurrent()) return
       const sid = await identity.resolve(session)
-      if (sid) { sessionSid.set(id, sid); drainDeferred(id, session, sid, generation) }
+      if (sid && isCurrent()) {
+        activity.sid = sid
+        drainDeferred(id, session, sid)
+      }
     }).catch(() => ctx.logger.warn('dsh-memory: 会话身份解析失败，本次自动记忆暂停'))
       .finally(() => {
-        if (pendingEvents.get(id) === task) {
-          pendingEvents.delete(id)
-          if (sessionGeneration(id) === generation) sessionGenerations.delete(id)
-        } else if (!pendingEvents.has(id) && sessionGeneration(id) !== generation) {
-          sessionGenerations.delete(id)
-        }
+        if (pendingEvents.get(id) === task) pendingEvents.delete(id)
       })
     pendingEvents.set(id, task)
   })
@@ -1861,7 +1850,6 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     deferredEvents.clear()
     deferredOverflow.clear()
     pendingEvents.clear()
-    sessionGenerations.clear()
     sessionActivity.clear()
     lastInjected.clear()
     lastUserText.clear()

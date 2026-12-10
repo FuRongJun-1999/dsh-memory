@@ -47,19 +47,17 @@ export class SessionIdentityResolver {
   private inflight = new Map<string, Promise<string>>()
   private warned = new Map<string, string>()
   private failed = new Map<string, { reason: string; retryAt: number; attempts: number; fingerprint: string }>()
-  private generations = new Map<string, number>()
   // Lazy TTL: the hook has no background timer, so pruning runs at resolver
   // interaction boundaries. This also bounds sessions that never announce.
   private lastSeen = new Map<string, number>()
   constructor(private load: SessionLoader, private env: Record<string, string | undefined> = process.env,
     private warn: (message: string) => void = () => {}, private now: () => number = Date.now) {}
-  private dropState(id: string, keepGeneration = false): void {
+  private dropState(id: string): void {
     this.resolved.delete(id)
     this.observed.delete(id)
     this.warned.delete(id)
     this.failed.delete(id)
     this.lastSeen.delete(id)
-    if (!keepGeneration && !this.inflight.has(id)) this.generations.delete(id)
   }
   private prune(): void {
     const now = this.now()
@@ -111,15 +109,12 @@ export class SessionIdentityResolver {
       || String(this.env.MDCG_UNIT || 'agent').trim().toLowerCase() || 'agent'
   }
   /** Drop all per-session state on host session/disposed.
-   * Delayed resolver promises are uncancellable; generation guards prevent
-   * an old promise from repopulating a reused session id. */
+   * A delayed resolver can publish only while it owns the inflight entry. */
   dispose(session: unknown): string | null {
     const id = hostSessionId(session)
     if (!id) return null
     const stable = this.resolved.get(id) ?? null
-    const keepGeneration = this.inflight.has(id)
-    if (keepGeneration) this.generations.set(id, (this.generations.get(id) ?? 0) + 1)
-    this.dropState(id, keepGeneration)
+    this.dropState(id)
     this.inflight.delete(id)
     return stable
   }
@@ -128,7 +123,6 @@ export class SessionIdentityResolver {
     const id = hostSessionId(session)
     if (!id || isSession5(id) || !this.enabled()) return Promise.resolve(id)
     this.touch(id)
-    const generation = this.generations.get(id) ?? 0
     const cached = this.resolved.get(id)
     if (cached) return Promise.resolve(cached)
     const fingerprint = this.fingerprint(id, session)
@@ -141,7 +135,7 @@ export class SessionIdentityResolver {
     const input = { id, header, events: [...(this.observed.get(id)?.values() || [])], unit: this.unit(id) }
     const task = Promise.resolve().then(() => this.load(input)).catch(() => ({ session: null, reason: 'resolver_unavailable' }))
       .then((result) => {
-        if ((this.generations.get(id) ?? 0) !== generation) return ''
+        if (this.inflight.get(id) !== task) return ''
         if (result.session && isSession5(result.session)) {
           this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id); this.failed.delete(id); this.lastSeen.set(id, this.now())
           return result.session
@@ -155,14 +149,7 @@ export class SessionIdentityResolver {
         }
         return ''
       }).finally(() => {
-        if (this.inflight.get(id) === task) {
-          this.inflight.delete(id)
-          this.generations.delete(id)
-        } else if (!this.inflight.has(id) && (this.generations.get(id) ?? 0) !== generation) {
-          // A disposed task was removed from inflight; its tombstone is no
-          // longer needed once that delayed promise has settled.
-          this.generations.delete(id)
-        }
+        if (this.inflight.get(id) === task) this.inflight.delete(id)
       })
     this.inflight.set(id, task)
     return task

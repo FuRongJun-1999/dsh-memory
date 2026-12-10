@@ -154,6 +154,33 @@ def case_c4_budget_returns_partial():
     ok(last.get("partial") is True, "C4 台账 last_sweep.partial 可读（%s）" % last.get("partial"))
 
 
+def case_c4_expired_budget_skips_unstarted_phases():
+    from unittest.mock import patch
+
+    root = tempfile.mkdtemp(prefix="scrub-guard-budget-phases-")
+    cg = MdCG(root)
+    _mk(cg, 2)
+    clock = [100.0]
+    original_sample = _scrub.sample
+
+    def slow_sample(*args, **kwargs):
+        result = original_sample(*args, **kwargs)
+        clock[0] = 103.0
+        return result
+
+    with (patch.object(_scrub.time, "time", side_effect=lambda: clock[0]),
+          patch.object(_scrub, "sample", side_effect=slow_sample),
+          patch.object(_scrub, "associate", return_value={"related": []}) as assoc,
+          patch.object(_scrub, "_access", wraps=_scrub._access) as access,
+          patch.object(_scrub, "calibrate", return_value={"ok": True}) as calibrate):
+        result = _scrub.sweep(cg, max_seconds=1, apply_calibration=True)
+    ok(result["partial"] and result["audit"]["n_checked"] == 0,
+       "C4b 抽样用尽预算时明确保留部分结果")
+    ok(not assoc.called and not calibrate.called,
+       "C4b 截止后不启动联想或校准写回")
+    ok(access.call_count == 1, "C4b 截止后不再打开体检的全库访问统计")
+
+
 def case_c5_parent_index_reuse_equals_compute():
     """C5 等价性：父索引「一次算好复用」与「每次按需计算」结果必须一致。
 
@@ -235,6 +262,7 @@ def main():
     case_c3_sweep_records_success()
     print("== C4 时间预算 ==")
     case_c4_budget_returns_partial()
+    case_c4_expired_budget_skips_unstarted_phases()
     print("== C5 父索引复用等价性 ==")
     case_c5_parent_index_reuse_equals_compute()
     print("== C6 父索引复用成本契约 ==")

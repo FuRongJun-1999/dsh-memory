@@ -1773,6 +1773,7 @@ KERNEL_TOOLS = [
             ids=_p("array", "scrub：节点 id 列表（缺省全库）"),
             kinds=_p("string", "scrub：限定污染类型，逗号分隔"),
             strategy=_p("string", "scrub sample：stratified|risk|random"),
+            max_seconds=_p("integer", "scrub audit/sweep：协作式时间预算（秒，0 或缺省不限制）"),
             seed=_p("integer", "scrub sample：抽样种子（同 seed 同样本）"),
             min_severity=_p("string", "scrub：最低严重度 info|low|medium|high"),
             apply=_p("boolean", "scrub calibrate：写回偏置（默认只给建议）"),
@@ -2903,10 +2904,10 @@ def _scrub_call(cg, a):
                                limit=_int_arg(a, "k", 30),
                                lexical=bool(a.get("lexical", True)))
     if act in ("audit", "check"):
+        max_seconds = _int_arg(a, "max_seconds", 0)
         return scrub.audit(cg, target, hops=int(a.get("hops") or 1),
                            min_severity=a.get("min_severity") or "info",
-                           deadline=(time.time() + _int_arg(a, "max_seconds", 0))
-                           if _int_arg(a, "max_seconds", 0) else None)
+                           deadline=(time.time() + max_seconds) if max_seconds else None)
     if act in ("decontaminate", "repair"):
         return scrub.decontaminate(
             cg, target, kinds=kinds, dry_run=bool(a.get("dry_run", True)),

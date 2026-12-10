@@ -120,6 +120,22 @@ test('I4b dispose 清理缓存且旧 resolver 结果不能回填同 ID 新会话
   assert.equal(await resolver.resolve({ id: expected }), expected)
 })
 
+test('新身份先解析完成时，旧解析也不能回填同 ID 缓存', async () => {
+  let settleOld!: (value: { session: string }) => void
+  const oldResult = new Promise<{ session: string }>((resolve) => { settleOld = resolve })
+  const replacement = makeSession5('dsh', 'agent', header.cwd, 1700000001, 'replacement')
+  let calls = 0
+  const resolver = new SessionIdentityResolver(async () => (++calls === 1 ? oldResult : { session: replacement }), env)
+  const host = { id, header }
+  const old = resolver.resolve(host)
+  await new Promise((resolve) => setImmediate(resolve))
+  resolver.dispose(host)
+  assert.equal(await resolver.resolve(host), replacement)
+  settleOld({ session: expected })
+  assert.equal(await old, '')
+  assert.equal(await resolver.resolve(host), replacement)
+})
+
 test('I5 真实hook自动写入、窗口与assemble使用同一解析身份，交错会话不串台', async (t) => {
   const root = withRoot(t)
   const resolver = new SessionIdentityResolver(pythonSessionLoader('python', { MDCG_DSH_SESSIONS_ROOT: root }), env)
@@ -191,6 +207,42 @@ test('I7b 身份未就绪超过64条时只累计并节流告警，恢复摘要�
   assert.equal(h.writes.length, 64)
 })
 
+test('待写队列已满时，后续事件仍可触发身份恢复', async () => {
+  let now = 0
+  let available = false
+  const identity = new SessionIdentityResolver(async () => available
+    ? { session: expected } : { session: null, reason: 'resolver_unavailable' }, env, undefined, () => now)
+  const h = hooks(identity, () => now)
+  const host = { id, header }
+  for (let i = 0; i < 64; i++) h.send(host, user(i, 'queued-' + i))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.writes.length, 0)
+  now = 1000
+  available = true
+  h.send(host, user(64, 'recovery'))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.writes.length, 64)
+  h.send(host, user(65, 'after recovery'))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.writes.length, 65)
+})
+
+test('关闭稳定身份解析时，宿主会话仍按空闲 TTL 回收', async () => {
+  let now = 0
+  const identity = new SessionIdentityResolver(async () => ({ session: null }), {})
+  const h = hooks(identity, () => now)
+  const host = { id, header }
+  h.send(host, user(0, 'previous-session-text'))
+  await h.assemble(host)
+  assert.ok(h.queries.some((q) => q.includes('previous-session-text')))
+  const oldQueries = () => h.queries.filter((q) => q.includes('previous-session-text')).length
+  const queries = oldQueries()
+  now = SESSION_STATE_TTL_MS + 1
+  h.send({ id: 'unrelated-host' }, user(0, 'other'))
+  await h.assemble(host)
+  assert.equal(oldQueries(), queries)
+})
+
 test('I7 身份故障暂存事件，退避到期恢复后assemble补写一次；未就绪时不读全库', async () => {
   let available = false
   let now = 0
@@ -260,8 +312,12 @@ test('I15 同一宿主上下文重装 hooks 不叠加 handler（A13 热重载防
     '重装须留下一条可读告警')
   await fire()
   assert.equal(writes.length, 1, '一条用户事件只能写一次（防护前实测为 2）')
+  const disabled = installMemoryHooks(ctx as never, null, opts as never, identity())
+  assert.equal(handlers.filter(([n]) => n === 'session/event').length, 0, '关闭认知图的重装也必须卸载旧钩子')
+  await fire()
+  assert.equal(writes.length, 1)
+  disabled()
   d2()
-  assert.equal(handlers.filter(([n]) => n === 'session/event').length, 0, 'dispose 必须摘掉自己挂的 handler')
   d1()
 })
 test('I14 被回收会话的待写事件按 role 记进审计账（A7 诊断面）', async () => {

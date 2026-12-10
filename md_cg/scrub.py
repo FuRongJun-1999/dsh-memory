@@ -784,6 +784,25 @@ def _contradiction(cg, content, related, max_compare=10):
     return None
 
 
+def _budget_exhausted(deadline):
+    return deadline is not None and time.time() >= deadline
+
+
+def _audit_result(issues, checked, partial, now):
+    by_kind = {}
+    for i in issues:
+        by_kind[i["kind"]] = by_kind.get(i["kind"], 0) + 1
+    high = sum(1 for i in issues if i["severity"] == "high")
+    med = sum(1 for i in issues if i["severity"] == "medium")
+    return {"ok": not (high or med), "n_checked": checked,
+            "n_issues": len(issues), "issues": issues, "by_kind": by_kind,
+            "partial": partial,
+            "stats": {"checked": checked, "high": high, "medium": med,
+                      "low": sum(1 for i in issues if i["severity"] == "low"),
+                      "partial": partial},
+            "t": now}
+
+
 # 生效条件：ids 在 node_ids 为 None 时取索引全部键、为 str 时取单元素列表、否则取 list(node_ids)，limit 为真值时截断为前 int(limit) 个；跳过 layer 在 SELF_LAYERS 的节点和 cg.get 取不到正文的节点，对剩余每个节点按 min_severity 门限累加 expired/unverified/orphan_noise/duplicate/contradiction，返回 ok=无 high 且无 medium 的结果。
 def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
           limit=None, unverified_days: float = UNVERIFIED_DAYS,
@@ -798,6 +817,8 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
     缺键按 0 计（等于把未知档位当 info）。实测：同一低重要情境噪音节点在
     `info`/`low` 下都返回 1 条、`medium`/`high` 下返回 0 条。
     """
+    if _budget_exhausted(deadline):
+        return _audit_result([], 0, True, time.time())
     nodes = _nodes(cg)
     ids = list(nodes.keys()) if node_ids is None else (
         [node_ids] if isinstance(node_ids, str) else list(node_ids))
@@ -810,6 +831,8 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
         for tgt, _e in outs:
             indeg[tgt] = indeg.get(tgt, 0) + 1
     now = time.time()
+    if _budget_exhausted(deadline):
+        return _audit_result([], 0, bool(ids), now)
     issues, checked = [], 0
     # 全库父索引只算一次（每个被审节点各算一遍是 O(样本×库规模)，A12 放大项）。
     try:
@@ -824,7 +847,7 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
         # 宿主 60s 调用上限（`config.toolCallTimeoutMs` 缺省 60000ms，实测
         # 60007ms 收到 -32000）；被掐断时 Python 侧已跑完但结果全丢。到期即收，
         # 交回已检查部分并标 partial，不假装跑满。
-        if deadline is not None and time.time() >= deadline:
+        if _budget_exhausted(deadline):
             partial = True
             break
         e = nodes.get(nid)
@@ -899,18 +922,7 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
         if bad:
             add("contradiction", bad["why"], conflict_with=bad.get("with"))
 
-    by_kind = {}
-    for i in issues:
-        by_kind[i["kind"]] = by_kind.get(i["kind"], 0) + 1
-    high = sum(1 for i in issues if i["severity"] == "high")
-    med = sum(1 for i in issues if i["severity"] == "medium")
-    return {"ok": not (high or med), "n_checked": checked,
-            "n_issues": len(issues), "issues": issues, "by_kind": by_kind,
-            "partial": partial,
-            "stats": {"checked": checked, "high": high, "medium": med,
-                      "low": sum(1 for i in issues if i["severity"] == "low"),
-                      "partial": partial},
-            "t": now}
+    return _audit_result(issues, checked, partial, now)
 
 
 #: `_weaken` 的**去重哨兵**（issue #827）：区分「这一条已经扣过」与
@@ -969,7 +981,8 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
     """
     rep = audit(cg, node_ids, hops=hops, min_severity=min_severity,
                 deadline=deadline)
-    handled = _handled(cg)
+    handled = _handled(cg) if rep["issues"] and not _budget_exhausted(deadline) else set()
+    partial = bool(rep.get("partial"))
     actions = []
     n_applied = n_prot = n_done = n_hint = n_planned = 0
     n_failed = 0                     # #411：本轮动作**未全成功**的条数（写进批次 ok）
@@ -978,6 +991,9 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
         nid, kind = issue["node_id"], issue["kind"]
         if kinds and kind not in kinds:
             continue
+        if _budget_exhausted(deadline):
+            partial = True
+            break
         # 只给建议的动作必须按 CONTAMINATION 的**声明**判定，不能靠 kind 白名单：
         # `not_yet` 声明 fix=("hint",)，原实现只排除 duplicate/unverified，
         # 于是它会落到 _weaken 分支（实测 min_severity="info" 时 confidence
@@ -1072,14 +1088,14 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
         # #411：批次 ok 同样必须是**真实结果**（任一子条失败即 False），
         # 否则 `summary` 的 batches/decontaminated 会把失败批次算成成功轮。
         _log(cg, "decontaminate_batch", ok=(n_failed == 0), applied=n_applied,
-             failed_actions=n_failed,
+             failed_actions=n_failed, partial=partial,
              # 覆盖账（issue #66）：分类明细只读数不回喂 `_handled`；
              # `already_handled` 为 `skipped_done` 的正名（二者恒等）。
              already_handled=n_done, planned_dry_run=n_planned,
              skipped_protected=n_prot, skipped_done=n_done, hints=n_hint,
              checked_breakdown=breakdown, actor=actor)
     return {"ok": True, "dry_run": dry_run, "n_issues": rep["n_issues"],
-            "applied": n_applied, "skipped_protected": n_prot,
+            "partial": partial, "applied": n_applied, "skipped_protected": n_prot,
             # 正名（issue #66）：`skipped_done` = 命中幂等名单，**非「检查并跳过」**；
             # 兼容键保留（值恒等），新读数请用 `already_handled`。
             "already_handled": n_done, "skipped_done": n_done,
@@ -1166,7 +1182,8 @@ def _apply_offset(cg, offset, *, override=False, min_evidence=1, actor=None):
 
 # 生效条件：cg 和 apply/override/actor/max_offset/min_evidence 传入后，若 metacognition.calibration(cg) 返回 ok 假或 calibration_defined 假（issue #829：分母无正例，gap 恒等于 expected、不携带方向信息），则返回 {'ok':False,'reason':...} 且 **不产出 suggested_offset、零写回**；若 ok 真且 calibration_defined 真，则用 gap=float(cal.get('gap') or 0.0) 和 max_offset 计算 offset=round(max(-max_offset,min(max_offset,-gap)),4)，对 cal.get('bins') or [] 中 accuracy 非 None 的 bin 生成 bins_bias 并排序；仅当 apply 为真且 abs(offset)>1e-9 时调用 _apply_offset(cg,offset,override=override,min_evidence=min_evidence) 并写日志，最后返回 ok True 及 verdict/gap/建议 offset 等字段；
 def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
-              max_offset: float = MAX_OFFSET, min_evidence: int = 1) -> dict:
+              max_offset: float = MAX_OFFSET, min_evidence: int = 1,
+              deadline: float | None = None) -> dict:
     """校准偏差：自报置信 vs 实测正确率 → 偏置建议（`apply=True` 才写回）。
 
     issue #829：`calibration_defined=False`（分母里正例为 0）时**拒绝出偏置**。
@@ -1176,6 +1193,8 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
     """
     from . import metacognition
     cal = metacognition.calibration(cg)
+    if _budget_exhausted(deadline):
+        return {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
     if not cal.get("ok") or not cal.get("calibration_defined", True):
         reason = (cal.get("reason") or
                   ("no_positive_evidence"
@@ -1207,19 +1226,21 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
                                           actor=actor)
         _log(cg, "calibrate", ok=True, offset=offset, gap=gap,
              adjusted=adjusted, actor=actor)
-    blind = 0
-    try:
-        blind = int(metacognition.blindspots(cg, limit=1)
-                    .get("unresolved_count") or 0)
-    except Exception:
-        pass
+    partial = _budget_exhausted(deadline)
+    blind = None if partial else 0
+    if not partial:
+        try:
+            blind = int(metacognition.blindspots(cg, limit=1)
+                        .get("unresolved_count") or 0)
+        except Exception:
+            pass
     return {"ok": True, "verdict": cal.get("verdict"), "gap": gap,
             "expected_accuracy": cal.get("expected_accuracy"),
             "actual_accuracy": cal.get("actual_accuracy"),
             "ece": cal.get("ece"), "n_nodes": cal.get("n_nodes"),
             "suggested_offset": offset, "applied": bool(apply),
             "n_adjusted": adjusted, "skipped_protected": skipped,
-            "bins_bias": bins_bias[:MAX_BINS_REPORT], "blindspots": blind,
+            "bins_bias": bins_bias[:MAX_BINS_REPORT], "blindspots": blind, "partial": partial,
             "hint": ("整体偏过度自信" if gap > 0.05 else
                      "整体偏保守" if gap < -0.05 else "校准良好")}
 
@@ -1238,8 +1259,8 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     `max_seconds`（2026-12）：本轮**时间预算**。宿主工具桥缺省 60s
     （`src/index.ts` 的 `toolCallTimeoutMs` = 60000ms），真实库全库巡检
     会贴着上限被掐断——Python 侧其实跑完，客户端却拿到 -32000，结果全丢。
-    给了预算就在到期时**收手并标 `partial`**，把已检查部分交回去，
-    台账同时记 `partial`，不再出现「跑完但读不到」。
+    在阶段与逐条工作边界检查预算。到期后保留已检查部分并标 `partial`，
+    台账同步记录。已经开始的单次读写可以完成。
     """
     t0 = time.time()
     deadline = (t0 + float(max_seconds)) if max_seconds else None
@@ -1247,15 +1268,22 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     ids = [s["node_id"] for s in smp["sample"]]
     assoc = {}
     for nid in ids[:8]:
+        if _budget_exhausted(deadline):
+            break
         assoc[nid] = [r["node_id"] for r in associate(
             cg, nid, hops=hops, lexical=False, limit=5)["related"]]
     dec = decontaminate(cg, ids, dry_run=dry_run, hops=hops, actor=actor,
                         deadline=deadline)
     rep = dec["audit"]
-    cal = calibrate(cg, apply=apply_calibration, actor=actor)
+    if _budget_exhausted(deadline):
+        cal = {"ok": False, "reason": "budget_exhausted", "applied": False, "n_adjusted": 0}
+    else:
+        cal = calibrate(cg, apply=apply_calibration, actor=actor, deadline=deadline)
+    partial = bool(rep.get("partial") or dec.get("partial")
+                   or cal.get("partial") or cal.get("reason") == "budget_exhausted")
     hi = [i for i in rep["issues"] if i["severity"] in ("high", "medium")]
     out = {"ok": not hi, "dry_run": dry_run, "n_high_medium": len(hi),
-           "partial": bool(rep.get("partial")),
+           "partial": partial,
            "elapsed_s": round(time.time() - t0, 2),
            "sample": smp, "associate": assoc, "audit": rep,
            "decontaminate": dec, "calibration": cal, "t": time.time()}
@@ -1264,7 +1292,7 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     # 新行统一带 ok，旧行仍按 `is not False` 兼容。
     _log(cg, "sweep", ok=True, n_sample=smp["n"], n_issues=rep["n_issues"],
          n_high_medium=len(hi), applied=dec["applied"], dry_run=dry_run,
-         partial=bool(rep.get("partial")),
+         partial=partial,
          n_checked=rep.get("n_checked"),
          elapsed_s=round(time.time() - t0, 2),
          # 覆盖账（issue #66）：轮级读数也带逐条去向分类——dry_run 轮是常驻
