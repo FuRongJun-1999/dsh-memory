@@ -1,6 +1,28 @@
 import { readFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 
+let cachedVersion = null;
+/** 包版本（A5，2026-12）：/meta 之前**不提供** version，界面却只在 meta.version
+ * 存在时才替换侧栏占位 ⇒ 生产者与消费者常年断开，用户看不到装的是哪一版。
+ * 这里按若干候选相对路径读 package.json 并校验包名：装机后是 lib/lib/ → ../../，
+ * 源码树是 payload/src/lib/ → 更上几层；找不到就返回 null（界面回退品牌占位，
+ * 不假装知道版本）。
+ */
+function packageVersion() {
+  if (cachedVersion) return cachedVersion;
+  const bases = ['../../package.json', '../../../package.json',
+    '../../../../package.json', '../../../../../package.json'];
+  for (const rel of bases) {
+    try {
+      const pkg = JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+      if (pkg && pkg.name === '@furongjun1999/dsh-memory' && typeof pkg.version === 'string' && pkg.version) {
+        cachedVersion = pkg.version;
+        return cachedVersion;
+      }
+    } catch { /* 候选路径不存在或不是包根：继续试下一个 */ }
+  }
+  return null;
+}
 export const READ_OPS = new Set(['info', 'read', 'route', 'help', 'edges', 'status']);
 const READ_ACTIONS = { goal: ['list'], task: ['list', 'get', 'find', 'session'], recent: ['list'], identity: ['profile'], self_state: ['snapshot'], metacognition: ['report'], review: ['list', 'records'], protect: ['stats'], evolution: ['summary'], sustain: ['status'], maintain: ['stat'], ref: ['stat'], theory: ['check'], link: ['ls'], whitebox: ['ping'] };
 export function needsConfirmation(tool, args = {}) {
@@ -77,7 +99,7 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       if (!path.startsWith('/plugins/lingshu/')) return reply(res, 404, { error: '页面不存在' });
       if (req.method === 'GET' && path === '/plugins/lingshu/meta') {
         const python = config.setupImport?.pythonStatus ? await config.setupImport.pythonStatus() : null;
-        return reply(res, 200, { ready: !!mdcg?.isReady(), csrf, identity: config.identity, memory: config.memory, capability: !!config.capability?.enabled, tools: mdcg?.isReady() ? await tools() : [], setup: config.setupWorkflow?.snapshot() ?? null, python });
+        return reply(res, 200, { ready: !!mdcg?.isReady(), version: packageVersion(), csrf, identity: config.identity, memory: config.memory, capability: !!config.capability?.enabled, tools: mdcg?.isReady() ? await tools() : [], setup: config.setupWorkflow?.snapshot() ?? null, python });
       }
       if (req.method === 'GET' && path === '/plugins/lingshu/setup/pending') {
         if (!config.setupWorkflow) return reply(res, 503, { error: '首次使用服务尚未启动' });

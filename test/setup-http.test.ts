@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 // @ts-ignore 由 build_ui 同步的接口源码
+import {readFileSync} from 'node:fs'
 import {createConsoleHandler} from '../ui/minimal/payload/src/lib/console_web.mjs'
 
 function response(){const out={code:0,body:''};return {out,writeHead(code:number){out.code=code},end(body:string){out.body+=body}}}
@@ -9,6 +10,17 @@ async function request(h:any,path:string,body?:any,headers:any={}){
  const req:any=Readable.from(body===undefined?[]:[Buffer.from(JSON.stringify(body))]);req.url='/plugins/lingshu/'+path;req.method=body===undefined?'GET':'POST';req.headers={host:'localhost:3080',...headers}
  const res=response();await h(req,res);return {code:res.out.code,data:JSON.parse(res.out.body)}
 }
+test('A5 /meta 提供包版本，且与 package.json 一致（生产者—消费者不再断开）', async () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const h = createConsoleHandler({ isReady: () => false }, {}, {}, () => ({ admit: () => ({ ok: true }) }))
+  const meta = await request(h, 'meta')
+  assert.equal(typeof meta.data.version, 'string')
+  assert.ok(meta.data.version.length > 0, '版本不得为空，否则界面占位不会被替换')
+  assert.equal(meta.data.version, pkg.version, '版本必须来自 package.json，不得硬编码')
+  // 界面侧确实消费这个字段（D4 的另一半：消费者存在 → 这里补生产者）
+  const app = readFileSync(new URL('../ui/minimal/payload/web/app.js', import.meta.url), 'utf8')
+  assert.match(app, /meta\.version/)
+})
 test('A6 来源矩阵：缺 Origin 的 configure/import 现状；decide 必须带 Origin（dsh-app 短路放行）', async () => {
   const importCalls: any[] = []
   const workflow = {

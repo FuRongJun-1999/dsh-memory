@@ -27,11 +27,11 @@
         },
         {
             "path": "src/lib/console_web.mjs",
-            "sha256": "46B24D8E2B5FBCB99DF7DC5CD770F7FE7774356A116C28D9473D723637361DF2"
+            "sha256": "D218A521E55E3CF573F546AD7C55FEE44EF39AA9619B7E636E63549F1DC62F25"
         },
         {
             "path": "lib/lib/console_web.mjs",
-            "sha256": "46B24D8E2B5FBCB99DF7DC5CD770F7FE7774356A116C28D9473D723637361DF2"
+            "sha256": "D218A521E55E3CF573F546AD7C55FEE44EF39AA9619B7E636E63549F1DC62F25"
         },
         {
             "path": "lib/client.js",
