@@ -154,6 +154,78 @@ def case_c4_budget_returns_partial():
     ok(last.get("partial") is True, "C4 台账 last_sweep.partial 可读（%s）" % last.get("partial"))
 
 
+def case_c5_parent_index_reuse_equals_compute():
+    """C5 等价性：父索引「一次算好复用」与「每次按需计算」结果必须一致。
+
+    361 行的性能改动让 sweep 把 parents_index 算一次、传给每个被审节点的
+    associate。这条改动没有行为契约测试——若复用路径与计算路径给出不同近邻，
+    巡检结论就会悄悄漂移。C5 直接把两条路径的 related 集合逐项对比。
+    """
+    root = tempfile.mkdtemp(prefix="scrub-guard-c5-")
+    cg = MdCG(root)
+    ids = _mk(cg, 40)
+    # 让父索引**真的非空**（空索引下两个路径都一样，比了也没意义）：
+    # parents_index 从节点 frontmatter 的 edges 取 part_of 关系（child, parent）。
+    for i in range(4, 12):
+        try:
+            cg.add(ids[i], "# 功能名：%s\n\n挂在 %s 下的子节点" % (ids[i], ids[i % 4]),
+                   edges=[{"relation_type": "part_of", "target": ids[i % 4]}],
+                   override=True)
+        except Exception as exc:
+            print("  INFO 造父子边失败: %s" % exc)
+    from . import subgraph
+    pmap = subgraph.parents_index(cg)
+    ok(bool(pmap), "C5 前置：父索引非空（%d 个 parent 项），否则等价性无从谈起" % len(pmap))
+    same = []
+    for nid in ids[:8]:
+        a1 = _scrub.associate(cg, nid, hops=2, lexical=True, pmap=pmap)
+        a2 = _scrub.associate(cg, nid, hops=2, lexical=True, pmap=None)
+        same.append((nid, a1.get("related") == a2.get("related"),
+                     len(a1.get("related") or []), len(a2.get("related") or [])))
+    bad = [s for s in same if not s[1]]
+    ok(not bad, "C5 复用父索引与按需计算给出同一 related（比对 %d 个节点，差异 %s）"
+       % (len(same), bad or "无"))
+
+
+def case_c6_pmap_avoids_recompute():
+    """C6 成本契约：调用方给了 pmap，associate **不得**再算一遍父索引。
+
+    为什么 C5 不够：C5 比的是 related 集合，而实测把 pmap 改成 {}（等于不复用）
+    C5 依然通过——因为 subgraph.expand 已经把同一批父节点收进来了，pmap 对
+    related 是冗余的。也就是说 C5 对「复用」本身没有判别力，只能证明
+    「两条路径结论一致」。C6 直接盯成本：把 parents_index 换成会抛异常的替身，
+    传 pmap 时必须不抛（没重算），不传时必须抛（确实会算）。
+    """
+    root = tempfile.mkdtemp(prefix="scrub-guard-c6-")
+    cg = MdCG(root)
+    ids = _mk(cg, 20)
+    from . import subgraph
+    pmap = subgraph.parents_index(cg)
+    orig = subgraph.parents_index
+    calls = {"n": 0}
+
+    def counted(_cg):
+        calls["n"] += 1
+        return orig(_cg)
+
+    # 注意：associate 里那段层级展开整体包在 try/except Exception 里，
+    # 替身**抛异常会被静默吞掉**（实测），所以这里只能数调用次数，不能靠抛。
+    try:
+        subgraph.parents_index = counted
+        calls["n"] = 0
+        _scrub.associate(cg, ids[0], hops=2, lexical=False, pmap=pmap)
+        ok(calls["n"] == 0, "C6 传 pmap ⇒ 未重算父索引（实测调用 %d 次）" % calls["n"])
+        try:
+            del cg._subgraph_parents
+        except Exception:
+            pass
+        calls["n"] = 0
+        _scrub.associate(cg, ids[0], hops=2, lexical=False, pmap=None)
+        ok(calls["n"] >= 1, "C6 不传 pmap ⇒ 会重算父索引（实测调用 %d 次，对照成立）" % calls["n"])
+    finally:
+        subgraph.parents_index = orig
+
+
 def main():
     print("== C1 负向对照（缺陷机制）==")
     case_c1_live_iterator_raises()
@@ -163,6 +235,10 @@ def main():
     case_c3_sweep_records_success()
     print("== C4 时间预算 ==")
     case_c4_budget_returns_partial()
+    print("== C5 父索引复用等价性 ==")
+    case_c5_parent_index_reuse_equals_compute()
+    print("== C6 父索引复用成本契约 ==")
+    case_c6_pmap_avoids_recompute()
     print()
     if FAILS:
         print("FAILED", len(FAILS), json.dumps(FAILS, ensure_ascii=False))
