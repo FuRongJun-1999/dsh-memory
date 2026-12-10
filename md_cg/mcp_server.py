@@ -42,6 +42,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 
 # issue #133 + #140：op 元数据**单点真源**（名字 / 段落 / 专属参数 / 权限词 /
 # dispatch 目标 / 二级子 op / 缺省 action / 签名推导）。本模块此前把这些分散在
@@ -2903,7 +2904,9 @@ def _scrub_call(cg, a):
                                lexical=bool(a.get("lexical", True)))
     if act in ("audit", "check"):
         return scrub.audit(cg, target, hops=int(a.get("hops") or 1),
-                           min_severity=a.get("min_severity") or "info")
+                           min_severity=a.get("min_severity") or "info",
+                           deadline=(time.time() + _int_arg(a, "max_seconds", 0))
+                           if _int_arg(a, "max_seconds", 0) else None)
     if act in ("decontaminate", "repair"):
         return scrub.decontaminate(
             cg, target, kinds=kinds, dry_run=bool(a.get("dry_run", True)),
@@ -2915,12 +2918,15 @@ def _scrub_call(cg, a):
                                override=bool(a.get("override")),
                                actor=a.get("actor"))
     if act in ("sweep", "run"):
+        # max_seconds（2026-12）：宿主工具桥缺省 60s，全库巡检会被掐断；
+        # 显式给预算即到期收手并标 partial，把已检查部分交回去（不静默丢结果）。
         return scrub.sweep(
             cg, n=_int_arg(a, "k", _int_arg(a, "n", scrub.DEFAULT_SAMPLE)),
             seed=a.get("seed"), dry_run=bool(a.get("dry_run", True)),
             hops=int(a.get("hops") or scrub.DEFAULT_HOPS),
             strategy=a.get("strategy") or "stratified",
-            apply_calibration=bool(a.get("apply")), actor=a.get("actor"))
+            apply_calibration=bool(a.get("apply")), actor=a.get("actor"),
+            max_seconds=(_int_arg(a, "max_seconds", 0) or None))
     if act in ("history", "log"):
         return scrub.history(cg, limit=_int_arg(a, "k", 100))
     if act == "summary":
