@@ -225,6 +225,31 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
 })
 
+test('I13 回收后按稳定身份键的最近文本一并清除（assemble 不再复用旧查询）', async () => {
+  let now = 0
+  const identity = new SessionIdentityResolver(async (input) => ({
+    session: makeSession5('dsh', input.unit, '/fixture/project', 1700000000, input.id),
+  }), env)
+  const h = hooks(identity, () => now)
+  const hostA = { id: 'session-sid-a', header: { type: 'session', id: 'session-sid-a', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  const hostB = { id: 'session-sid-b', header: { type: 'session', id: 'session-sid-b', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  h.send(hostA, user(0, '甲的首句'))
+  await h.assemble(hostA)
+  // sessionRecall 只在「有本会话最近文本」时才发（hooks 用它做召回查询），
+  // 比 read/timeline 更能判别 lastUserText[sid] 是否还在。
+  // 判别点不是「这次 assemble 有没有发检索」（注入面本来每次都会读），
+  // 而是「那次检索用的是什么文本」：只有 lastUserText[sid] 仍在，才会拿旧首句去查。
+  const usedOldText = () => h.queries.filter((q: string) => q.includes('甲的首句')).length
+  const beforeEvict = usedOldText()
+  assert.ok(beforeEvict > 0, '首次 assemble 应拿本会话最近文本查询一次')
+  now = 30 * 60 * 1000 + 1
+  h.send(hostB, user(0, '乙的首句'))
+  await new Promise((r) => setImmediate(r))
+  assert.ok(h.warnings.some((m: string) => m.includes('已回收')), '应发生回收')
+  await h.assemble(hostA)
+  assert.equal(usedOldText(), beforeEvict, '回收后不得再拿旧最近文本发起检索')
+})
+
 test('I12 空闲超 TTL 的会话被回收并如实报告丢弃的待写事件', async () => {
   let now = 0
   const identity = new SessionIdentityResolver(async () => ({ session: null, reason: 'resolver_unavailable' }), env)

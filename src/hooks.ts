@@ -1686,18 +1686,26 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // 长期不再出现事件——只按计数淘汰会把这些「安静会话」永远留在表里。
   const HOOK_SESSION_TTL_MS = 30 * 60 * 1000
   const sessionActivity = new Map<string, number>()
+  // 宿主 id → 解析出的稳定身份。hooks 里 lastUserText / userTurns / pendingReminder /
+  // injectSeen 都按**稳定身份 sid** 建键（见 disposeSession 的 keys 注释），只删宿主 id
+  // 会漏掉这些条目——那是按 sid 长的另一份表。故回收时两把键一起清。
+  const sessionSid = new Map<string, string>()
   /** 回收一个宿主会话的本地状态；返回**随之丢弃的待写事件条数**（要给用户看得见）。 */
   const forgetHostState = (id: string): number => {
     const dropped = deferredEvents.get(id)?.length ?? 0
     deferredEvents.delete(id)
     deferredOverflow.delete(id)
-    lastInjected.delete(id)
-    lastUserText.delete(id)
-    userTurns.delete(id)
-    pendingReminder.delete(id)
-    excludedLogged.delete(id)
-    injectSeen.delete(id)
+    const stable = sessionSid.get(id)
+    sessionSid.delete(id)
     sessionActivity.delete(id)
+    for (const key of stable ? [id, stable] : [id]) {
+      lastInjected.delete(key)
+      lastUserText.delete(key)
+      userTurns.delete(key)
+      pendingReminder.delete(key)
+      excludedLogged.delete(key)
+      injectSeen.delete(key)
+    }
     return dropped
   }
   const evictIdleSessions = (at: number): void => {
@@ -1753,6 +1761,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     deferredOverflow.delete(id)
     pendingEvents.delete(id)
     sessionActivity.delete(id)
+    sessionSid.delete(id)
     const stable = identity.dispose(session)
     // Hook maps are keyed by the resolved stable identity, not the host id.
     // Clear both keys defensively because a session5 host id may equal stable.
@@ -1792,7 +1801,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     const task = (pendingEvents.get(id) || Promise.resolve()).then(async () => {
       if (stopped || sessionGeneration(id) !== generation) return
       const sid = await identity.resolve(session)
-      if (sid) drainDeferred(id, session, sid, generation)
+      if (sid) { sessionSid.set(id, sid); drainDeferred(id, session, sid, generation) }
     }).catch(() => ctx.logger.warn('dsh-memory: 会话身份解析失败，本次自动记忆暂停'))
       .finally(() => {
         if (pendingEvents.get(id) === task) {
