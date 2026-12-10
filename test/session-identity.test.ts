@@ -225,6 +225,45 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
 })
 
+test('I15 同一宿主上下文重装 hooks 不叠加 handler（A13 热重载防护）', async () => {
+  const handlers: Array<[string, Function]> = []
+  const warnings: string[] = []
+  const writes: string[] = []
+  const ctx = {
+    logger: { info() {}, warn(m: string) { warnings.push(m) } },
+    on(name: string, fn: Function) {
+      handlers.push([name, fn])
+      return () => {
+        const i = handlers.findIndex(([n, f]) => n === name && f === fn)
+        if (i >= 0) handlers.splice(i, 1)
+      }
+    },
+  }
+  const graph = { isReady: () => true, remember: async () => { writes.push('w') }, read: async () => null,
+    recentAdd: async () => {}, sessionRecall: async () => ({ recent: [], nodes: [] }), timeline: async () => ({ items: [] }), get: async () => null }
+  const identity = () => new SessionIdentityResolver(async () =>
+    ({ session: 's5.dsh.agent.fixture_project.1700000000.abcdef123456' }), env)
+  const opts = { userMessage: true, assistantMessage: false, toolResult: false, autoRecall: false,
+    importance: .6, desensitize: false, turnReminder: false, auditPath: join(tmpdir(), 'i15-audit.json') }
+  const host = { id: 'session-i15-aaaaaaaa', header: { type: 'session', id: 'session-i15-aaaaaaaa', createdAt: 1700000000123, cwd: '/fixture/project' } }
+  const ev = user(0, '只写一次')
+  const fire = async () => {
+    for (const [n, f] of handlers) if (n === 'session/event') (f as any)(host, ev)
+    await new Promise((r) => setTimeout(r, 120))
+  }
+  const d1 = installMemoryHooks(ctx as never, graph as never, opts as never, identity())
+  assert.equal(handlers.filter(([n]) => n === 'session/event').length, 1, '首次安装挂 1 个 handler')
+  const d2 = installMemoryHooks(ctx as never, graph as never, opts as never, identity())
+  assert.equal(handlers.filter(([n]) => n === 'session/event').length, 1,
+    '重装后仍只有 1 个 handler（旧安装已被先卸载）')
+  assert.ok(warnings.some((m: string) => m.includes('热重载') || m.includes('重复安装')),
+    '重装须留下一条可读告警')
+  await fire()
+  assert.equal(writes.length, 1, '一条用户事件只能写一次（防护前实测为 2）')
+  d2()
+  assert.equal(handlers.filter(([n]) => n === 'session/event').length, 0, 'dispose 必须摘掉自己挂的 handler')
+  d1()
+})
 test('I14 被回收会话的待写事件按 role 记进审计账（A7 诊断面）', async () => {
   let now = 0
   const auditPath = join(mkdtempSync(join(tmpdir(), 'a7-audit-')), 'a7.json')

@@ -1010,6 +1010,15 @@ export function eventReceivedAt(event: unknown): number | null {
   return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t / 1000 : null
 }
 
+/** 同一宿主上下文的活动安装（A13 热重载防护）。
+ *
+ * 实测机制：同一 ctx 装两次 hooks ⇒ 'session/event' 挂两个 handler ⇒ 一条用户
+ * 消息被处理两遍（探针读数 WRITES=2）。真实热重载若给的是新 fiber，旧 handler
+ * 由 Cordis 随 fiber 释放；但只要出现「同一 ctx 重装」，旧 handler 就会残留。
+ * 这里用 WeakMap 记下每个 ctx 当前的 disposer，重装时先卸载上一次再装，
+ * 使「同 ctx 重装」不再可能叠加 handler。 */
+const ACTIVE_HOOK_INSTALLS = new WeakMap<object, () => void>()
+
 export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: MemoryHooksOptions,
   identity = new SessionIdentityResolver(pythonSessionLoader(defaultPython()), process.env, (m) => ctx.logger.warn(m)),
   now: () => number = Date.now): () => void {
@@ -1018,6 +1027,18 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     return () => {}
   }
   const graph = mdcg
+  // 事件注销收集（A13）：ctx.on 的返回值是注销函数时收下来，dispose 时一并调用；
+  // 宿主不返回（仅靠 fiber 释放）时 offs 为空，行为与旧版一致。
+  const offs: Array<() => void> = []
+  const on = (name: string, handler: (...args: any[]) => unknown): void => {
+    const off = (ctx.on as unknown as (n: string, f: unknown) => unknown)(name, handler)
+    if (typeof off === 'function') offs.push(off as () => void)
+  }
+  const prevInstall = ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object)
+  if (prevInstall) {
+    ctx.logger.warn('dsh-memory: 同一宿主上下文重复安装自动记忆钩子（热重载），已先卸载上一次以免事件被处理两遍')
+    try { prevInstall() } catch { ctx.logger.info('dsh-memory: 上一次钩子安装卸载失败（不阻断本次重装）') }
+  }
 
   /** 落盘审计（issue #56，诊断面）：三处过滤分支与写入/跳过路径各留一道**盘面**
    *  痕迹——宿主 logger 不落盘时，单看记忆侧无法区分「被设计滤除」与
@@ -1228,7 +1249,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     // 本 handler **恒定注册**（#657）：提醒是独立配置（memory.turnReminder），
     // 关掉自动召回不该让它只写不读；召回部分在内部按 opts.autoRecall 门控。
     const recallLimit = Math.max(1, Math.min(20, opts.autoRecallLimit || 20))
-    ctx.on('system-prompt/assemble', async (assembly, _ctx, next) => {
+    on('system-prompt/assemble', async (assembly, _ctx, next) => {
       try {
         // 异步取最近记忆节点（失败静默——不阻塞模型请求）
         // 会话标识只接受本次 assemble 的宿主 ctx；不得拿旧事件身份猜当前归属。
@@ -1785,7 +1806,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
       injectSeen.delete(key)
     }
   }
-  ctx.on('session/event', (session, event: SessionEvent) => {
+  on('session/event', (session, event: SessionEvent) => {
     if (isSubagentSession(session)) {
       processSessionEvent(session, event, '')
       return
@@ -1825,13 +1846,18 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   })
   // dsh-session emits this only after an announced session leaves the store;
   // pending, never-announced sessions intentionally have no disposal event.
-  ctx.on('session/disposed', (session: unknown) => disposeSession(session))
+  on('session/disposed', (session: unknown) => disposeSession(session))
 
   let reported = false
-  return () => {
+  const dispose = (): void => {
     if (reported) return
     reported = true
     stopped = true
+    for (const off of offs) {
+      try { off() } catch { ctx.logger.info('dsh-memory: 事件注销失败（交由宿主 fiber 释放）') }
+    }
+    offs.length = 0
+    if (ACTIVE_HOOK_INSTALLS.get(ctx as unknown as object) === dispose) ACTIVE_HOOK_INSTALLS.delete(ctx as unknown as object)
     deferredEvents.clear()
     deferredOverflow.clear()
     pendingEvents.clear()
@@ -1848,6 +1874,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
       if (summary) ctx.logger.info(summary)
     } catch { diagnosticFailuresSilently += 1 /* 诊断输出失败不得阻断插件收尾 */ }
   }
+  ACTIVE_HOOK_INSTALLS.set(ctx as unknown as object, dispose)
+  return dispose
 }
 
 
