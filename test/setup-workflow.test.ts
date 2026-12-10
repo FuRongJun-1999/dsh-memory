@@ -116,6 +116,30 @@ test('Python 不可用时返回可识别状态和明确错误',async()=>{
   }finally{rmSync(root,{recursive:true,force:true})}
 })
 
+test('A4 现状钉住：自报 session 只进 args，不算提议者，也不影响审批者 actor', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'lingshu-proposer-'))
+  try {
+    const calls: any[] = []
+    const execute = async (name: string, args: any) => { calls.push({ name, args }); return result }
+    const flow = new SetupWorkflow(root, 'scope', execute)
+    await flow.configure({ host: 'dsh', source: 'markdown', review: 'manual' })
+    // 调用方在 args 里自报一个 s5 会话：这是可控输入，不是身份凭据
+    const forged = 's5.dsh.agent.evil_dir.1700000000.deadbeefdead'
+    const pending = await flow.intercept('mdcg_remember', { content: 'x', layer: 'contextual', session: forged })
+    assert.ok(pending, '人工档下应当入队')
+    const item = flow.list()[0]!
+    // ① 自报值只作为 args 的一部分被保存（可见、可核对，但**不**成为独立身份字段）
+    assert.equal((item.args as any).session, forged)
+    assert.ok(!('proposer' in item), '现状没有独立 proposer 字段（A4 缺口在此）')
+    assert.ok(!('proposerSession' in item), '现状没有 proposerSession 字段')
+    // ② 审批者的 actor 由裁决侧固定传入，与自报 session 无关
+    const decided = await flow.decide(item.id, 'approve', true, 'authenticated-host-session')
+    assert.equal((decided as any).actor, 'authenticated-host-session')
+    assert.equal(calls.length, 1, '批准后执行一次')
+    // ③ 自报值确实被透传到执行层（说明它只是参数，不是身份）——这是缺口，不是保障
+    assert.equal((calls[0].args as any).session, forged)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
 test('A9 Python 探测超时与「未安装」分型：超时不得被说成请安装', async () => {
   // ① 分型判据：超时看 killed/signal，起不来看其它
   assert.equal(classifyPythonProbeFailure({ killed: true }), 'python_timeout')
