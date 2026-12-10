@@ -1675,6 +1675,36 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   // but this hook does not replay them. Keep only a counter here so the loss is
   // observable without retaining another unbounded copy of the events.
   const deferredOverflow = new Map<string, number>()
+  // A8 残留面（2026-12）：session/disposed 只覆盖「已 announce」的会话，宿主
+  // 对仍然 pending、从未 announce 的会话不发该事件——那些会话的本地状态
+  // （队列/计数/最近文本/提醒/注入去重）会只增不减。故这里按**宿主会话 id**
+  // 维护活跃序，超过上限时回收最久未活跃且**没有在飞解析**的本地状态。
+  // 回收只丢本地缓存：原文仍在宿主会话文件，需要时由后续事件重建。
+  const HOOK_SESSIONS_MAX = 256
+  const sessionActivity = new Map<string, number>()
+  const forgetHostState = (id: string): void => {
+    deferredEvents.delete(id)
+    deferredOverflow.delete(id)
+    lastInjected.delete(id)
+    lastUserText.delete(id)
+    userTurns.delete(id)
+    pendingReminder.delete(id)
+    excludedLogged.delete(id)
+    injectSeen.delete(id)
+    sessionActivity.delete(id)
+  }
+  const evictIdleSessions = (): void => {
+    if (sessionActivity.size <= HOOK_SESSIONS_MAX) return
+    const evictable = [...sessionActivity.entries()]
+      .filter(([id]) => !pendingEvents.has(id))
+      .sort((a, b) => a[1] - b[1])
+    const over = sessionActivity.size - HOOK_SESSIONS_MAX
+    const victims = evictable.slice(0, Math.min(over, evictable.length)).map(([id]) => id)
+    if (victims.length === 0) return
+    for (const id of victims) forgetHostState(id)
+    ctx.logger.warn('dsh-memory: 本地会话状态超过上限 ' + HOOK_SESSIONS_MAX + '，已回收 '
+      + victims.length + ' 个空闲会话的缓存（原文仍在宿主会话文件中，后续事件会重建）')
+  }
   const sessionGeneration = (id: string): number => sessionGenerations.get(id) ?? 0
   const drainDeferred = (id: string, session: unknown, sid: string, generation = sessionGeneration(id)) => {
     // Check the incarnation before touching the queue: an old resolver may
@@ -1697,6 +1727,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     deferredEvents.delete(id)
     deferredOverflow.delete(id)
     pendingEvents.delete(id)
+    sessionActivity.delete(id)
     const stable = identity.dispose(session)
     // Hook maps are keyed by the resolved stable identity, not the host id.
     // Clear both keys defensively because a session5 host id may equal stable.
@@ -1719,6 +1750,8 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     identity.observe(session, event)
     if (!identity.enabled()) { processSessionEvent(session, event, id); return }
     if (!id || !['user/message', 'assistant/message', 'tool/result'].includes(event.type)) return
+    sessionActivity.set(id, Date.now())
+    evictIdleSessions()
     const waiting = deferredEvents.get(id) || []
     if (waiting.length >= 64) {
       const dropped = (deferredOverflow.get(id) ?? 0) + 1
@@ -1759,6 +1792,7 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     deferredOverflow.clear()
     pendingEvents.clear()
     sessionGenerations.clear()
+    sessionActivity.clear()
     lastInjected.clear()
     lastUserText.clear()
     userTurns.clear()

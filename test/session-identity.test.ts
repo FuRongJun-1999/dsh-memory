@@ -225,6 +225,29 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
 })
 
+test('I11 宿主会话超上限时回收空闲会话本地状态，该会话可重建', async () => {
+  const identity = new SessionIdentityResolver(async (input) => ({
+    session: makeSession5('dsh', input.unit, '/fixture/project', 1700000000, input.id),
+  }), env)
+  const h = hooks(identity)
+  const mk = (i: number) => {
+    const sid = 'session-cap-' + i
+    return { id: sid, header: { type: 'session', id: sid, createdAt: 1700000000123, cwd: '/fixture/project' } }
+  }
+  for (let i = 0; i < 300; i++) {
+    const host = mk(i)
+    h.send(host, user(0, 'cap-' + i))
+    await h.assemble(host)
+  }
+  assert.equal(h.writes.length, 300)
+  assert.ok(h.warnings.some((m: string) => m.includes('已回收')),
+    '应有一次上限回收提示')
+  const reused = mk(0)
+  h.send(reused, user(0, 'cap-again'))
+  await h.assemble(reused)
+  assert.equal(h.writes.length, 301)
+})
+
 test('I10 resolver 状态上限淘汰最旧非 inflight 会话', async () => {
   let now = 0
   let calls = 0
