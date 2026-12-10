@@ -1668,10 +1668,37 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
   let stopped = false
   const pendingEvents = new Map<string, Promise<void>>()
   const deferredEvents = new Map<string, SessionEvent[]>()
-  const drainDeferred = (id: string, session: unknown, sid: string) => {
+  // Host session ids may be reused after disposal; the generation invalidates
+  // delayed resolver/drain work from the previous incarnation.
+  const sessionGenerations = new Map<string, number>()
+  const sessionGeneration = (id: string): number => sessionGenerations.get(id) ?? 0
+  const drainDeferred = (id: string, session: unknown, sid: string, generation = sessionGeneration(id)) => {
+    // Check the incarnation before touching the queue: an old resolver may
+    // finish after a same-id replacement has already queued new events.
+    if (stopped || sessionGeneration(id) !== generation) return
     const events = deferredEvents.get(id) || []
     deferredEvents.delete(id)
-    if (!stopped) for (const event of events) processSessionEvent(session, event, sid)
+    for (const event of events) processSessionEvent(session, event, sid)
+  }
+  const disposeSession = (session: unknown): void => {
+    const id = sessionIdOf(session)
+    if (!id || id === '*') return
+    if (pendingEvents.has(id)) sessionGenerations.set(id, sessionGeneration(id) + 1)
+    else sessionGenerations.delete(id)
+    deferredEvents.delete(id)
+    pendingEvents.delete(id)
+    const stable = identity.dispose(session)
+    // Hook maps are keyed by the resolved stable identity, not the host id.
+    // Clear both keys defensively because a session5 host id may equal stable.
+    const keys = new Set([id, stable ?? ''].filter(Boolean))
+    for (const key of keys) {
+      lastInjected.delete(key)
+      lastUserText.delete(key)
+      userTurns.delete(key)
+      pendingReminder.delete(key)
+      excludedLogged.delete(key)
+      injectSeen.delete(key)
+    }
   }
   ctx.on('session/event', (session, event: SessionEvent) => {
     if (isSubagentSession(session)) {
@@ -1689,13 +1716,25 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     }
     waiting.push(event)
     deferredEvents.set(id, waiting)
+    const generation = sessionGeneration(id)
     const task = (pendingEvents.get(id) || Promise.resolve()).then(async () => {
+      if (stopped || sessionGeneration(id) !== generation) return
       const sid = await identity.resolve(session)
-      if (sid) drainDeferred(id, session, sid)
+      if (sid) drainDeferred(id, session, sid, generation)
     }).catch(() => ctx.logger.warn('dsh-memory: 会话身份解析失败，本次自动记忆暂停'))
-      .finally(() => { if (pendingEvents.get(id) === task) pendingEvents.delete(id) })
+      .finally(() => {
+        if (pendingEvents.get(id) === task) {
+          pendingEvents.delete(id)
+          if (sessionGeneration(id) === generation) sessionGenerations.delete(id)
+        } else if (!pendingEvents.has(id) && sessionGeneration(id) !== generation) {
+          sessionGenerations.delete(id)
+        }
+      })
     pendingEvents.set(id, task)
   })
+  // dsh-session emits this only after an announced session leaves the store;
+  // pending, never-announced sessions intentionally have no disposal event.
+  ctx.on('session/disposed', (session: unknown) => disposeSession(session))
 
   let reported = false
   return () => {
@@ -1703,6 +1742,14 @@ export function installMemoryHooks(ctx: Context, mdcg: MdcgClient | null, opts: 
     reported = true
     stopped = true
     deferredEvents.clear()
+    pendingEvents.clear()
+    sessionGenerations.clear()
+    lastInjected.clear()
+    lastUserText.clear()
+    userTurns.clear()
+    pendingReminder.clear()
+    excludedLogged.clear()
+    injectSeen.clear()
     try {
       const summary = audit.summary()
       if (summary) ctx.logger.info(summary)

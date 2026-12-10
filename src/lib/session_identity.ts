@@ -41,6 +41,7 @@ export class SessionIdentityResolver {
   private observed = new Map<string, Map<number, unknown>>()
   private inflight = new Map<string, Promise<string>>()
   private warned = new Map<string, string>()
+  private generations = new Map<string, number>()
   constructor(private load: SessionLoader, private env: Record<string, string | undefined> = process.env,
     private warn: (message: string) => void = () => {}) {}
   enabled(): boolean { return this.env.MDCG_SESSION5 === '1' }
@@ -62,9 +63,26 @@ export class SessionIdentityResolver {
     return pairs.find(([prefix]) => id.startsWith(prefix!))?.[1]
       || String(this.env.MDCG_UNIT || 'agent').trim().toLowerCase() || 'agent'
   }
+  /** Drop all per-session state on host session/disposed.
+   * Delayed resolver promises are uncancellable; generation guards prevent
+   * an old promise from repopulating a reused session id. */
+  dispose(session: unknown): string | null {
+    const id = hostSessionId(session)
+    if (!id) return null
+    const stable = this.resolved.get(id) ?? null
+    if (this.inflight.has(id)) this.generations.set(id, (this.generations.get(id) ?? 0) + 1)
+    else this.generations.delete(id)
+    this.resolved.delete(id)
+    this.observed.delete(id)
+    this.warned.delete(id)
+    this.inflight.delete(id)
+    return stable
+  }
+
   resolve(session: unknown): Promise<string> {
     const id = hostSessionId(session)
     if (!id || isSession5(id) || !this.enabled()) return Promise.resolve(id)
+    const generation = this.generations.get(id) ?? 0
     const cached = this.resolved.get(id)
     if (cached) return Promise.resolve(cached)
     const active = this.inflight.get(id)
@@ -73,6 +91,7 @@ export class SessionIdentityResolver {
     const input = { id, header, events: [...(this.observed.get(id)?.values() || [])], unit: this.unit(id) }
     const task = Promise.resolve().then(() => this.load(input)).catch(() => ({ session: null, reason: 'resolver_unavailable' }))
       .then((result) => {
+        if ((this.generations.get(id) ?? 0) !== generation) return ''
         if (result.session && isSession5(result.session)) {
           this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id)
           return result.session
@@ -83,7 +102,16 @@ export class SessionIdentityResolver {
           this.warned.set(id, reason)
         }
         return ''
-      }).finally(() => this.inflight.delete(id))
+      }).finally(() => {
+        if (this.inflight.get(id) === task) {
+          this.inflight.delete(id)
+          this.generations.delete(id)
+        } else if (!this.inflight.has(id) && (this.generations.get(id) ?? 0) !== generation) {
+          // A disposed task was removed from inflight; its tombstone is no
+          // longer needed once that delayed promise has settled.
+          this.generations.delete(id)
+        }
+      })
     this.inflight.set(id, task)
     return task
   }

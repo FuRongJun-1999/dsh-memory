@@ -81,9 +81,9 @@ test('I4 默认关闭、合法s5透传；失败不缓存，並发去重且会话
 
 function hooks(identity: SessionIdentityResolver) {
   const handlers = new Map<string, Function[]>()
-  const writes: string[] = [], reads: string[] = [], recent: string[] = []
+  const writes: string[] = [], reads: string[] = [], recent: string[] = [], queries: string[] = []
   const graph = { isReady: () => true, remember: async (_: unknown, extra: any) => { writes.push(extra.session) },
-    read: async () => null, recentAdd: async (_: unknown, __: unknown, meta: any) => { recent.push(meta.session) },
+    read: async (query: string) => { queries.push(query); return null }, recentAdd: async (_: unknown, __: unknown, meta: any) => { recent.push(meta.session) },
     sessionRecall: async (sid: string) => { reads.push(sid); return { recent: [], nodes: [] } },
     timeline: async () => ({ items: [] }), get: async () => null }
   const ctx = { logger: { info() {}, warn() {} }, on(name: string, fn: Function) {
@@ -92,11 +92,33 @@ function hooks(identity: SessionIdentityResolver) {
   installMemoryHooks(ctx as never, graph as never, { userMessage: true, assistantMessage: false, toolResult: false,
     autoRecall: true, importance: .6, desensitize: false, turnReminder: false,
     auditPath: join(tmpdir(), 'session-identity-audit.json') }, identity)
-  return { writes, reads, recent,
+  return { writes, reads, recent, queries,
     send(session: unknown, event: unknown) { for (const fn of handlers.get('session/event') || []) fn(session, event) },
+    dispose(session: unknown) { for (const fn of handlers.get('session/disposed') || []) fn(session) },
     async assemble(session: unknown) { const a = { contexts: [], variables: {} }; for (const fn of handlers.get('system-prompt/assemble') || []) await fn(a, { agent: { session } }, async () => a) },
   }
 }
+
+test('I4b dispose 清理缓存且旧 resolver 结果不能回填同 ID 新会话', async () => {
+  let releaseOld!: (value: { session: string }) => void
+  let releaseNew!: (value: { session: string }) => void
+  const oldPending = new Promise<{ session: string }>((resolve) => { releaseOld = resolve })
+  const newPending = new Promise<{ session: string }>((resolve) => { releaseNew = resolve })
+  let calls = 0
+  const resolver = new SessionIdentityResolver(async () => calls++ === 0 ? oldPending : newPending, env)
+  const host = { id, header }
+  resolver.observe(host, user(0, first))
+  const old = resolver.resolve(host)
+  resolver.dispose(host)
+  releaseOld({ session: expected })
+  assert.equal(await old, '')
+  const fresh = resolver.resolve(host)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(calls, 2)
+  releaseNew({ session: expected })
+  assert.equal(await fresh, expected)
+  assert.equal(await resolver.resolve({ id: expected }), expected)
+})
 
 test('I5 真实hook自动写入、窗口与assemble使用同一解析身份，交错会话不串台', async (t) => {
   const root = withRoot(t)
@@ -124,6 +146,35 @@ test('I6 工具实际注册执行：按本次agent会话写入，读面/显式�
   await execute({ op: 'write', session: 'explicit-target' }, { signal }); assert.equal(calls[2][1].session, 'explicit-target')
   await assert.rejects(execute({ op: 'write' }, { signal, agent: { session: { id: 'unknown' } } }), /身份未就绪/)
   assert.equal(calls.length, 3)
+})
+
+test('I6b session/disposed 清理 hooks 归属状态且允许同 ID 新会话重新写入', async () => {
+  let release!: (value: { session: string }) => void
+  let calls = 0
+  const pending = new Promise<{ session: string }>((resolve) => { release = resolve })
+  const identity = new SessionIdentityResolver(async () => { calls++; return pending }, env)
+  const h = hooks(identity), host = { id, header }
+  h.send(host, user(0, first))
+  h.dispose(host)
+  // Reuse the host id before the old resolver promise settles. The old task
+  // must not consume or delete the replacement session's deferred event.
+  h.send(host, user(0, first))
+  release({ session: expected })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(h.writes, [expected])
+  assert.equal(calls, 1)
+})
+
+test('I6c dispose 清掉稳定身份键下的最近用户文本，旧查询不再复用', async () => {
+  const identity = new SessionIdentityResolver(async () => ({ session: expected }), env)
+  const h = hooks(identity), host = { id, header }
+  h.send(host, user(0, first))
+  await h.assemble(host)
+  const beforeDispose = h.queries.length
+  assert.ok(beforeDispose > 0)
+  h.dispose(host)
+  await h.assemble(host)
+  assert.equal(h.queries.length, beforeDispose)
 })
 
 test('I7 身份故障暂存事件，恢复后assemble补写一次；未就绪时不读全库', async () => {
