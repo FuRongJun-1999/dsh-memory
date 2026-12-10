@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { SessionIdentityResolver, pythonSessionLoader } from '../src/lib/session_identity.js'
+import { SESSION_STATE_MAX, SESSION_STATE_TTL_MS, SessionIdentityResolver, pythonSessionLoader } from '../src/lib/session_identity.js'
 import { makeSession5 } from '../src/lib/session5.js'
 import { installMemoryHooks } from '../src/hooks.js'
 import { registerLingshuTools } from '../src/tools.js'
@@ -66,7 +66,7 @@ test('I3 缺起点事件/缺头时失败可重试，退避不永久阻断后来�
   assert.equal(await missing.resolve(host), expected)
 })
 
-test('I4 默认关闭、合法s5透传；失败不缓存，並发去重且会话隔离', async () => {
+test('I4 默认关闭、合法s5透传；失败短时退避，並发去重且会话隔离', async () => {
   let count = 0
   const resolver = new SessionIdentityResolver(async (input) => {
     count++; await new Promise((r) => setImmediate(r))
@@ -223,6 +223,39 @@ test('I9 失败期按指数退避抑制 loader，恢复后成功身份清除负�
   assert.equal(calls, 3)
   assert.equal(await identity.resolve(host), expected)
   assert.equal(calls, 3)
+})
+
+test('I10 resolver 状态上限淘汰最旧非 inflight 会话', async () => {
+  let now = 0
+  let calls = 0
+  const resolver = new SessionIdentityResolver(async (input) => {
+    calls++
+    return { session: makeSession5('dsh', input.unit, '/fixture/project', 1700000000, input.id) }
+  }, env, undefined, () => now)
+  const ids = Array.from({ length: SESSION_STATE_MAX + 1 }, (_, i) => 'session-cap-' + i)
+  for (const sid of ids) {
+    now++
+    assert.match(await resolver.resolve({ id: sid }), /^s5\.dsh\.agent\./)
+  }
+  assert.equal(calls, SESSION_STATE_MAX + 1)
+  now++
+  assert.match(await resolver.resolve({ id: ids[0] }), /^s5\.dsh\.agent\./)
+  assert.equal(calls, SESSION_STATE_MAX + 2)
+})
+
+test('I10 resolver TTL 到期后重新解析并释放旧状态', async () => {
+  let now = 0
+  let calls = 0
+  const resolver = new SessionIdentityResolver(async (input) => {
+    calls++
+    return { session: makeSession5('dsh', input.unit, '/fixture/project', 1700000000, input.id) }
+  }, env, undefined, () => now)
+  const host = { id: 'session-ttl', header }
+  assert.match(await resolver.resolve(host), /^s5\.dsh\.agent\./)
+  assert.equal(calls, 1)
+  now = SESSION_STATE_TTL_MS
+  assert.match(await resolver.resolve(host), /^s5\.dsh\.agent\./)
+  assert.equal(calls, 2)
 })
 
 test('I8 Python解析器拒绝冲突/损坏/缺依赖；人工首句不能被插件消息或relay替代', () => {

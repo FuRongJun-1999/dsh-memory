@@ -1,4 +1,4 @@
-/** #1119：会话身份只由持久化会话头及原始事件复算；失败不缓存、不造身份。 */
+/** #1119：会话身份只由持久化会话头及原始事件复算；失败短时退避、不造身份。 */
 import { execFile } from 'node:child_process'
 import { runRoot } from './datapath.js'
 import { mdcgChildEnv } from './python_env.js'
@@ -7,6 +7,11 @@ import { isSession5 } from './session5.js'
 export type SessionResolution = { session: string | null; reason?: string }
 export type SessionInput = { id: string; header?: unknown; events: unknown[]; unit: string }
 export type SessionLoader = (input: SessionInput) => Promise<SessionResolution>
+
+/** Bounds for resolver state when the host never emits session/disposed. */
+export const SESSION_STATE_MAX = 256
+export const SESSION_STATE_TTL_MS = 30 * 60 * 1000
+
 export function hostSessionId(session: unknown): string {
   const s = session as { id?: unknown; sessionId?: unknown } | null
   const id = s?.id ?? s?.sessionId
@@ -43,8 +48,34 @@ export class SessionIdentityResolver {
   private warned = new Map<string, string>()
   private failed = new Map<string, { reason: string; retryAt: number; attempts: number; fingerprint: string }>()
   private generations = new Map<string, number>()
+  // Lazy TTL: the hook has no background timer, so pruning runs at resolver
+  // interaction boundaries. This also bounds sessions that never announce.
+  private lastSeen = new Map<string, number>()
   constructor(private load: SessionLoader, private env: Record<string, string | undefined> = process.env,
     private warn: (message: string) => void = () => {}, private now: () => number = Date.now) {}
+  private dropState(id: string, keepGeneration = false): void {
+    this.resolved.delete(id)
+    this.observed.delete(id)
+    this.warned.delete(id)
+    this.failed.delete(id)
+    this.lastSeen.delete(id)
+    if (!keepGeneration && !this.inflight.has(id)) this.generations.delete(id)
+  }
+  private prune(): void {
+    const now = this.now()
+    for (const [id, seen] of this.lastSeen) {
+      if (!this.inflight.has(id) && now - seen >= SESSION_STATE_TTL_MS) this.dropState(id)
+    }
+    const evictable = [...this.lastSeen.keys()].filter((id) => !this.inflight.has(id))
+    if (evictable.length <= SESSION_STATE_MAX) return
+    evictable.sort((a, b) => (this.lastSeen.get(a)! - this.lastSeen.get(b)!))
+    for (const id of evictable.slice(0, evictable.length - SESSION_STATE_MAX)) this.dropState(id)
+  }
+  private touch(id: string): void {
+    this.prune()
+    this.lastSeen.set(id, this.now())
+    this.prune()
+  }
   private retryDelayMs(attempts: number): number {
     return Math.min(5_000, 250 * 2 ** Math.min(Math.max(0, attempts - 1), 5))
   }
@@ -58,9 +89,11 @@ export class SessionIdentityResolver {
   observe(session: unknown, event: unknown): void {
     if (!this.enabled()) return
     const id = hostSessionId(session)
-    if (!id || this.resolved.has(id)) return
+    if (!id) return
     const seq = (event as { seq?: unknown })?.seq
     if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0) return
+    this.touch(id)
+    if (this.resolved.has(id)) return
     let events = this.observed.get(id)
     if (!events) { events = new Map(); this.observed.set(id, events) }
     // 仅缓存尚未落盘的前 256 个事件；超额后靠持久化前缀补足，不保存整场对话。
@@ -84,12 +117,9 @@ export class SessionIdentityResolver {
     const id = hostSessionId(session)
     if (!id) return null
     const stable = this.resolved.get(id) ?? null
-    if (this.inflight.has(id)) this.generations.set(id, (this.generations.get(id) ?? 0) + 1)
-    else this.generations.delete(id)
-    this.resolved.delete(id)
-    this.observed.delete(id)
-    this.warned.delete(id)
-    this.failed.delete(id)
+    const keepGeneration = this.inflight.has(id)
+    if (keepGeneration) this.generations.set(id, (this.generations.get(id) ?? 0) + 1)
+    this.dropState(id, keepGeneration)
     this.inflight.delete(id)
     return stable
   }
@@ -97,6 +127,7 @@ export class SessionIdentityResolver {
   resolve(session: unknown): Promise<string> {
     const id = hostSessionId(session)
     if (!id || isSession5(id) || !this.enabled()) return Promise.resolve(id)
+    this.touch(id)
     const generation = this.generations.get(id) ?? 0
     const cached = this.resolved.get(id)
     if (cached) return Promise.resolve(cached)
@@ -112,7 +143,7 @@ export class SessionIdentityResolver {
       .then((result) => {
         if ((this.generations.get(id) ?? 0) !== generation) return ''
         if (result.session && isSession5(result.session)) {
-          this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id); this.failed.delete(id)
+          this.resolved.set(id, result.session); this.observed.delete(id); this.warned.delete(id); this.failed.delete(id); this.lastSeen.set(id, this.now())
           return result.session
         }
         const reason = result.reason || 'invalid_session5'
