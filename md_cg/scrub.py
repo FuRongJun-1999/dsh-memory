@@ -431,7 +431,7 @@ def _jaccard(a: set, b: set) -> float:
 def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
               lexical: bool = True, min_sim: float = 0.25,
               max_scan: int = MAX_ASSOC_SCAN,
-              adj=None, pmap=None) -> dict:
+              adj=None, pmap=None, deadline: float | None = None) -> dict:
     """三路邻域联想：关系链 + 子图层级 + 词法近邻。
 
     返回按权重降序的 `related`；每条带 `via`（哪一路发现）与 `weight`，
@@ -455,6 +455,8 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
     try:
         from . import chain
         for direction in ("out", "in"):
+            if _budget_exhausted(deadline):
+                break
             for c in chain.walk(cg, node_id,
                                 relation_types=chain.CHAIN_TYPES_DEFAULT,
                                 max_depth=int(hops), max_chains=200,
@@ -474,14 +476,14 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
     # 缺省仍按需计算，直接调用者行为不变。
     try:
         from . import subgraph
-        ex = subgraph.expand(cg, node_id, max_depth=int(hops))
+        ex = {} if _budget_exhausted(deadline) else subgraph.expand(cg, node_id, max_depth=int(hops))
         for nid, path in (ex.get("paths") or {}).items():
             d = str(path).count("/")
             put(nid, "subgraph", 1.0 / (1 + d), depth=d)
-        if pmap is None:
+        if pmap is None and not _budget_exhausted(deadline):
             pmap = subgraph.parents_index(cg)
         cur, d = node_id, 0
-        while d < int(hops):
+        while pmap and d < int(hops):
             ps = pmap.get(cur) or []
             if not ps:
                 break
@@ -492,7 +494,7 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
     except Exception:
         pass
 
-    if lexical:
+    if lexical and not _budget_exhausted(deadline):
         base = None
         try:
             base = cg.get(node_id)
@@ -504,7 +506,7 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
             # 快照：`cg.get` 期间同进程写入会改 index["nodes"] 的尺寸
             # （台账 4 轮 sweep 失败即此帧，见 _nodes_items 注释）。
             for i, nid in enumerate([nid for nid, _e in _nodes_items(cg)]):
-                if i >= int(max_scan):
+                if i >= int(max_scan) or _budget_exhausted(deadline):
                     break
                 if nid == node_id or nid in related:
                     continue
@@ -529,7 +531,8 @@ def associate(cg, node_id: str, *, hops: int = DEFAULT_HOPS, limit: int = 30,
     by_via = {}
     for r in items:
         by_via[r["via"]] = by_via.get(r["via"], 0) + 1
-    return {"ok": True, "node_id": node_id, "n": len(items),
+    partial = _budget_exhausted(deadline)
+    return {"ok": not partial, "partial": partial, "node_id": node_id, "n": len(items),
             "related": items[:int(limit)], "by_via": by_via}
 
 
@@ -882,7 +885,7 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
             node = None
         if not node:
             continue
-        checked += 1
+        issue_start = len(issues)
         fm = node.get("frontmatter") or {}
         content = node.get("content") or ""
         age_d = _days(fm.get("created_at") or e.get("created_at"), now)
@@ -919,19 +922,25 @@ def audit(cg, node_ids=None, *, hops: int = 1, min_severity: str = "info",
             add("orphan_noise", "孤立且零访问、低重要（情境噪音）")
 
         try:
-            red = forgetting.redundancy(cg, content, layer=layer, exclude=nid)
+            red = forgetting.redundancy(cg, content, layer=layer, exclude=nid, deadline=deadline)
         except Exception:
             red = None
         if red and float(red.get("max") or 0) >= float(forgetting.DUP_MERGE):
             add("duplicate", f"冗余 {red['max']:.2f}（与 {red.get('with')}）",
                 duplicate_with=red.get("with"))
 
-        rel = associate(cg, nid, hops=max(1, int(hops)), limit=10,
-                        lexical=lexical, min_sim=min_sim,
-                        pmap=_pmap)["related"]
-        bad = _contradiction(cg, content, rel)
+        neighbors = associate(cg, nid, hops=max(1, int(hops)), limit=10,
+                              lexical=lexical, min_sim=min_sim,
+                              pmap=_pmap, deadline=deadline)
+        if neighbors.get("partial"):
+            # 节点尚未完成矛盾检查，保留此前完整检查的节点及其问题。
+            del issues[issue_start:]
+            partial = True
+            break
+        bad = _contradiction(cg, content, neighbors["related"])
         if bad:
             add("contradiction", bad["why"], conflict_with=bad.get("with"))
+        checked += 1
 
     return _audit_result(issues, checked, partial, now)
 
@@ -1105,7 +1114,7 @@ def decontaminate(cg, node_ids=None, *, kinds=None, dry_run: bool = True,
              already_handled=n_done, planned_dry_run=n_planned,
              skipped_protected=n_prot, skipped_done=n_done, hints=n_hint,
              checked_breakdown=breakdown, actor=actor)
-    return {"ok": True, "dry_run": dry_run, "n_issues": rep["n_issues"],
+    return {"ok": not partial and n_failed == 0, "dry_run": dry_run, "n_issues": rep["n_issues"],
             "partial": partial, "applied": n_applied, "skipped_protected": n_prot,
             # 正名（issue #66）：`skipped_done` = 命中幂等名单，**非「检查并跳过」**；
             # 兼容键保留（值恒等），新读数请用 `already_handled`。
@@ -1248,7 +1257,7 @@ def calibrate(cg, *, apply: bool = False, override: bool = False, actor=None,
                         .get("unresolved_count") or 0)
         except Exception:
             pass
-    return {"ok": True, "verdict": cal.get("verdict"), "gap": gap,
+    return {"ok": not partial, "verdict": cal.get("verdict"), "gap": gap,
             "expected_accuracy": cal.get("expected_accuracy"),
             "actual_accuracy": cal.get("actual_accuracy"),
             "ece": cal.get("ece"), "n_nodes": cal.get("n_nodes"),
@@ -1274,7 +1283,8 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
     （`src/index.ts` 的 `toolCallTimeoutMs` = 60000ms），真实库全库巡检
     会贴着上限被掐断——Python 侧其实跑完，客户端却拿到 -32000，结果全丢。
     在阶段与逐条工作边界检查预算。到期后保留已检查部分并标 `partial`，
-    台账同步记录。已经开始的单次读写可以完成。
+    台账同步记录。单次图遍历、索引同步、读写或校准批次可能超过预算。
+    MCP 和常驻入口默认给 45 秒。直接调用本函数时 None 或 0 表示不限时。
     """
     t0 = time.time()
     deadline = (t0 + float(max_seconds)) if max_seconds else None
@@ -1285,7 +1295,7 @@ def sweep(cg, *, n: int = DEFAULT_SAMPLE, seed=None, dry_run: bool = True,
         if _budget_exhausted(deadline):
             break
         assoc[nid] = [r["node_id"] for r in associate(
-            cg, nid, hops=hops, lexical=False, limit=5)["related"]]
+            cg, nid, hops=hops, lexical=False, limit=5, deadline=deadline)["related"]]
     dec = decontaminate(cg, ids, dry_run=dry_run, hops=hops, actor=actor,
                         deadline=deadline)
     rep = dec["audit"]
@@ -1328,10 +1338,11 @@ def history(cg, limit: int = 100) -> dict:
 def summary(cg) -> dict:
     """给 health_os / 自维持循环用的只读摘要。
 
-    issue #804 读法（务必同时看两键）：
+    issue #804 读法：
       · `sweeps` / `last_sweep` 记录完成轮（兼容没有 ok 的旧台账）。
       · `partial_sweeps` / `last_partial_sweep` 记录预算截断及实际检查数。
       · `failed_sweeps` / `last_sweep_failed` 记录异常退出轮。
+      · `partial_streak` 只计最近连续截断轮，连续两轮起给出处理建议。
 
     `decontaminated`（issue #66 口径修正）= 批量汇总记录的**累计 applied 之和**
     ——「实际处置量」；原口径（`op="decontaminate"` 单条记录条数）另留
@@ -1341,6 +1352,11 @@ def summary(cg) -> dict:
     rounds = [r for r in recs if r.get("op") == "sweep"]
     sweeps = [r for r in rounds if not r.get("partial") and r.get("ok") is not False]
     partial = [r for r in rounds if r.get("partial")]
+    partial_streak = 0
+    for record in reversed(rounds):
+        if not record.get("partial"):
+            break
+        partial_streak += 1
     failed = [r for r in rounds if not r.get("partial") and r.get("ok") is False]
     decs = [r for r in recs if r.get("op") == "decontaminate" and r.get("ok")]
     batches = [r for r in recs if r.get("op") == "decontaminate_batch"
@@ -1349,6 +1365,10 @@ def summary(cg) -> dict:
     _last_failed = failed[-1] if failed else None
     return {"sweeps": len(sweeps),
             "partial_sweeps": len(partial),
+            "partial_streak": partial_streak,
+            "next_action": (f"巡检已连续 {partial_streak} 轮截断。请查看 last_partial_sweep 的检查数和耗时，"
+                            "减小抽样量，或在宿主超时允许时增加 max_seconds。"
+                            if partial_streak >= 2 else None),
             "last_partial_sweep": ({key: partial[-1].get(key) for key in (
                 "t", "partial", "n_sample", "n_checked", "elapsed_s", "n_issues",
                 "n_high_medium", "applied", "dry_run",

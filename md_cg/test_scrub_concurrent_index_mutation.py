@@ -147,6 +147,9 @@ def case_c4_budget_returns_partial():
     ok(rep.get("partial") is True and rep.get("ok") is False,
        "C4 audit 预算已过 ⇒ partial=True，且不给出健康通过")
     ok(rep.get("n_checked") == 0, "C4 预算已过 ⇒ 未检查任何节点（n_checked=%s）" % rep.get("n_checked"))
+    dec = _scrub.decontaminate(cg, ids, dry_run=False, deadline=time.time() - 1)
+    ok(dec["partial"] and not dec["ok"] and dec["applied"] == 0,
+       "C4 去污染超时不报告成功，不执行处置")
     out = _scrub.sweep(cg, dry_run=True, max_seconds=0.001)
     ok(out.get("partial") is True and out.get("ok") is False,
        "C4 sweep max_seconds 极小 ⇒ partial=True，且不给出健康通过")
@@ -184,6 +187,42 @@ def case_c4_expired_budget_skips_unstarted_phases():
     ok(not assoc.called and not calibrate.called,
        "C4b 截止后不启动联想或校准写回")
     ok(access.call_count == 1, "C4b 截止后不再打开体检的全库访问统计")
+
+
+def case_c4_lexical_budget():
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as root:
+        cg = MdCG(root)
+        ids = _mk(cg, 8)
+        clock = [100.0]
+        original_get = cg.get
+        reads = []
+
+        def slow_get(nid, **kwargs):
+            if kwargs.get("probe") is False:
+                reads.append(nid)
+                clock[0] += 1
+            return original_get(nid, **kwargs)
+
+        with (patch.object(_scrub.time, "time", side_effect=lambda: clock[0]),
+              patch.object(cg, "get", side_effect=slow_get)):
+            result = _scrub.associate(cg, ids[0], deadline=102.0)
+        ok(result["partial"] and not result["ok"] and len(reads) == 2,
+           f"C4c 联想逐项检查截止时间，实际读取 {len(reads)} 个词法候选")
+        clock[0] = 100.0
+        reads.clear()
+        with (patch.object(_scrub.time, "time", side_effect=lambda: clock[0]),
+              patch.object(cg, "get", side_effect=slow_get)):
+            rep = _scrub.audit(cg, ids[:1], deadline=102.0)
+        ok(rep["partial"] and rep["n_checked"] == 0 and len(reads) == 2,
+           f"C4c 线性查重到期中止，实际读取 {len(reads)} 个候选")
+        with patch.object(_scrub, "associate", side_effect=[
+                {"related": []}, {"related": [], "partial": True}]):
+            rep = _scrub.audit(cg, ids[:2])
+        ok(rep["partial"] and not rep["ok"] and rep["n_checked"] == 1
+           and all(issue["node_id"] == ids[0] for issue in rep["issues"]),
+           "C4c 联想中断时只计入已完成检查的节点")
 
 
 def case_c5_parent_index_reuse_equals_compute():
@@ -268,6 +307,7 @@ def main():
     print("== C4 时间预算 ==")
     case_c4_budget_returns_partial()
     case_c4_expired_budget_skips_unstarted_phases()
+    case_c4_lexical_budget()
     print("== C5 父索引复用等价性 ==")
     case_c5_parent_index_reuse_equals_compute()
     print("== C6 父索引复用成本契约 ==")

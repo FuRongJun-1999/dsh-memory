@@ -81,22 +81,22 @@ def case_audit_budget_passed():
        "S3 deadline 是绝对时刻（float），实测 " + repr(seen.get("deadline")))
 
 
-def case_no_budget_means_none():
-    seen = {}
-    orig = _scrub.sweep
+def case_tool_budget_defaults():
+    with patch.object(_scrub, "sweep", return_value=_fake_sweep_result()) as sweep:
+        for args in ({}, {"action": "sweep"}, {"action": "run", "max_seconds": None}):
+            _ms._scrub_call(_FakeCG(), args)
+            ok(sweep.call_args.kwargs["max_seconds"] == _scrub.DEFAULT_SWEEP_BUDGET_S,
+               f"S4 缺省巡检预算与常驻一致 {args}")
+        _ms._scrub_call(_FakeCG(), {"action": "sweep", "max_seconds": 0})
+        ok(sweep.call_args.kwargs["max_seconds"] is None, "S4 显式 0 保留不限时入口")
 
-    def fake(cg, **kw):
-        seen.update(kw)
-        return _fake_sweep_result(partial=False)
-
-    try:
-        _scrub.sweep = fake
-        _ms._scrub_call(_FakeCG(), {"action": "sweep"})
-    finally:
-        _scrub.sweep = orig
-    ok(seen.get("max_seconds") is None,
-       "S4 未给 max_seconds 时传 None（不被默认 0 影响），实测 "
-       + repr(seen.get("max_seconds")))
+    with patch.object(_ms.time, "time", return_value=100.0):
+        for name, alias in (("audit", "check"), ("decontaminate", "repair")):
+            with patch.object(_scrub, name) as run:
+                _ms._scrub_call(_FakeCG(), {"action": name})
+                ok(run.call_args.kwargs["deadline"] is None, f"S4 {name} 缺省不限时")
+                _ms._scrub_call(_FakeCG(), {"action": alias, "max_seconds": 5})
+                ok(run.call_args.kwargs["deadline"] == 105.0, f"S4 {alias} 显式预算透传")
 
 
 def case_sustain_budget_and_status():
@@ -120,7 +120,7 @@ def main():
     print("== A12 预算接线 ==")
     case_sweep_budget_passed()
     case_audit_budget_passed()
-    case_no_budget_means_none()
+    case_tool_budget_defaults()
     case_sustain_budget_and_status()
     print()
     if FAILS:

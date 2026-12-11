@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const app=readFileSync(new URL('../ui/minimal/payload/web/app.js',import.meta.url),'utf8')
-async function launch({choice=null as any,hash='',offline=false,deny=false,old=false,python=null as any}={}) {
+async function launch({choice=null as any,hash='',offline=false,deny=false,old=false,python={available:true,message:'Python 3 环境可用。'} as any}={}) {
   const ids=new Map<string,any>(), session=new Map<string,string>()
   const get=(id:string)=>{
     if(!ids.has(id))ids.set(id,{innerHTML:'',textContent:'',value:'',hidden:false,checked:false,classList:{toggle(){},remove(){}}})
@@ -30,7 +30,7 @@ async function launch({choice=null as any,hash='',offline=false,deny=false,old=f
       calls.push({url,method:opts.method??'GET',body:opts.body?JSON.parse(String(opts.body)):null,headers:opts.headers})
       if(offline)throw Error('offline')
       let data:any={}
-      if(url.endsWith('/meta'))data={ready:true,tools:[],identity:'test',csrf:'test',memory:{userMessage:true},python:python??{available:true,message:'Python 3 环境可用。'},setup:old?null:{choice:current}}
+      if(url.endsWith('/meta'))data={ready:true,tools:[],identity:'test',csrf:'test',memory:{userMessage:true},python:python??undefined,setup:old?null:{choice:current}}
       if(url.endsWith('/configure')){if(deny)return {ok:false,text:async()=>JSON.stringify({error:'没有配置权限'})};current=JSON.parse(String(opts.body)).choice;data={setup:{choice:current}}}
       return {ok:true,text:async()=>JSON.stringify(data)}
     },
@@ -40,9 +40,19 @@ async function launch({choice=null as any,hash='',offline=false,deny=false,old=f
 }
 
 test('没有 Python 时明确提示 SQLite/ZIP 不可用但文件夹和文本仍可用',async()=>{
-  const x=await launch({python:{available:false,code:'python_unavailable',message:'没有可用的 Python 环境。'}})
+  const x=await launch({python:{available:false,code:'python_unavailable',sessionIdentity:{enabled:false}}})
   assert.match(x.get('setup-python-status').textContent,/没有可用的 Python 环境/)
+  assert.match(x.get('setup-python-status').textContent,/请先让宿主能够运行 Python 3/)
+  assert.doesNotMatch(x.get('setup-python-status').textContent,/MDCG_SESSION5|zstandard/)
   assert.match(x.get('setup-python-status').className,/error/)
+})
+
+test('缺少 Python 探测结果时标红并提示重试', async () => {
+  const x = await launch({python: null})
+  const status = x.get('setup-python-status')
+  assert.match(status.className, /error/)
+  assert.match(status.textContent, /未获取到 Python 环境检测结果/)
+  assert.doesNotMatch(status.textContent, /没有可用的 Python|MDCG_SESSION5/)
 })
 
 test('Python 可用时显示可预览提示',async()=>{

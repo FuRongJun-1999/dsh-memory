@@ -1773,7 +1773,7 @@ KERNEL_TOOLS = [
             ids=_p("array", "scrub：节点 id 列表（缺省全库）"),
             kinds=_p("string", "scrub：限定污染类型，逗号分隔"),
             strategy=_p("string", "scrub sample：stratified|risk|random"),
-            max_seconds=_p("integer", "scrub audit/sweep：协作式时间预算（秒，0 或缺省不限制）"),
+            max_seconds=_p("integer", "scrub 协作式预算（秒）：sweep/run 默认 45，audit/check 和 decontaminate/repair 默认不限，显式 0 不限"),
             seed=_p("integer", "scrub sample：抽样种子（同 seed 同样本）"),
             min_severity=_p("string", "scrub：最低严重度 info|low|medium|high"),
             apply=_p("boolean", "scrub calibrate：写回偏置（默认只给建议）"),
@@ -2763,8 +2763,8 @@ def _sustain_call(cg, a):
         lp = sustain.get_loop(cg, name)
         return {"heartbeat": sm["heartbeat"], "loop": (lp.status() if lp
                                                       else {"running": False}),
-                "sessions": sm["sessions"], "watermarks": sustain.watermarks(cg),
-                "peers": sustain.peers()}
+                "sessions": sm["sessions"], "scrub": sm["scrub"],
+                "watermarks": sustain.watermarks(cg), "peers": sustain.peers()}
     if act in ("beat", "heartbeat"):
         return {"beat": sustain.write_stamp(
             name, root=cg.root, task_running=bool(a.get("task_running")))}
@@ -2903,31 +2903,31 @@ def _scrub_call(cg, a):
                                hops=int(a.get("hops") or scrub.DEFAULT_HOPS),
                                limit=_int_arg(a, "k", 30),
                                lexical=bool(a.get("lexical", True)))
-    if act in ("audit", "check"):
+    if act in ("audit", "check", "decontaminate", "repair"):
         max_seconds = _int_arg(a, "max_seconds", 0)
-        return scrub.audit(cg, target, hops=int(a.get("hops") or 1),
-                           min_severity=a.get("min_severity") or "info",
-                           deadline=(time.time() + max_seconds) if max_seconds else None)
-    if act in ("decontaminate", "repair"):
+        deadline = time.time() + max_seconds if max_seconds else None
+        if act in ("audit", "check"):
+            return scrub.audit(cg, target, hops=int(a.get("hops") or 1),
+                               min_severity=a.get("min_severity") or "info",
+                               deadline=deadline)
         return scrub.decontaminate(
             cg, target, kinds=kinds, dry_run=bool(a.get("dry_run", True)),
             min_severity=a.get("min_severity") or "medium",
             hops=int(a.get("hops") or 1), actor=a.get("actor"),
-            override=bool(a.get("override")))
+            override=bool(a.get("override")), deadline=deadline)
     if act in ("calibrate", "calibration"):
         return scrub.calibrate(cg, apply=bool(a.get("apply")),
                                override=bool(a.get("override")),
                                actor=a.get("actor"))
     if act in ("sweep", "run"):
-        # max_seconds（2026-12）：宿主工具桥缺省 60s，全库巡检会被掐断；
-        # 显式给预算即到期收手并标 partial，把已检查部分交回去（不静默丢结果）。
+        # 与常驻巡检共用默认预算，给宿主 60 秒超时留余量。显式 0 沿用不限时契约。
         return scrub.sweep(
             cg, n=_int_arg(a, "k", _int_arg(a, "n", scrub.DEFAULT_SAMPLE)),
             seed=a.get("seed"), dry_run=bool(a.get("dry_run", True)),
             hops=int(a.get("hops") or scrub.DEFAULT_HOPS),
             strategy=a.get("strategy") or "stratified",
             apply_calibration=bool(a.get("apply")), actor=a.get("actor"),
-            max_seconds=(_int_arg(a, "max_seconds", 0) or None))
+            max_seconds=_int_arg(a, "max_seconds", scrub.DEFAULT_SWEEP_BUDGET_S) or None)
     if act in ("history", "log"):
         return scrub.history(cg, limit=_int_arg(a, "k", 100))
     if act == "summary":
