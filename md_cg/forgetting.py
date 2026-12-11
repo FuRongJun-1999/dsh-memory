@@ -657,7 +657,7 @@ class _ForgettingBigramIndex:
 
 
 # 生效条件：先判断 content 经 payload/bigrams 是否为空集（空集直接返回零值 best，不带 truncated 键）；随后循环/索引前经 cg._maybe_reload_index() 单探一次（N276）。若 limit is None、cg 具备真实读缓存与 _DirtyDict 脏集（非测试桩/未关读缓存/未在实例上覆写 get/_readable/_open_content），且未通过 MDCG_MAX_COMPARE_CAP 把自适应上限显式压到同层候选数以下，则走按层增量维护的精确稀有优先前缀过滤 + 动态上界分支定界倒排索引（对全层可读非空候选求数学精确最大覆盖度、零截断，并按 cg.index["nodes"] 顺序精确打破平局）；否则回落线性路径——按 cg.index["nodes"] 顺序扫描候选、受 limit / _adaptive_limit 约束，截断时（scanned<candidate_total）如实落 candidate_total 与 truncated=True（#358/#929 契约不变）。
-def redundancy(cg, content, layer="contextual", exclude=None, limit=None):
+def redundancy(cg, content, layer="contextual", exclude=None, limit=None, *, deadline=None):
     """Q1 重复？——新内容被既有同层节点覆盖的最大比例。
 
     issue #358 ①（外部校准）：MAX_COMPARE=240 按索引序截断近重复比对，而
@@ -734,6 +734,9 @@ def redundancy(cg, content, layer="contextual", exclude=None, limit=None):
     n = 0
     scanned = 0
     for nid in cands:
+        # 巡检的线性回退路径逐条检查预算，截断沿用下方 candidate_total/truncated 口径。
+        if deadline is not None and time.time() >= deadline:
+            break
         scanned += 1
         try:
             node = (cg.get(nid, probe=False) if _probe is not None

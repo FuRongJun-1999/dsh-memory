@@ -857,12 +857,14 @@ function cacheSet(key,value){
       if(pythonStatus){
         const available=meta?.python?.available===true;
         const session=meta?.python?.sessionIdentity;
-        const blocked=session?.enabled===true&&session?.available!==true;
-        pythonStatus.className='notice'+(meta?.python&&!available||blocked?' error':'');
-        const message=meta?.python?.message||(available?'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。':'没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览暂不可用；星汐文件夹和 Markdown／文本导入仍可用。');
+        const blocked=session?.enabled===true&&(!available||session?.available!==true);
+        pythonStatus.className='notice'+(!available||blocked?' error':'');
+        const message=!meta?.python?'未获取到 Python 环境检测结果，请刷新后重试。':
+          meta.python.message||(available?'Python 3 环境可用，可预览喵记忆 SQLite 和星汐 ZIP。':'没有可用的 Python 环境。喵记忆 SQLite 和星汐 ZIP 预览暂不可用；星汐文件夹和 Markdown／文本导入仍可用。');
         const identityStatus=!session?'':session.enabled
           ? (blocked?[available?session.message:'','当前会话自动记忆会暂停。'].filter(Boolean).join(' '):'稳定会话身份已启用。')
-          : '稳定会话身份默认关闭。需要时可在宿主配置中设置 MDCG_SESSION5=1，并安装 zstandard 后重启。';
+          : available?'稳定会话身份默认关闭。需要时可在宿主配置中设置 MDCG_SESSION5=1，并安装 zstandard 后重启。'
+          : '稳定会话身份默认关闭。请先让宿主能够运行 Python 3。';
         pythonStatus.textContent=[message,identityStatus].filter(Boolean).join(' ');
       }
       $('setup-summary').innerHTML=items.map(i=>'<p>'+esc(i)+'</p>').join('')+(host==='mcp'?'<a target="_blank" rel="noopener noreferrer" href="https://github.com/FuRongJun-1999/dsh-memory/tree/main/docs/en/harnesses">查看其他宿主接入指南 ↗</a>':'');$('setup-save').disabled=!meta?.setup;

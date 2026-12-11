@@ -26,6 +26,7 @@ sys.path.insert(0, ROOT)
 from md_cg import scrub, sustain  # noqa: E402
 from md_cg.fsutil import read_jsonl  # noqa: E402
 from md_cg.mdcos import MdCGOS  # noqa: E402
+from md_cg.mcp_server import call_tool  # noqa: E402
 
 FAILS = []
 
@@ -98,6 +99,26 @@ def main():
     ok((sm.get("last_sweep") or {}).get("t") is not None,
        "S7 last_sweep 仍取最近成功轮（不被失败行顶掉）", sm.get("last_sweep"))
     ok(sm.get("sweeps") == 1, "S7b sweeps 只数成功轮（失败轮不计入）", sm.get("sweeps"))
+
+    scrub._log(g, "sweep", partial=True, n_checked=2)
+    first = scrub.summary(g)
+    ok(first["partial_streak"] == 1 and first["next_action"] is None,
+       "S8 单轮截断只计数")
+    scrub._log(g, "decontaminate_batch", ok=True, applied=0)
+    scrub._log(g, "sweep", partial=True, n_checked=3)
+    repeated = call_tool(g, "cg", {"op": "sustain", "action": "status"})["scrub"]
+    ok(repeated["partial_streak"] == 2 and "max_seconds" in repeated["next_action"]
+       and repeated["last_sweep"] == sm["last_sweep"],
+       "S8b 状态面提示连续截断，忽略其他台账事件，保留上次完整轮")
+    scrub._log(g, "sweep", ok=False, error="interrupted")
+    failed = scrub.summary(g)
+    ok(failed["partial_streak"] == 0 and failed["next_action"] is None,
+       "S8c 异常轮终止连续截断")
+    scrub._log(g, "sweep", partial=True)
+    scrub._log(g, "sweep", n_sample=2)
+    legacy = scrub.summary(g)
+    ok(legacy["partial_streak"] == 0 and legacy["sweeps"] == 2,
+       "S8d 旧格式完整轮重置连续截断")
 
     print()
     print("全部通过" if not FAILS else "失败 %d 项" % len(FAILS))
