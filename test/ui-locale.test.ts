@@ -87,6 +87,33 @@ test('RU dictionary has only unique Chinese source keys referenced outside the d
   assert.ok(keys.length > 150, `expected broad RU UI coverage; got ${keys.length}`)
 })
 
+test('EN dictionary covers every RU source key and renders without Chinese', () => {
+  const l = locale('en')
+  const enKeys = dictionaryKeys(LOCALE_BLOCK, 'EN')
+  const ruKeys = dictionaryKeys(RU_BLOCK, 'RU')
+  assert.equal(new Set(enKeys).size, enKeys.length, 'duplicate EN dictionary keys')
+  assert.deepEqual(ruKeys.filter(key => !enKeys.includes(key)), [], 'EN must translate every RU source key')
+  const cjk = enKeys.filter(key => /[\u4e00-\u9fff]/.test(l.t(key)))
+  assert.deepEqual(cjk, [], 'EN values must not contain Chinese text')
+  assert.equal(l.t('时空关系'), 'Space & Time')
+  assert.equal(l.t('灵枢 · 认知工作台'), 'Lingshu · Cognitive Workspace')
+  assert.equal(l.tText('真实连接'), 'Live connection')
+})
+
+test('English renders dynamic composite labels without Chinese', () => {
+  const l = locale('en')
+  for (const [source, expected] of Object.entries({
+    '12 条': '12 entries',
+    '3 个主体': '3 subjects',
+    '特征 4 条': 'Traits: 4',
+    '会话 abc': 'Session abc',
+    '锚点 · n1': 'Anchors · n1',
+    '重要度 0.8': 'Importance 0.8',
+    '请求失败 (500)': 'Request failed (500)',
+    '3 个真实工具 ↗': '3 real tools ↗',
+  })) assert.equal(l.tText(source), expected, source)
+})
+
 test('Russian text localization handles whitespace, fixed badges, and dynamic tool counts', () => {
   const l = locale('ru')
   assert.equal(l.tText('目标与任务 '), 'Цели и задачи ')

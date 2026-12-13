@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 ## [Unreleased]
 
 - Expanded the tutorial with a memory-lifecycle flowchart, daily hot-tier maintenance, weekly knowledge extraction, person trees, work memory, chat/work separation, and a definition of knowledge; clarified the source-tree versus npm install boundary.
+- Completed the English copy of the minimal UI: the `EN` dictionary grows from 26 to 380 entries and now covers the setup, import, approval and tool screens. Dynamic text that embeds a number or role mid-sentence (`N 条`, `可写 · role`, `特征 N 条`, the approval-receipt tail) is rendered by a pattern table. The localization root moves from `.shell` to `body`, so the confirm dialog, the detail dialog and the toast are translated too, and fixed labels marked `data-i18n-ui` can opt out of an ancestor skip selector (for example the memory-layer badge inside `.row-meta`). `test/ui-locale.test.ts` now asserts that EN covers every RU source key.
 
 ## [0.12.0] - Unreleased
 
