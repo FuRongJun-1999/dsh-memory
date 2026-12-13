@@ -7,8 +7,8 @@
 
 ## 现状取证
 1. Principal.require_layer_write 负责分层闸；MdCGSecure.add 把 proof/ledger/grant 核验结果传给它。修复提交 b2b5e9a6，十组安全回归全部退出 0（Hive h_dsh端_灵枢迭代_验证单元_0723）。
-2. DSH ctx.approval.request(req) 只在当前 session 的 open turn 可用；结局只有 allowed-once/rejected/cancelled/unavailable，失败关闭。服务给请求生成内部 ID，但公共 API 文档未声明调用方可拿到 ApprovalRequestId。工具执行上下文有 agent/session/callId/工具名和参数。审批审计留在 DSH session log，不会自动成为 Python MCP 可验证的 write-gate 凭据。
-3. 当前插件 MCP bridge 为 stdio JSON-RPC tools/call，没有 per-call challenge/response 副通道或服务端审批上下文；模型参数可伪造，approved=true、reviewer 声明、聊天文字都不是凭据。
+2. 当前运行时已提供可选 peer @deepseek-ai/dsh-user-approval：ctx.approval.request(req) 只在当前 session 的 open turn 可用；结局只有 allowed-once/rejected/cancelled/unavailable，失败关闭。ApprovalRequest 绑定 agent/toolName/callId/signal；服务导出 ApprovalRequestId 类型但 request outcome 不返回该 id，它只用于 session 审计配对。工具执行上下文公开 agent/session/callId。但插件当前尚未注入该可选服务，也未把允许结果转换为 Python 可验证的 write-gate 凭据。
+3. 当前插件 MCP bridge 仍只有 stdio JSON-RPC tools/call；Python 入口接受 name/arguments，没有 host-only _meta challenge/response 或 per-call ticket 验证面。模型参数可伪造，approved=true、reviewer 声明、聊天文字和普通 MCP 参数都不是凭据。
 4. hottier.build 按 self/anchor 常驻、近 7 日 contextual、高 importance 与“常驻”标签构热层。其近期选择不是“7 日未采用降温”。last_access/access_count 是访问统计，不足以证明显式采用。
 
 ## A. Knowledge 晋升提案和用户确认
@@ -20,10 +20,12 @@ allowed-once 只代表 DSH 对当前操作的许可，不是 Python 凭据。桥
 
 Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload hash，并原子消费 nonce；成功后生成现有 sign_review_attestation(pid=proposal_id,node_id=node_id,unit=reflect,actor=已批准主体) proof，继续走 _resolve_write_reviewers 和 knowledge force-enforce。伪造、重放、跨会话/节点/正文复用、并发重复消费均拒绝。
 
-当前 approval API 未承诺返回 ApprovalRequestId；proposal_id 应由插件预先生成并在 reason/UI 显示，服务内部 approval id 只作 DSH 审计关联。不得臆造 API 字段。
+当前 approval API 的 request 公开返回值只有 outcome，不返回 ApprovalRequestId；proposal_id 应由插件预先生成并在 reason/UI 显示，服务内部 approval id 只作 DSH 审计关联。不得臆造 API 字段。
 
 ## B. 可选 AI 决策
-配置为显式 typed 项 knowledgePromotion.mode=user_confirm|ai，缺省 user_confirm；与 MDCG_REVIEWERS / MDCG_REVIEW_CHANNELS 分离。ai 模式仍需逐条评估；决策日志记录 proposal_id/node_id/payload hash/actor、模型标识、配置版本、usage_type、结构化理由、decision、timestamp 和 proof id。只在决策日志 durable append 成功后签发短期一次性 reflect proof；失败、冲突或不确定默认为 defer。每条独立决策；不得重用上一 proposal 结果。AI 同意不意味着对外发送或跨系统授权。
+配置为显式 typed 项 knowledgePromotion.mode=user_confirm|ai，缺省 user_confirm；与 MDCG_REVIEWERS / MDCG_REVIEW_CHANNELS 分离。ai 模式仍需逐条评估；决策日志记录 proposal_id/node_id/payload hash/actor、模型标识、配置版本、usage_type、结构化理由、decision 和 timestamp。只在决策日志 durable append 成功后签发短期一次性 reflect proof；失败、冲突或不确定默认为 defer。每条独立决策；不得重用上一 proposal 结果。AI 同意不意味着对外发送或跨系统授权。
+
+当前仅有隔离的策略/审计模块原型：默认值与非法模式回落 user_confirm；AI 决策日志 durable append 失败时记录结果 fail-closed，且不签发授权凭据。此原型尚未接入插件配置、审批 UI 或 MdCG 写闸，不构成 knowledge 晋升授权。
 
 ## C. 显式采用与七日热层
 新增追加式 knowledge_usage.jsonl。事件含 node_id、usage_type、actor、session、timestamp、source/tool_call_id、operation_id。仅在用户/agent 将节点用于已完成决策、执行、引用或交付并显式确认 adopt 时记账；搜索、打开、注入、预取、展示不算 adoption。operation_id 去重。
@@ -42,8 +44,8 @@ Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload ha
 7. broker IPC 权限/跨平台、Python 全回归、TS build/test、discipline/cogmap/workspace-index/publish-artifact/python-tests 门禁全绿才可 PR；不合并、不打 tag、不发布。
 
 ## E. 未决依赖
-- 需核对当前 DSH 插件能否 optional inject approval service；现有 inject 仅 tools。
-- 需选定 Python 跨进程可信票据通道与密钥供给；普通 MCP JSON-RPC 参数不可作为可信通道。应优先 host-local broker/带 ACL 的 named pipe 或 Unix domain socket，测试权限、重放与并发原子消费。
+- 已确认宿主提供 @deepseek-ai/dsh-user-approval optional peer 与 ctx.approval.request 契约；仍需在插件注册/类型面 optional inject，且缺服务必须 fail-closed。
+- 仍需选定 Python 跨进程可信票据通道与密钥供给；普通 MCP JSON-RPC 参数不可作为可信通道。应优先 host-local broker/带 ACL 的 named pipe 或 Unix domain socket，测试权限、重放与并发原子消费。现有 md_cg.signer 的 hmac-local 只能作为单机过渡签名器，不能替代 host-only broker 或结构层外部 signer。
 - 需约定 adoption ledger 与现有 node schema 的 usage_type 字段，以及冷却任务调度、租约和回滚策略。
 - 公开 PR/issue 不得暴露用户私有内容、机器路径、凭据。
 
