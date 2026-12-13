@@ -51,3 +51,7 @@ class PromotionPolicyTests(unittest.TestCase):
             self.assertEqual(result['recorded_decision'], 'defer')
             self.assertTrue(result['fail_closed'])
             self.assertFalse(result['authorization'])
+
+
+if __name__ == '__main__':
+    unittest.main()
