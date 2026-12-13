@@ -6,7 +6,7 @@ import json
 import math
 import os
 import time
-from .fsutil import FileLock, append_jsonl
+from .fsutil import _ReentrantFileLock, append_jsonl
 
 USAGE_LOG = "knowledge_usage.jsonl"
 ADOPTED = "adopted"
@@ -49,7 +49,7 @@ def _validate_event(value, lineno=None):
     return ts
 
 
-def _read_events(path: str):
+def _read_events_unlocked(path: str):
     if not os.path.exists(path):
         return []
     events = []
@@ -64,6 +64,12 @@ def _read_events(path: str):
             _validate_event(value, lineno)
             events.append(value)
     return events
+
+
+def _read_events(path: str):
+    # Readers use the exact same lock as writers, so they cannot observe a partial append.
+    with _ReentrantFileLock(path, timeout=30.0):
+        return _read_events_unlocked(path)
 
 
 def _event(operation_id, node_id, usage_type, actor, session, source, timestamp):
@@ -92,10 +98,10 @@ def record_adoption(root: str, *, operation_id: str, node_id: str,
     ts = time.time() if timestamp is None else timestamp
     event = _event(operation_id, node_id, usage_type, actor, session, source, ts)
     path = usage_log_path(root)
-    lock_name = hashlib.sha256(operation_id.encode("utf-8")).hexdigest()
-    op_lock = os.path.join(str(root or ""), "_knowledge_usage_locks", lock_name)
-    with FileLock(op_lock, strict=True):
-        for old in _read_events(path):
+    # One root ledger lock linearizes duplicate detection and append for every operation.
+    # A per-operation lock would allow different IDs to acquire locks in opposite order.
+    with _ReentrantFileLock(path, timeout=30.0):
+        for old in _read_events_unlocked(path):
             if old.get("operation_id") == operation_id:
                 keys = ("node_id", "usage_type", "actor", "session", "source")
                 if any(old.get(k) != event.get(k) for k in keys):
@@ -103,7 +109,7 @@ def record_adoption(root: str, *, operation_id: str, node_id: str,
                 if timestamp_explicit and old.get("timestamp") != event.get("timestamp"):
                     raise ValueError("operation_id 已绑定不同 adoption 时间戳")
                 return {"ok": True, "deduped": True, "event": old}
-        if not append_jsonl(path, event, durable=True, strict=True):
+        if not append_jsonl(path, event, durable=False, strict=True):
             raise OSError("knowledge usage ledger 写入失败")
     return {"ok": True, "deduped": False, "event": event}
 
