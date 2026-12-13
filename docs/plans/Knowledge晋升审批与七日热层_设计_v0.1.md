@@ -32,6 +32,13 @@ Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload ha
 - 威胁边界：该设计防模型伪造/改参/重放，不防本机同用户恶意进程读取 Python 子进程环境或内存；如项目要求抵御同用户本机进程，需改为具备 ACL/peer credentials 的 host-local broker（Windows named pipe / POSIX UDS），不可宣称环境共享 key 等价于 OS 用户隔离。
 - 必须先造红样本：裸字段 / 篡改参数 / 篡改 actor/session/callId/node/layer / 过期 / 重放 / 并发双消费 / 子进程重启旧票据 / 无 HMAC key / 原始字段被回显或落盘。两条知识写路径 `mdcg_remember` 与 `cg(op=write)` 都需覆盖。此节只是候选协议，不表示功能已实现或已有用户确认 UI。
 
+### A2. 复核面边界（已实现，提交 5c1c1bb6）
+
+- **#1121（能力声明不是证据）**：`MDCG_REVIEWERS` 只作能力声明；`_write_gate_verdict` 在 `reviewers is None` 时按空证据处理。knowledge 层的强制复核只作用于**未受信面**（`Principal.auth_mode` 不属 `direct`/`local-cli`/`test`，即 MCP/token/legacy_env/anonymous）。受信任本地直调保留 `MDCG_WRITE_GATE` 的 warn/off 逃生门——它本就控制进程本身，闸门要守的是模型可见的写入面。
+- **#1113（token ≠ 真复核）**：受保护节点（importance ≥ 0.7）从 contextual 升到 knowledge 且显式 `override=True` 时，验签 token 不能作为唯一依据；必须另有非 token proof、可核验的 review ledger 记录（另一 actor、窗口内、带 record_hash）或受信 grant，否则返回 `promotion_review_required` 且节点层不变。`override` 仍只跳过可回滚的写保护。
+- **回归**：`md_cg/test_issue1113_1121_security.py`（①未受信面声明直写 knowledge 拒、②同面带验签 reflect 令牌可写、③token+override 升受保护节点拒且层不变、④有 review ledger 时可升、⑤受信任直调保留逃生门）；`md_cg/test_issue1107_1108.py` 的 #1113 断言改用未受信面。
+- 仍未实现：用户确认 UI 与 host-local ticket broker（见 E 节）。上节 A1 只是候选协议。
+
 ## B. 可选 AI 决策
 配置为显式 typed 项 knowledgePromotion.mode=user_confirm|ai，缺省 user_confirm；与 MDCG_REVIEWERS / MDCG_REVIEW_CHANNELS 分离。ai 模式仍需逐条评估；决策日志记录 proposal_id/node_id/payload hash/actor、模型标识、配置版本、usage_type、结构化理由、decision 和 timestamp。只在决策日志 durable append 成功后签发短期一次性 reflect proof；失败、冲突或不确定默认为 defer。每条独立决策；不得重用上一 proposal 结果。AI 同意不意味着对外发送或跨系统授权。
 
@@ -53,7 +60,7 @@ Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload ha
 6. default/off/warn/enforce、受保护节点 override、contextual→knowledge promotion 覆盖；proof/ledger/grant 正路径保留。
 7. broker IPC 权限/跨平台、Python 全回归、TS build/test、discipline/cogmap/workspace-index/publish-artifact/python-tests 门禁全绿才可 PR；不合并、不打 tag、不发布。
 
-本轮验证补充：scripts/run_tests.py --list 显示 md_cg 749 个目标；-k promotion_policy 显示并纳入 md_cg.test_promotion_policy；官方 -k cond_term_fold 2/2 通过。官方 md_cg 全量任务在 Hive 300 秒上限内未完成并终态 timeout，不能视为全量通过。pytest md_cg -q 会因历史脚本式测试模块在收集期 SystemExit 而 INTERNALERROR；项目 CI 的权威入口是 scripts/run_tests.py，不是 pytest。
+本轮验证补充（2026-12-10）：提交 5c1c1bb6 后，Issue 1107/1108/1113 与 1113/1121 专项，以及 action_derive/autonomy_modes/b1_foreign_read/b1_auto_id_multiproc、1009 dual review、1009 structural external、writegate defaults/tiers 均经官方 runner 通过。scripts/run_tests.py --list 显示 md_cg 749 个目标；-k promotion_policy 显示并纳入 md_cg.test_promotion_policy；官方 -k cond_term_fold 2/2 通过。官方 md_cg 全量任务在 Hive 300 秒上限内未完成并终态 timeout，不能视为全量通过。pytest md_cg -q 会因历史脚本式测试模块在收集期 SystemExit 而 INTERNALERROR；项目 CI 的权威入口是 scripts/run_tests.py，不是 pytest。
 
 ## E. 未决依赖
 - 已确认宿主提供 @deepseek-ai/dsh-user-approval optional peer 与 ctx.approval.request 契约；仍需在插件注册/类型面 optional inject，且缺服务必须 fail-closed。
