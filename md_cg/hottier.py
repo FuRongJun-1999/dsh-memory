@@ -165,7 +165,7 @@ def tokens(text) -> list:
 
 
 def build(cg, *, recent_days: int = RECENT_DAYS, importance_min: float = IMPORTANCE_MIN,
-          max_nodes: int = MAX_NODES) -> dict:
+          max_nodes: int = MAX_NODES, cooling_window_s: float = 7 * 86400) -> dict:
     """从总库重建热层（幂等；一次遍历）。返回 meta。"""
     root = getattr(cg, "root", "")
     nodes = (getattr(cg, "index", {}) or {}).get("nodes") or {}
@@ -185,7 +185,11 @@ def build(cg, *, recent_days: int = RECENT_DAYS, importance_min: float = IMPORTA
     skipped_sens_pre = 0
     skipped_sensitive = 0
     skipped_sens_ids = set()
+    cooled_ids = set()
     truncated = False
+    from .knowledge_usage import cooling_candidates
+    for item in cooling_candidates(root, nodes, now=now, window_s=cooling_window_s):
+        cooled_ids.add(str(item.get("node_id")))
     # 两遍：① 自我/锚点**永不因上限被挤掉**；② 其余按 (importance, 时间) 优先序取。
     priority = []
     for nid in list(nodes):
@@ -196,6 +200,8 @@ def build(cg, *, recent_days: int = RECENT_DAYS, importance_min: float = IMPORTA
             skipped_sens_ids.add(nid)
             continue
         layer = str(e.get("layer") or "")
+        if nid in cooled_ids:
+            continue
         imp = float(e.get("importance") or 0.0)
         ts = float(e.get("t") or e.get("created_at") or e.get("last_access") or 0.0)
         # 常驻（2026-11-16 使用者裁定）：标了 `常驻` 的节点**永远在热层**——
@@ -293,6 +299,7 @@ def build(cg, *, recent_days: int = RECENT_DAYS, importance_min: float = IMPORTA
         "skipped_sensitive": skipped_sensitive,
         "unreadable": unreadable,
         "truncated": bool(truncated),
+        "cooled": len(cooled_ids),
         "layers": {L: sum(1 for r in picked.values() if r["layer"] == L)
                    for L in sorted({r["layer"] for r in picked.values()})},
     }
