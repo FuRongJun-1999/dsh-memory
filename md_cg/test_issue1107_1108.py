@@ -61,23 +61,37 @@ def main():
         pid2 = cg.propose("protected-1107", _BODY + "\\n新正文",
                           layer="knowledge", tags=["issue1107"],
                           sensitivity="internal", dedup_key="issue1107-override")
+        cg_untrusted = MdCGSecure(root, principal=Principal(
+            actor="issue1107-untrusted", role="designer", clearance="internal",
+            can_write=True, can_admin=True, session="sess-1113", auth_mode="token"))
         blocked_override = False
+        res_override = None
         try:
-            cg.review_decide(pid2, "accept", reason="显式授权", override=True)
+            res_override = cg_untrusted.review_decide(
+                pid2, "accept", reason="显式授权", override=True)
+            blocked_override = res_override.get("ok") is False
         except AccessDenied:
             blocked_override = True
         node = cg.get("protected-1107")
-        check("1113 override 不能替代 knowledge 真实复核", blocked_override)
+        check("1113 override 不能替代 knowledge 真实复核", blocked_override, res_override)
         check("1113 被拒后仍不升到 knowledge",
               bool(node) and node.get("frontmatter", {}).get("layer") == "contextual",
               node)
-        # General gate=off must not turn off the knowledge policy for an ordinary write either.
-        direct_blocked = False
+        # Issue #1121：全局 off 不能关闭**未受信面**（MCP/token）的 knowledge 复核。
+        # 受信任本地直调（auth_mode=direct）保留 warn/off 逃生门——它本就控制着进程，
+        # 闸门要守的是模型可见的写入面（见 test_issue1113_1121_security 的专项覆盖）。
+        untrusted = MdCGSecure(root, principal=Principal(
+            actor="issue1107-untrusted", role="designer", clearance="internal",
+            can_write=True, can_admin=True, session="sess-1113", auth_mode="token"))
+        untrusted_blocked = False
         try:
-            cg.add("ordinary-knowledge-1113", _BODY, layer="knowledge", importance=0.5)
+            untrusted.add("ordinary-knowledge-1113", _BODY, layer="knowledge",
+                          importance=0.5)
         except AccessDenied:
-            direct_blocked = True
-        check("1113 全局 off 不能关闭普通 knowledge 复核", direct_blocked)
+            untrusted_blocked = True
+        check("1113 全局 off 不能关闭未受信面 knowledge 复核", untrusted_blocked)
+        untrusted.close()
+        cg_untrusted.close()
         cg.close()
 
         verdict = writegate.decide_write(
