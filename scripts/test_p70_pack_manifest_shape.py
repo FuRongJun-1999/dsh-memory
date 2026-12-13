@@ -63,6 +63,13 @@ def main():
     files = package.get("files") or []
     check("G6 files 显式排除 md_cg/test_*.py", "!md_cg/test_*.py" in files, repr(files))
 
+    # G7 R10 登记范围是精确测试文件，运行时模块不得误豁免。
+    sys.path.insert(0, os.path.join(REPO, "scripts"))
+    import check_publish_artifact as cpa
+    check("G7 R10 登记源码测试文件", cpa._r10_registered("md_cg/test_recall_metadata.py") == "md_cg/test_recall_metadata.py", repr(cpa._r10_registered("md_cg/test_recall_metadata.py")))
+    check("G7b R10 不豁免运行时模块", cpa._r10_registered("md_cg/mcp_server.py") is None, repr(cpa._r10_registered("md_cg/mcp_server.py")))
+    check("G7c R10 登记架构测试文件", cpa._r10_registered("md_cg/test_shadow_key_parity.py") == "md_cg/test_shadow_key_parity.py", repr(cpa._r10_registered("md_cg/test_shadow_key_parity.py")))
+
     # G1 老版数组
     old_arr = json.dumps([_entry()])
     m1, meta1 = ex(old_arr)
