@@ -58,6 +58,11 @@ def main():
     mod = importlib.import_module("check_publish_artifact")
     ex = mod.extract_pack_manifest
 
+    # G6 npm 发布白名单不得携带 md_cg 测试模块（#1129；实测 0.12.0 tarball 含 732 个）。
+    package = json.loads(open(os.path.join(REPO, "package.json"), encoding="utf-8").read())
+    files = package.get("files") or []
+    check("G6 files 显式排除 md_cg/test_*.py", "!md_cg/test_*.py" in files, repr(files))
+
     # G1 老版数组
     old_arr = json.dumps([_entry()])
     m1, meta1 = ex(old_arr)

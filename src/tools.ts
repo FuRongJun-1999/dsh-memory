@@ -148,7 +148,7 @@ function toValueSpec(raw: unknown): ValueSchemaSpec {
       return { type: 'null', ...annotations }
     case 'array': {
       const spec: { type: 'array'; items?: ValueSchemaSpec } & typeof annotations = { type: 'array', ...annotations }
-      if (node['items'] !== undefined) spec.items = toValueSpec(node['items'])
+      spec.items = node['items'] !== undefined ? toValueSpec(node['items']) : { type: 'json' }
       return spec
     }
     case 'object': {

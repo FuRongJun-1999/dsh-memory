@@ -51,7 +51,8 @@
     "docs/mdcg/MCP工具名口径_v1.0.md",
     "docs/mdcg/recall_metadata.md",
     "docs/mdcg/世界模型功能端_使用与运维_v1.0.md",
-    "docs/mdcg/cogmap_ops.md"
+    "docs/mdcg/cogmap_ops.md",
+    "!md_cg/test_*.py"
   ],
   "keywords": [
     "deepseek",
