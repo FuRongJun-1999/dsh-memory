@@ -22,6 +22,16 @@ Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload ha
 
 当前 approval API 的 request 公开返回值只有 outcome，不返回 ApprovalRequestId；proposal_id 应由插件预先生成并在 reason/UI 显示，服务内部 approval id 只作 DSH 审计关联。不得臆造 API 字段。
 
+### A1. 进程内可信票据桥候选（待实现与安全评审）
+
+- DSH 插件启动时在内存生成每进程随机 HMAC 密钥；仅交给该次 MCP Python 子进程环境，不写配置文件、仓库、session event 或日志。服务重启后旧票据不可验证。
+- `ToolRunContext.callId/rootCallId/agent/session` 必须由 `registerLingshuTools.execute` 原样传入 `installCallGate` 闭包；不得由工具参数补造。缺失 callId、agent、session 或 approval service 时，知识晋升写直接拒绝。
+- 票据采用唯一保留的内部 envelope 字段（例如 `__dsh_host_ticket`），只在插件 `allowed-once` 后添加到内部 `tools/call` JSON-RPC 请求。字段本身不是授权：模型传来的同名字段在插件入口必须先剥除；Python 收到后在参数 schema/业务分发之前剥除，决不回显、持久化或写日志。
+- HMAC 覆盖 canonical JSON 的 tool name、剥除 envelope 后完整 arguments hash、node_id、knowledge 目标层、服务端 actor、宿主 agent/session、真实 callId、签发/到期时间、一次性 nonce、proposal_id。它只绑定 host invocation，不赋予 review 身份。Python 还需用 MCP 服务端 Principal 检查 actor/tenant，并确认调用参数中的 session 与签名 session 完全一致。
+- Python 在进程级严格文件锁内校验 MAC/期限/全部绑定，原子记账并消费 nonce。票据消费结果只能作为本次 host invocation 的内部已批准事实，不能直接冒充 reviewer proof；最终 `human`/`reflect` proof 必须来自部署侧外部 signer、已验证 reviewer token 或既有一次性 grant，并继续满足 writer actor 排除与 tier 2 的 external-human 规则。缺少该第二阶段凭据、签名缺失、时间异常、nonce 文件不可写或 key 缴失一律拒绝，不降级。
+- 威胁边界：该设计防模型伪造/改参/重放，不防本机同用户恶意进程读取 Python 子进程环境或内存；如项目要求抵御同用户本机进程，需改为具备 ACL/peer credentials 的 host-local broker（Windows named pipe / POSIX UDS），不可宣称环境共享 key 等价于 OS 用户隔离。
+- 必须先造红样本：裸字段 / 篡改参数 / 篡改 actor/session/callId/node/layer / 过期 / 重放 / 并发双消费 / 子进程重启旧票据 / 无 HMAC key / 原始字段被回显或落盘。两条知识写路径 `mdcg_remember` 与 `cg(op=write)` 都需覆盖。此节只是候选协议，不表示功能已实现或已有用户确认 UI。
+
 ## B. 可选 AI 决策
 配置为显式 typed 项 knowledgePromotion.mode=user_confirm|ai，缺省 user_confirm；与 MDCG_REVIEWERS / MDCG_REVIEW_CHANNELS 分离。ai 模式仍需逐条评估；决策日志记录 proposal_id/node_id/payload hash/actor、模型标识、配置版本、usage_type、结构化理由、decision 和 timestamp。只在决策日志 durable append 成功后签发短期一次性 reflect proof；失败、冲突或不确定默认为 defer。每条独立决策；不得重用上一 proposal 结果。AI 同意不意味着对外发送或跨系统授权。
 
