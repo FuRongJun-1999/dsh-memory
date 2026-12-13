@@ -37,7 +37,9 @@ def _seed(root):
     for i in range(20):
         cg.add('d%d' % i, '记忆检索架构设计的第 %d 条说明' % i, layer='knowledge', tags=[_TAG])
     for i in range(20):
-        cg.add('o%d' % i, '记忆检索架构设计的第 %d 条杂项' % i, layer='knowledge', tags=['其他'])
+        # 2026-12-13：这批不打标签，让带标签覆盖率 = 0.5 < 默认阈值 0.60，
+        # C4b 的 tags_any_disabled 前提才成立（全带标签时覆盖率恒 1.0）。
+        cg.add('o%d' % i, '记忆检索架构设计的第 %d 条杂项' % i, layer='knowledge', tags=[])
     cg.flush()
 
 
