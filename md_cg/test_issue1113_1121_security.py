@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # 功能名：Issue #1113 / #1121 知识层真实复核边界回归
 # 生效条件：python -X utf8 -m md_cg.test_issue1113_1121_security；隔离临时目录内运行
-# 子功能：①#1121 未受信面（auth_mode=token，等价 MCP 调面）无凭据写 knowledge 拒（MDCG_REVIEWERS 声明、闸 off 均不放行）；②同面带验签 reflect 令牌可写；③#1113 受保护 contextual→knowledge 仅 token+override 拒且层不变；④同组合另有另一 actor 的可核验 review ledger 时放行；⑤受信任直调（direct）保留 warn/off 逃生门
+# 子功能：①#1121 未受信面在 enforce 下仅凭 MDCG_REVIEWERS 声明不能写 knowledge；②同面带验签 reflect 令牌可写；③#1113 受保护 contextual→knowledge 仅 token+override 拒（闸 off 也拒）且层不变；④同组合另有另一 actor 可核验 review ledger 时放行；⑤受信任直调（direct）普通 knowledge 新写保留 warn/off 逃生门
 # 执行：临时库 + 临时令牌文件；逐组断言并清理环境
 # 验证方式：全部 PASS 退出 0，否则退出 1
 # 不适用条件：不验证宿主 UI 确认弹窗；不验证 MCP JSON-RPC 传输层身份（那是 ticket broker 的工作）
@@ -43,6 +43,16 @@ def _principal(actor, auth_mode="direct"):
                      auth_mode=auth_mode)
 
 
+def _review(untrusted, pid, token):
+    try:
+        res = untrusted.review_decide(pid, "accept", reason="token+override",
+                                      override=True,
+                                      reviewed_by=[{"token": token}])
+        return res.get("ok") is False, res
+    except AccessDenied:
+        return True, {}
+
+
 def main():
     old = {k: os.environ.get(k) for k in (
         "MDCG_ROOT", "MDCG_STATE_ROOT", "MDCG_AUX_ROOT", "MDCG_DATA_ROOT",
@@ -74,7 +84,7 @@ def main():
                                    clearance="internal",
                                    path=os.environ["MDCG_TOKEN_FILE"])["token"]
 
-        # ⑤ 受信任本地直调（direct）：warn/off 仍是逃生门
+        # ⑤ 受信任本地直调（direct）：普通 knowledge 新写在 off 下仍放行
         trusted = MdCGSecure(os.path.join(root, "brain"),
                              principal=_principal("trusted"), autoflush=1)
         trusted_ok = False
@@ -83,48 +93,21 @@ def main():
             trusted_ok = True
         except AccessDenied:
             trusted_ok = False
-        ok(trusted_ok, "⑤ 受信任直调（auth_mode=direct）保留 warn/off 逃生门")
+        ok(trusted_ok, "⑤ 受信任直调（direct）普通 knowledge 新写保留 off 逃生门")
         trusted.close()
 
-        # ① #1121 未受信面 + 声明齐备 + 闸 off：仍拒
         untrusted = MdCGSecure(os.path.join(root, "brain"),
                                principal=_principal("untrusted", "token"), autoflush=1)
-        blocked = False
-        try:
-            untrusted.add("untrusted-knowledge", _BODY, layer="knowledge", importance=0.5)
-        except AccessDenied:
-            blocked = True
-        ok(blocked and untrusted.get("untrusted-knowledge") is None,
-           "① #1121 未受信面凭 MDCG_REVIEWERS 声明不能直写 knowledge（闸 off 也拒）")
 
-        # ② 正路径：同面带验签 reflect 令牌
-        token_ok = False
-        try:
-            untrusted.add("untrusted-token-knowledge", _BODY, layer="knowledge",
-                          importance=0.5, reviewed_by=[{"token": tok_reflect}])
-            token_ok = True
-        except AccessDenied:
-            token_ok = False
-        ok(token_ok and untrusted.get("untrusted-token-knowledge") is not None,
-           "② #1121 未受信面带验签 reflect 令牌仍可写 knowledge")
-
-        # ③ #1113 受保护 contextual→knowledge，token + override：拒
+        # ③ #1113 受保护 contextual→knowledge，token + override：闸 off 也拒
         untrusted.add("protected-1113", _BODY + "\n旧正文", layer="contextual",
                       importance=0.9, importance_source="hint")
         pid = untrusted.propose("protected-1113", _BODY + "\n新正文",
                                 layer="knowledge", sensitivity="internal")
-        blocked_override = False
-        err = {}
-        try:
-            err = untrusted.review_decide(pid, "accept", reason="token+override",
-                                          override=True,
-                                          reviewed_by=[{"token": tok_reflect}])
-            blocked_override = err.get("ok") is False
-        except AccessDenied:
-            blocked_override = True
+        blocked_override, err = _review(untrusted, pid, tok_reflect)
         node = untrusted.get("protected-1113")
         ok(blocked_override and node.get("frontmatter", {}).get("layer") == "contextual",
-           "③ #1113 token + override 不能升受保护节点到 knowledge", err)
+           "③ #1113 全局 off 下 token + override 仍不能升受保护节点", err)
 
         # ④ 正路径：另一 actor 的可核验 review ledger
         with open(untrusted.decisions_log, "a", encoding="utf-8") as f:
@@ -148,6 +131,25 @@ def main():
         node2 = untrusted.get("protected-1113")
         ok(ledger_ok and node2.get("frontmatter", {}).get("layer") == "knowledge",
            "④ #1113 token + override 在有可核验 review ledger 时可升层")
+
+        # ①/② enforce 档：声明不是证据；验签令牌是证据
+        os.environ["MDCG_WRITE_GATE"] = "enforce"
+        blocked = False
+        try:
+            untrusted.add("untrusted-knowledge", _BODY, layer="knowledge", importance=0.5)
+        except AccessDenied:
+            blocked = True
+        ok(blocked and untrusted.get("untrusted-knowledge") is None,
+           "① #1121 enforce 下仅凭 MDCG_REVIEWERS 声明不能写 knowledge")
+        token_ok = False
+        try:
+            untrusted.add("untrusted-token-knowledge", _BODY, layer="knowledge",
+                          importance=0.5, reviewed_by=[{"token": tok_reflect}])
+            token_ok = True
+        except AccessDenied:
+            token_ok = False
+        ok(token_ok and untrusted.get("untrusted-token-knowledge") is not None,
+           "② #1121 enforce 下带验签 reflect 令牌可写 knowledge")
         untrusted.close()
     finally:
         for k, v in old.items():

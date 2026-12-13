@@ -80,16 +80,23 @@ def main():
         # Issue #1121：全局 off 不能关闭**未受信面**（MCP/token）的 knowledge 复核。
         # 受信任本地直调（auth_mode=direct）保留 warn/off 逃生门——它本就控制着进程，
         # 闸门要守的是模型可见的写入面（见 test_issue1113_1121_security 的专项覆盖）。
+        # 约束：MDCG_WRITE_GATE=off 不能关闭 **knowledge 晋升**复核（普通 knowledge 新写
+        # 仍按档位；受信任直调保留逃生门，见 test_issue1113_1121_security 专项）。
         untrusted = MdCGSecure(root, principal=Principal(
             actor="issue1107-untrusted", role="designer", clearance="internal",
             can_write=True, can_admin=True, session="sess-1113", auth_mode="token"))
+        untrusted.add("promo-src-1113", _BODY, layer="contextual", importance=0.9,
+                      importance_source="hint")
+        pid_promo = untrusted.propose("promo-src-1113", _BODY, layer="knowledge",
+                                      sensitivity="internal")
         untrusted_blocked = False
+        res_promo = {}
         try:
-            untrusted.add("ordinary-knowledge-1113", _BODY, layer="knowledge",
-                          importance=0.5)
+            res_promo = untrusted.review_decide(pid_promo, "accept", override=True)
+            untrusted_blocked = res_promo.get("ok") is False
         except AccessDenied:
             untrusted_blocked = True
-        check("1113 全局 off 不能关闭未受信面 knowledge 复核", untrusted_blocked)
+        check("1113 全局 off 不能关闭 knowledge 晋升复核", untrusted_blocked, res_promo)
         untrusted.close()
         cg_untrusted.close()
         cg.close()

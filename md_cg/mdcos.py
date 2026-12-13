@@ -9146,11 +9146,14 @@ class MdCGSecure(MdCGOS):
                 _reviewers = reviewers_for_layer(layer)
             # Knowledge is a protected destination: the generic off switch must not
             # bypass its review policy, whether this is a promotion or a new write.
-            # Issue #1121：强制复核只守**未受信面**（MCP/token/legacy_env/anonymous）。
-            # 受信任本地直调（direct/local-cli/test）保留 MDCG_WRITE_GATE 的 warn/off
-            # 逃生门——它们本就控制着进程本身，拦不住；闸门要守的是模型可见的写入面。
-            _force_review_gate = (str(layer or '').lower() == 'knowledge'
-                                  and self._review_requires_proof())
+            # Issue #1121：强制复核守**knowledge 晋升**（既有节点由别层升入 knowledge）。
+            # 普通 knowledge 新写仍按 MDCG_WRITE_GATE 档位；晋升不可被全局 off 关闭，
+            # 因为「升层」是把候选变成长期知识的那一步，等于闸门本身。
+            _force_review_gate = False
+            if str(layer or '').lower() == 'knowledge':
+                _prev = self.get(node_id)
+                _prev_layer = str(((_prev or {}).get('frontmatter') or {}).get('layer') or '')
+                _force_review_gate = bool(_prev_layer and _prev_layer != 'knowledge')
             self.principal.require_layer_write(layer, sens, reviewers=_reviewers, force_enforce=_force_review_gate)
             self._attribution(kw, sens)
             # B2（2026-09-30）：`sens` 是归一后的落盘值，`sensitivity` 才是调用方
