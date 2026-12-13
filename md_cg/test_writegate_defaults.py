@@ -51,8 +51,8 @@ def main():
        'W2b 情景层仍可直写')
 
     chan = dict(clean, MDCG_REVIEW_CHANNELS='hive,subagent')
-    ok(writegate.decide_write('knowledge', reviewers=('reflect',), environ=chan)['decision'] == 'allow',
-       'W3 声明通道 + reflect ⇒ 知识层放行')
+    ok(writegate.decide_write('knowledge', reviewers=(), environ=chan)['decision'] == 'require_review',
+       'W3 仅声明通道、无真实 reviewer ⇒ knowledge 仍 require_review')
 
     p = security.Principal(actor='t', role='system')
     os.environ.pop('MDCG_REVIEW_CHANNELS', None)
@@ -76,11 +76,15 @@ def main():
         os.environ['MDCG_REVIEW_CHANNELS'] = 'hive,subagent'
         os.environ['MDCG_REVIEWERS'] = 'reflect'
         try:
-            got = cg.add('n_k2', body, layer='knowledge', importance=0.6)
+            blocked_declared = False
+            try:
+                cg.add('n_k2', body, layer='knowledge', importance=0.6)
+            except security.AccessDenied:
+                blocked_declared = True
+            ok(blocked_declared, 'W5b MDCG_REVIEWERS 声明不等于真实复核')
         finally:
             os.environ.pop('MDCG_REVIEWERS', None)
             os.environ.pop('MDCG_REVIEW_CHANNELS', None)
-        ok(bool(got), 'W5b 声明通道 + reflect 后写入成功', got)
     finally:
         os.environ.pop('MDCG_WRITE_GATE', None)
         shutil.rmtree(T, ignore_errors=True)

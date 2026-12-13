@@ -325,7 +325,7 @@ let cachedRunRoot: string | null = null
  *
  * 安全性：`python -m` 的模块解析由 `pythonPathValue()` 的 PYTHONPATH 独立保证，
  * 不依赖 cwd；已实测 cwd=包目录 与 cwd=包外 时，MCP initialize 握手与
- * tools/list 工具面（33 个工具）完全一致。
+ * tools/list 工具面（34 个工具）完全一致。
  */
 export function runRoot(): string {
   if (cachedRunRoot) return cachedRunRoot

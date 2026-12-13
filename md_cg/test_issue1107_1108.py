@@ -43,8 +43,8 @@ def main():
 
     try:
         os.environ["MDCG_WRITE_GATE"] = "off"
-        os.environ.pop("MDCG_REVIEW_CHANNELS", None)
-        os.environ.pop("MDCG_REVIEWERS", None)
+        os.environ["MDCG_REVIEW_CHANNELS"] = "hive,subagent"
+        os.environ["MDCG_REVIEWERS"] = "reflect"
         os.environ.pop("MDCG_REVIEW_DUAL_CHECK", None)
         cg = MdCGSecure(root, principal=_principal("issue1107"))
         cg.add("protected-1107", _BODY + "\\n旧正文", layer="contextual",
@@ -61,12 +61,44 @@ def main():
         pid2 = cg.propose("protected-1107", _BODY + "\\n新正文",
                           layer="knowledge", tags=["issue1107"],
                           sensitivity="internal", dedup_key="issue1107-override")
-        got = cg.review_decide(pid2, "accept", reason="显式授权", override=True)
+        cg_untrusted = MdCGSecure(root, principal=Principal(
+            actor="issue1107-untrusted", role="designer", clearance="internal",
+            can_write=True, can_admin=True, session="sess-1113", auth_mode="token"))
+        blocked_override = False
+        res_override = None
+        try:
+            res_override = cg_untrusted.review_decide(
+                pid2, "accept", reason="显式授权", override=True)
+            blocked_override = res_override.get("ok") is False
+        except AccessDenied:
+            blocked_override = True
         node = cg.get("protected-1107")
-        check("1107 accept override=True 成功", bool(got.get("ok")), got)
-        check("1107 受保护节点成功升到 knowledge",
-              bool(node) and node.get("frontmatter", {}).get("layer") == "knowledge",
+        check("1113 override 不能替代 knowledge 真实复核", blocked_override, res_override)
+        check("1113 被拒后仍不升到 knowledge",
+              bool(node) and node.get("frontmatter", {}).get("layer") == "contextual",
               node)
+        # Issue #1121：全局 off 不能关闭**未受信面**（MCP/token）的 knowledge 复核。
+        # 受信任本地直调（auth_mode=direct）保留 warn/off 逃生门——它本就控制着进程，
+        # 闸门要守的是模型可见的写入面（见 test_issue1113_1121_security 的专项覆盖）。
+        # 约束：MDCG_WRITE_GATE=off 不能关闭 **knowledge 晋升**复核（普通 knowledge 新写
+        # 仍按档位；受信任直调保留逃生门，见 test_issue1113_1121_security 专项）。
+        untrusted = MdCGSecure(root, principal=Principal(
+            actor="issue1107-untrusted", role="designer", clearance="internal",
+            can_write=True, can_admin=True, session="sess-1113", auth_mode="token"))
+        untrusted.add("promo-src-1113", _BODY, layer="contextual", importance=0.9,
+                      importance_source="hint")
+        pid_promo = untrusted.propose("promo-src-1113", _BODY, layer="knowledge",
+                                      sensitivity="internal")
+        untrusted_blocked = False
+        res_promo = {}
+        try:
+            res_promo = untrusted.review_decide(pid_promo, "accept", override=True)
+            untrusted_blocked = res_promo.get("ok") is False
+        except AccessDenied:
+            untrusted_blocked = True
+        check("1113 全局 off 不能关闭 knowledge 晋升复核", untrusted_blocked, res_promo)
+        untrusted.close()
+        cg_untrusted.close()
         cg.close()
 
         verdict = writegate.decide_write(
@@ -75,7 +107,7 @@ def main():
         check("1108 缺 reviewers 判定 require_review",
               verdict.get("decision") == "require_review", verdict)
         check("1108 reason 明确写复核凭据", "复核凭据" in verdict.get("reason", ""), verdict)
-        check("1108 reason 指出 MDCG_REVIEWERS", "MDCG_REVIEWERS" in verdict.get("reason", ""), verdict)
+        check("1108 reason 说明 MDCG_REVIEWERS 只是能力声明", "MDCG_REVIEWERS 仅是能力声明" in verdict.get("reason", ""), verdict)
         p = _principal("issue1108")
         os.environ["MDCG_WRITE_GATE"] = "enforce"
         os.environ["MDCG_REVIEW_CHANNELS"] = "hive,subagent"

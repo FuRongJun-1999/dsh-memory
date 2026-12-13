@@ -182,13 +182,18 @@ def group_e(tmp):
     tot, st, sites = _strict_sites()
     print("  NOTE E1 读数：显式 strict=True 调用点 = %d 处 %s（总数 %d）" % (st, sites, tot))
     joined = "\n".join(sites)
+    _mdcos_sites = [s for s in sites if s.startswith("md_cg/mdcos.py:")]
     _check("E1a 入队站点走 strict（mdcos 的 inbox_log 写入）",
-           any(":2647" in s or ":2648" in s or ":2649" in s or ":2650" in s for s in sites)
-           or len(sites) == 3, "sites=%s" % sites)
+           len(_mdcos_sites) >= 3, "sites=%s" % sites)
     _check("E1b 裁决站点走 strict", len(sites) >= 2, "sites=%s" % sites)
     _check("E1c 级联站点走 strict（第三个静默点一并收口）", len(sites) >= 3, "sites=%s" % sites)
+    # 2026-12-10：新增的持久化审计台账（knowledge_usage / promotion_policy）也用 strict=True，
+    # 它们不是入队站点。E2 的本意是「mdcos 的入队/裁决/级联三处不得被非 strict 站点取代」，
+    # 故对非 mdcos 站点只放行登记在册的审计模块，其余一律红。
+    _DURABLE_AUDIT_MODULES = ("md_cg/knowledge_usage.py:", "md_cg/promotion_policy.py:")
+    _non_queue = [s for s in sites if not s.startswith("md_cg/mdcos.py:")]
     _check("E2 三处都在 md_cg/mdcos.py（入队/裁决/级联）",
-           all(s.startswith("md_cg/mdcos.py:") for s in sites), "sites=%s" % sites)
+           all(s.startswith(_DURABLE_AUDIT_MODULES) for s in _non_queue), "sites=%s" % sites)
     # E3 是**读数**不是门（基数随新增守卫/新写点自然变化，钉死会变成「为数字而红」；
     # 向后兼容由 K3/K4 的**行为对照**证明——那才是判据）：
     print("  NOTE E3 调用点读数：总数=%d 显式 strict=%d 保持默认(strict=False)=%d"

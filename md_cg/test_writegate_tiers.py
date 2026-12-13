@@ -97,12 +97,12 @@ def main():
     sec = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        'md_cg', 'security.py')
     src = open(sec, encoding='utf-8').read()
-    ok('_write_gate_verdict(layer, reviewers)' in src,
-       'E1 require_layer_write 调用分层写入闸单点')
-    ok('def _write_gate_verdict' in src and 'if mode == "off":' in src,
-       'E2 闸为 off 时提前返回（零介入，不改变历史行为）')
-    ok('MDCG_REVIEWERS' in src,
-       'E3 reviewers 缺省从环境 MDCG_REVIEWERS 读取（部署可声明）')
+    ok('_write_gate_verdict(layer, reviewers, force_enforce=force_enforce)' in src,
+       'E1 require_layer_write 调用带 force_enforce 的闸单点')
+    ok('if mode == "off" and not force_enforce:' in src,
+       'E2 off 仅对非强制路径提前返回')
+    ok('MDCG_REVIEWERS is a capability declaration, never review evidence.' in src and 'reviewers = ()' in src,
+       'E3 MDCG_REVIEWERS 仅能力声明，不是证据')
     ok('"enforce"' in src and 'if _wg_verdict.get("mode") == "enforce"' in src,
        'E4 仅 enforce 档抛 AccessDenied（warn 只记录）')
     ok('MDCG_WRITE_GATE' in src,

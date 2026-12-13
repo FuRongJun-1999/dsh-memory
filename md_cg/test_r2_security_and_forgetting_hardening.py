@@ -633,9 +633,9 @@ def g5_export_perms_and_tmp_cleanup():
                   clearance="secret", can_write=True, can_admin=True, role="designer")
     cg = MdCGSecure(root, principal=p, master_key=kek, autoflush=1, async_flush=False)
     try:
-        cg.add("p1", "EXPORT_SECRET_CANARY_4455", layer="knowledge",
+        cg.add("p1", "EXPORT_SECRET_CANARY_4455", layer="contextual",
                sensitivity="private", verification_basis="test", consistency=False)
-        cg.add("p2", "EXPORT_PUBLIC_ROW", layer="knowledge",
+        cg.add("p2", "EXPORT_PUBLIC_ROW", layer="contextual",
                sensitivity="internal", verification_basis="test", consistency=False)
         cg.flush()
 

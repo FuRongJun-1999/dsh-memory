@@ -5890,6 +5890,42 @@ class MdCGOS(MdCG):
         if not _rev_meta:
             _rev_meta = None
 
+        # Issue #1113：受保护 contextual→knowledge 升层若显式 override，
+        # override 只跳过可回滚的写保护，不能把「一个验签 token」变成真实升层复核。
+        # 该组合须有非 token proof、既有可核验 review ledger 或受信 grant；
+        # 否则即使 dual-check 缺省关闭，也拒绝 token-only promotion。
+        _old_node = self.get(item.get("id")) if isinstance(item, dict) else None
+        _old_fm = (_old_node or {}).get("frontmatter") or {}
+        _target_layer = str(item.get("layer") or "knowledge").strip().lower() if isinstance(item, dict) else "knowledge"
+        _old_layer = str(_old_fm.get("layer") or "").strip().lower()
+        try:
+            _old_importance = float(_old_fm.get("importance", 0) or 0)
+        except (TypeError, ValueError):
+            _old_importance = 0.0
+        _protected_promotion = bool(override and _old_layer == "contextual"
+                                    and _target_layer == "knowledge"
+                                    and _old_importance >= 0.7)
+        if _protected_promotion:
+            _token_units = {u for u, meta in (_verified_rev.proof or {}).items()
+                            if isinstance(meta, dict) and meta.get("via") == "token"}
+            if _token_units:
+                _ledger_or_non_token = False
+                try:
+                    from . import review_evidence as _re_promote
+                    _claims = [u for u in _verified_rev if u in ("reflect", "verify")]
+                    _raw_grant = getattr(self, "_review_grant", None)
+                    _ev = _re_promote.verify_claims(
+                        _claims, ledger_path=self.decisions_log,
+                        actor=self._authenticated_actor(), node_id=item.get("id"),
+                        grant=_raw_grant, proof={})
+                    _ledger_or_non_token = bool(_ev.get("accepted"))
+                except Exception:
+                    _ledger_or_non_token = False
+                if not _ledger_or_non_token:
+                    return {"ok": False, "error": "promotion_review_required",
+                            "detail": "受保护 contextual→knowledge 升层不能只凭验签 token + override；"
+                                      "需要非 token proof、可核验 review ledger 或受信 grant"}
+
         # 双单元复核闸（可选，MDCG_REVIEW_DUAL_CHECK=1）：**裁决须经反思单元与
         # 验证单元复核**（2026-10-27 使用者裁定）。与上面的红队闸正交——红队是
         # 「打回/再审批」，本闸是「谁复核过」。缺省关，开启后缺任一方即拒。
@@ -9108,7 +9144,17 @@ class MdCGSecure(MdCGOS):
                     return self._resolve_write_reviewers(node_id, raw_reviewers, target_layer)
 
                 _reviewers = reviewers_for_layer(layer)
-            self.principal.require_layer_write(layer, sens, reviewers=_reviewers)
+            # Knowledge is a protected destination: the generic off switch must not
+            # bypass its review policy, whether this is a promotion or a new write.
+            # Issue #1121：强制复核守**knowledge 晋升**（既有节点由别层升入 knowledge）。
+            # 普通 knowledge 新写仍按 MDCG_WRITE_GATE 档位；晋升不可被全局 off 关闭，
+            # 因为「升层」是把候选变成长期知识的那一步，等于闸门本身。
+            _force_review_gate = False
+            if str(layer or '').lower() == 'knowledge':
+                _prev = self.get(node_id)
+                _prev_layer = str(((_prev or {}).get('frontmatter') or {}).get('layer') or '')
+                _force_review_gate = bool(_prev_layer and _prev_layer != 'knowledge')
+            self.principal.require_layer_write(layer, sens, reviewers=_reviewers, force_enforce=_force_review_gate)
             self._attribution(kw, sens)
             # B2（2026-09-30）：`sens` 是归一后的落盘值，`sensitivity` 才是调用方
             # 的**原始声明**（None=未声明）。两者必须分别下传——库层 `_write_node`
