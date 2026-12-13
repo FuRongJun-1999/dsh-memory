@@ -1504,6 +1504,33 @@ def main(argv=None):
 #: 与 R9b 同款**带前提**纪律：一旦某条登记的目标**进了 files 白名单**，登记即失效
 #: （不再是「不随包」），本函数会把该条报成「登记已过期」提请删除，不静默留着。
 R10_REGISTERED_UNSHIPPED = {
+    "md_cg/test_cond_match.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；hive/README.md 的调用位于源码树验收示例，安装包用户不能执行。#1129 核实测试模块依赖未随包的 Hive 代码。",
+    },
+    "md_cg/test_recall_card_mode.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；docs/mdcg/recall_metadata.md 中的命令仅适用于源码树。",
+    },
+    "md_cg/test_recall_reading_policy.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；docs/mdcg/recall_metadata.md 中的命令仅适用于源码树。",
+    },
+    "md_cg/test_recall_metadata.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；docs/mdcg/recall_metadata.md 中的命令仅适用于源码树。",
+    },
+    "md_cg/test_p2_mcp.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；docs/mdcg/recall_metadata.md 中的命令仅适用于源码树。",
+    },
+    "md_cg/test_p44_md_whitebox.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；docs/en/dev/coding-testing.md 中的命令仅适用于源码树。",
+    },
+    "md_cg/test_state_event_op.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；使用与运维文档中的命令仅适用于源码树。",
+    },
+    "md_cg/test_lifecycle_retire_leak.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；使用与运维文档中的命令仅适用于源码树。",
+    },
+    "md_cg/test_shadow_key_parity.py": {
+        "why": "仓库开发测试文件，不随 npm 包分发；架构文档中的命令是开发验收步骤，只能在源码树运行。",
+    },
     "hive/": {
         "why": "`hive/` 整目录不在 files 白名单（只单独发了 hive/id_charset_blocks.txt 与 "
                "hive/README.md）——它是源码树里的 Rust 并发调度面。hive/README.md 会随包，"
