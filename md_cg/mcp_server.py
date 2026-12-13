@@ -1033,6 +1033,14 @@ def _make_query_expand(exp):
 
 TOOLS = [
     {
+        "name": "mdcg_adopt",
+        "description": "记录一条显式知识采用事件。actor/session 从已鉴权上下文派生；读取、检索、注入不计为采用。",
+        "inputSchema": _s("", operation_id=_p("string", "调用方幂等操作 ID", True, minLength=1),
+                           node_id=_p("string", "knowledge 节点 ID", True),
+                           usage_type=_p("string", "必须与节点 usage_type:<type> 标签匹配", True),
+                           source=_p("string", "显式采用来源/完成动作", True)),
+    },
+    {
         "name": "mdcg_remember",
         "description": "写入一条记忆节点（md 认知图）。content 建议含 CCG 5 要素注释"
                        "（# 功能名/# 生效条件/# 子功能/# 执行/# 验证方式/# 不适用条件）。"
@@ -6163,6 +6171,7 @@ def call_tool(cg, name, args):
 #: N201/N227/N228/N229/#435 五次，逐点修治不住；改派生后「工具面弱于真源」在结构上不再可写。
 _MDCG_TOOL_OP = {
     # 写面
+    "mdcg_adopt": "write",
     "mdcg_remember": "write", "mdcg_reflect": "write",
     "mdcg_flywheel": "write", "mdcg_mine_fix_pairs": "write",
     "mdcg_rejected": "write", "mdcg_unresolved": "write",
@@ -6379,6 +6388,30 @@ def _dispatch(cg, name, args):
                 "surface": SURFACE, "tools": len(tools_for_surface()),
                 "tool_names": [t["name"] for t in tools_for_surface()],
                 "principal": getattr(cg, "principal", None) and cg.principal.as_dict()}
+
+    if name == "mdcg_adopt":
+        from .knowledge_usage import opt_in_usage_types, record_adoption
+        nid = str(a.get("node_id") or "").strip()
+        usage_type = str(a.get("usage_type") or "").strip()
+        operation_id = str(a.get("operation_id") or "").strip()
+        source = str(a.get("source") or "").strip()
+        if not all((nid, usage_type, operation_id, source)):
+            raise ValueError("mdcg_adopt 缺少必填字段")
+        node = cg.get(nid)
+        fm = (node or {}).get("frontmatter") or {}
+        if not node or str(fm.get("layer") or "") != "knowledge":
+            raise ValueError("mdcg_adopt 只接受 knowledge 节点")
+        types = opt_in_usage_types(fm.get("tags") or [])
+        if usage_type not in types:
+            raise ValueError("usage_type 未在节点显式 opt-in")
+        principal = getattr(cg, "principal", None)
+        actor = str(getattr(principal, "actor", None) or getattr(cg, "actor", None) or "").strip()
+        session = str(getattr(principal, "session", None) or getattr(cg, "session", None) or "").strip()
+        if not actor or not session:
+            raise ValueError("无法从已鉴权上下文取得 actor/session")
+        return record_adoption(cg.root, operation_id=operation_id, node_id=nid,
+                               usage_type=usage_type, actor=actor, session=session,
+                               source=source)
 
     if name == "mdcg_remember":
         # B1（2026-09-30）：自动 id 委托**唯一铸造点**（mdcg.mint_auto_id：

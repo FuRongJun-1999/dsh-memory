@@ -88,6 +88,7 @@ def record_adoption(root: str, *, operation_id: str, node_id: str,
                     usage_type: str, actor: str, session: str,
                     source: str, timestamp=None) -> dict:
     """幂等追加一条显式采用；重复 operation_id 不重复写。"""
+    timestamp_explicit = timestamp is not None
     ts = time.time() if timestamp is None else timestamp
     event = _event(operation_id, node_id, usage_type, actor, session, source, ts)
     path = usage_log_path(root)
@@ -96,9 +97,11 @@ def record_adoption(root: str, *, operation_id: str, node_id: str,
     with FileLock(op_lock, strict=True):
         for old in _read_events(path):
             if old.get("operation_id") == operation_id:
-                if any(old.get(k) != event.get(k) for k in
-                       ("node_id", "usage_type", "actor", "session", "source", "timestamp")):
+                keys = ("node_id", "usage_type", "actor", "session", "source")
+                if any(old.get(k) != event.get(k) for k in keys):
                     raise ValueError("operation_id 已绑定不同 adoption 事件")
+                if timestamp_explicit and old.get("timestamp") != event.get("timestamp"):
+                    raise ValueError("operation_id 已绑定不同 adoption 时间戳")
                 return {"ok": True, "deduped": True, "event": old}
         if not append_jsonl(path, event, durable=True, strict=True):
             raise OSError("knowledge usage ledger 写入失败")
