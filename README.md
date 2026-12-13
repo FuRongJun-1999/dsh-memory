@@ -68,6 +68,8 @@ dsh plugin --profile web add @furongjun1999/dsh-memory@0.12.0
 
 本机实测，灵枢在 DSH Web 中成功加载，MCP 后端也已启动。配置 profile 时，没设置的可选环境变量直接省略。详见 [DSH 配置指引](dsh/README.md#已验证版本与可选环境变量) 和 [验证记录](docs/output/echo/dsh-rc5-compat.md)。
 
+**解释器与工具**。插件 config.python 优先，其次是宿主进程环境 MDCG_PYTHON，再按平台用 Windows 的 python 或其他平台的 python3。遇到退出码 9009，先用 where.exe python 排查商店别名，改用已验证的绝对路径。默认 tools: core 只选 cg、stg，提案与复核列表可选 tools: brain。info.tools 描述后端，插件登记名见启动日志，会话可用性以当前工具列表为准。详见[配置和自检](docs/灵枢使用教程.md#解释器与工具自检)。
+
 首次启动自动签发写入凭据，签发不可用时降级为只读 guest。DSH 默认自动召回本会话的近期记忆，跨会话查询用 `cg(op=read)` / `mdcg_recall`。
 
 情景层可读可写；知识层、自我层需复核，自我层还需使用者授权确认。

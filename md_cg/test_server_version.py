@@ -13,55 +13,32 @@
   ④ _package_version 对坏路径回落 "0.1.0" 不抛（保底契约）
 """
 import json
-import os
-import sys
-import unittest.mock as mock
+import unittest
+from pathlib import Path
+from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from md_cg import mcp_server
 
-PASS = 0
-FAIL = 0
-
-
-def check(name, cond, detail=""):
-    global PASS, FAIL
-    if cond:
-        PASS += 1
-        print(f"  [ok] {name}")
-    else:
-        FAIL += 1
-        print(f"  [✘] {name}  {detail}")
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as f:
-    PKG_VERSION = json.load(f).get("version")
+class ServerVersion(unittest.TestCase):
+    def test_mdcg(self):
+        self.assertEqual(mcp_server.SERVER_VERSION, VERSION)
+        self.assertNotEqual(mcp_server.SERVER_VERSION, "0.1.0")
 
-print(f"== 包版本基准: {PKG_VERSION} ==")
+    def test_hive(self):
+        if not (ROOT / "hive/hive_mcp").exists() and not (ROOT / ".git").exists():
+            self.skipTest("发行包未携带 Hive MCP")
+        from hive.hive_mcp import mcp_server as hive_server
+        self.assertEqual(hive_server.SERVER_VERSION, VERSION)
+        self.assertNotEqual(hive_server.SERVER_VERSION, "0.1.0")
 
-# ①② 动态联动
-from md_cg import mcp_server as mdcg_server  # noqa: E402
-from hive.hive_mcp import mcp_server as hive_server  # noqa: E402
+    def test_fallback(self):
+        with mock.patch("builtins.open", side_effect=OSError("deny")):
+            self.assertEqual(mcp_server._package_version(), "0.1.0")
 
-check("① md_cg SERVER_VERSION == package.json version",
-      mdcg_server.SERVER_VERSION == PKG_VERSION,
-      f"got {mdcg_server.SERVER_VERSION!r} want {PKG_VERSION!r}")
-check("② hive SERVER_VERSION == package.json version",
-      hive_server.SERVER_VERSION == PKG_VERSION,
-      f"got {hive_server.SERVER_VERSION!r} want {PKG_VERSION!r}")
 
-# ③ 防硬编码回退（issue #42 的 0.1.0 即硬编码脱节形态）
-check("③ 两值均非硬编码 0.1.0",
-      mdcg_server.SERVER_VERSION != "0.1.0" and hive_server.SERVER_VERSION != "0.1.0",
-      "出现 0.1.0 说明动态读取失效回退")
-
-# ④ 回落保底契约：读 package.json 失败 → "0.1.0" 不抛（保底不阻塞启动）
-try:
-    with mock.patch("builtins.open", side_effect=OSError("deny")):
-        v = mdcg_server._package_version()
-    check("④ _package_version 读取失败回落 0.1.0 不抛", v == "0.1.0", f"got {v!r}")
-except Exception as e:  # noqa: BLE001
-    check("④ _package_version 读取失败回落 0.1.0 不抛", False, f"raised {e!r}")
-
-print(f"== 结果: {PASS} 通过 / {FAIL} 失败 ==")
-sys.exit(1 if FAIL else 0)
+if __name__ == "__main__":
+    unittest.main()
