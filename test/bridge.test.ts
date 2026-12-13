@@ -117,7 +117,7 @@ test('工具发现（kernel）：默认面只有 cg / stg 两个认知基元', a
   }
 })
 
-test('工具发现（full）：cg/stg 基元 + mdcg_* 细粒度工具（33）', async () => {
+test('工具发现（full）：cg/stg 基元 + mdcg_* 细粒度工具（34）', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lingshu-bridge-'))
   const bridge = createBridge(join(dir, 'mdcg'), 'full')
   bridge.start()
@@ -125,8 +125,8 @@ test('工具发现（full）：cg/stg 基元 + mdcg_* 细粒度工具（33）', 
     await bridge.waitReady()
     const tools = await bridge.listTools()
     const names = new Set(tools.map((t) => t.name))
-    assert.equal(tools.length, 33, `full 面应有 33 个工具（实际 ${tools.length}）`)
-    for (const expected of ['cg', 'stg', 'mdcg_remember', 'mdcg_recall', 'mdcg_service_info']) {
+    assert.equal(tools.length, 34, `full 面应有 34 个工具（实际 ${tools.length}）`)
+    for (const expected of ['cg', 'stg', 'mdcg_remember', 'mdcg_recall', 'mdcg_adopt', 'mdcg_service_info']) {
       assert.ok(names.has(expected), `应包含工具 ${expected}`)
     }
   } finally {
