@@ -7,7 +7,7 @@
 
 ## 现状取证
 1. Principal.require_layer_write 负责分层闸；MdCGSecure.add 把 proof/ledger/grant 核验结果传给它。修复提交 b2b5e9a6，十组安全回归全部退出 0（Hive h_dsh端_灵枢迭代_验证单元_0723）。
-2. 当前运行时已提供可选 peer @deepseek-ai/dsh-user-approval：ctx.approval.request(req) 只在当前 session 的 open turn 可用；结局只有 allowed-once/rejected/cancelled/unavailable，失败关闭。ApprovalRequest 绑定 agent/toolName/callId/signal；服务导出 ApprovalRequestId 类型但 request outcome 不返回该 id，它只用于 session 审计配对。工具执行上下文公开 agent/session/callId。但插件当前尚未注入该可选服务，也未把允许结果转换为 Python 可验证的 write-gate 凭据。
+2. 当前运行时已提供可选 peer @deepseek-ai/dsh-user-approval：ctx.approval.request(req) 只在当前 session 的 open turn 可用；结局只有 allowed-once/rejected/cancelled/unavailable，失败关闭。ApprovalRequest 绑定 agent/toolName/callId/signal；服务导出 ApprovalRequestId 类型但 request outcome 不返回该 id。宿主的 ToolRunContext 类型公开 rootCallId/callId/agent/session，但当前插件 registerLingshuTools → installCallGate → bridge.callTool 链只透传 name/arguments，尚未把 ToolRunContext.callId/agent 注入 approval 或 Python 写闸。
 3. 当前插件 MCP bridge 仍只有 stdio JSON-RPC tools/call；Python 入口接受 name/arguments，没有 host-only _meta challenge/response 或 per-call ticket 验证面。模型参数可伪造，approved=true、reviewer 声明、聊天文字和普通 MCP 参数都不是凭据。
 4. hottier.build 按 self/anchor 常驻、近 7 日 contextual、高 importance 与“常驻”标签构热层。其近期选择不是“7 日未采用降温”。last_access/access_count 是访问统计，不足以证明显式采用。
 
@@ -42,6 +42,8 @@ Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload ha
 5. <7 日不冷，恰好 7 日边界明确，>7 日 dry-run 不改库、apply 可逆冷却；非法时钟/坏账本不误冷；新 adopt reheat。
 6. default/off/warn/enforce、受保护节点 override、contextual→knowledge promotion 覆盖；proof/ledger/grant 正路径保留。
 7. broker IPC 权限/跨平台、Python 全回归、TS build/test、discipline/cogmap/workspace-index/publish-artifact/python-tests 门禁全绿才可 PR；不合并、不打 tag、不发布。
+
+本轮验证补充：scripts/run_tests.py --list 显示 md_cg 749 个目标；-k promotion_policy 显示并纳入 md_cg.test_promotion_policy；官方 -k cond_term_fold 2/2 通过。官方 md_cg 全量任务在 Hive 300 秒上限内未完成并终态 timeout，不能视为全量通过。pytest md_cg -q 会因历史脚本式测试模块在收集期 SystemExit 而 INTERNALERROR；项目 CI 的权威入口是 scripts/run_tests.py，不是 pytest。
 
 ## E. 未决依赖
 - 已确认宿主提供 @deepseek-ai/dsh-user-approval optional peer 与 ctx.approval.request 契约；仍需在插件注册/类型面 optional inject，且缺服务必须 fail-closed。
