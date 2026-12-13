@@ -1,0 +1,51 @@
+# Knowledge 晋升审批与显式采用七日热层策略 v0.1
+
+## 状态与范围
+- 状态：工程设计稿；不是已实现功能，也不改变当前写入行为。
+- 目标：保留 knowledge 层逐条真实复核；默认在当前 DSH 调用里向使用者确认，用户可显式选择 AI 决策模式；另以显式采用事件而非检索访问维护可选热知识。
+- 已确认约束：knowledge 晋升需真实复核；override 不是批准；MDCG_REVIEWERS 仅能力声明；MDCG_WRITE_GATE=off 不能关闭 knowledge 闸；仅对显式 usage_type opt-in 知识冷却；未标注知识不自动冷却。
+
+## 现状取证
+1. Principal.require_layer_write 负责分层闸；MdCGSecure.add 把 proof/ledger/grant 核验结果传给它。修复提交 b2b5e9a6，十组安全回归全部退出 0（Hive h_dsh端_灵枢迭代_验证单元_0723）。
+2. DSH ctx.approval.request(req) 只在当前 session 的 open turn 可用；结局只有 allowed-once/rejected/cancelled/unavailable，失败关闭。服务给请求生成内部 ID，但公共 API 文档未声明调用方可拿到 ApprovalRequestId。工具执行上下文有 agent/session/callId/工具名和参数。审批审计留在 DSH session log，不会自动成为 Python MCP 可验证的 write-gate 凭据。
+3. 当前插件 MCP bridge 为 stdio JSON-RPC tools/call，没有 per-call challenge/response 副通道或服务端审批上下文；模型参数可伪造，approved=true、reviewer 声明、聊天文字都不是凭据。
+4. hottier.build 按 self/anchor 常驻、近 7 日 contextual、高 importance 与“常驻”标签构热层。其近期选择不是“7 日未采用降温”。last_access/access_count 是访问统计，不足以证明显式采用。
+
+## A. Knowledge 晋升提案和用户确认
+服务端生成不可变 promotion_proposal：随机 proposal_id、node_id、目标 knowledge、正文和元数据 hash、写入 actor、经校验的 DSH session、tool callId、创建时刻、短 TTL、状态 pending/approved/rejected/expired/consumed。批准前只写待审 ledger/inbox，不改 knowledge 节点。任何正文、节点、层或权限变更必须生成新 proposal 并重新确认。
+
+默认 user_confirm：插件在 mdcg_remember(layer=knowledge) 或 contextual→knowledge promotion 写入前，使用 exec.agent、exec.agent.session、exec.callId 请求 ctx.approval.request；UI 明示 proposal 与目标节点。无 open turn、never 策略、拒绝、取消、unavailable、超时均 fail closed。
+
+allowed-once 只代表 DSH 对当前操作的许可，不是 Python 凭据。桥接须在本次工具执行闭包中签发一次性短 TTL 票据，签名覆盖 proposal_id/node_id/payload_hash/actor/session/callId/expiry/nonce。票据只由插件私有执行闭包传递，不加入公开 MCP schema，不接受模型参数供票。
+
+Python 服务在 MdCGSecure 写闸前验证签名、时窗、主体、payload hash，并原子消费 nonce；成功后生成现有 sign_review_attestation(pid=proposal_id,node_id=node_id,unit=reflect,actor=已批准主体) proof，继续走 _resolve_write_reviewers 和 knowledge force-enforce。伪造、重放、跨会话/节点/正文复用、并发重复消费均拒绝。
+
+当前 approval API 未承诺返回 ApprovalRequestId；proposal_id 应由插件预先生成并在 reason/UI 显示，服务内部 approval id 只作 DSH 审计关联。不得臆造 API 字段。
+
+## B. 可选 AI 决策
+配置为显式 typed 项 knowledgePromotion.mode=user_confirm|ai，缺省 user_confirm；与 MDCG_REVIEWERS / MDCG_REVIEW_CHANNELS 分离。ai 模式仍需逐条评估；决策日志记录 proposal_id/node_id/payload hash/actor、模型标识、配置版本、usage_type、结构化理由、decision、timestamp 和 proof id。只在决策日志 durable append 成功后签发短期一次性 reflect proof；失败、冲突或不确定默认为 defer。每条独立决策；不得重用上一 proposal 结果。AI 同意不意味着对外发送或跨系统授权。
+
+## C. 显式采用与七日热层
+新增追加式 knowledge_usage.jsonl。事件含 node_id、usage_type、actor、session、timestamp、source/tool_call_id、operation_id。仅在用户/agent 将节点用于已完成决策、执行、引用或交付并显式确认 adopt 时记账；搜索、打开、注入、预取、展示不算 adoption。operation_id 去重。
+
+仅当 knowledge 节点显式携带 usage_type:<type> 标签或登记 usage_type 字段才 opt-in；没有 opt-in 的知识永不自动冷却。最近一次 adoption 起七日（7×24h）内保持热；之后由 plan/dry-run 报告候选，apply 才将可逆状态改为 cold 或移出派生 _hot 索引。绝不删除/改写 knowledge 正文，也不使用检索访问字段。审计保留 before/after/原因/type/阈值版本，并支持 restore/reheat。坏 ledger、非法时间戳、权限不足、索引不完整时 fail closed 保持热。新 adoption 将节点 reheat。
+
+本设计暂定“常驻”、self、anchor 不冷却；importance 高不覆盖显式 opt-in 要求。规则若与用户策略有偏差，须先确认后改设计稿。
+
+## D. 验收（先造红样本）
+1. allowed-once 对唯一 proposal 放行；拒绝/取消/unavailable/no open turn 拒绝。
+2. 票据伪造、重放、过期、换节点/body/hash/session/actor 和并发双消费均拒绝；合法票据只消费一次并可审计读回。
+3. user_confirm 是缺省；未显式设置 AI 不自动放行。AI 每条独立审计；日志写失败阻断；环境 reviewer/channel/override 不能绕闸。
+4. 搜索/注入/read 不写 adoption；显式 adopt 写一次，重复 operation_id 幂等；未 opt-in 知识永不 cooling。
+5. <7 日不冷，恰好 7 日边界明确，>7 日 dry-run 不改库、apply 可逆冷却；非法时钟/坏账本不误冷；新 adopt reheat。
+6. default/off/warn/enforce、受保护节点 override、contextual→knowledge promotion 覆盖；proof/ledger/grant 正路径保留。
+7. broker IPC 权限/跨平台、Python 全回归、TS build/test、discipline/cogmap/workspace-index/publish-artifact/python-tests 门禁全绿才可 PR；不合并、不打 tag、不发布。
+
+## E. 未决依赖
+- 需核对当前 DSH 插件能否 optional inject approval service；现有 inject 仅 tools。
+- 需选定 Python 跨进程可信票据通道与密钥供给；普通 MCP JSON-RPC 参数不可作为可信通道。应优先 host-local broker/带 ACL 的 named pipe 或 Unix domain socket，测试权限、重放与并发原子消费。
+- 需约定 adoption ledger 与现有 node schema 的 usage_type 字段，以及冷却任务调度、租约和回滚策略。
+- 公开 PR/issue 不得暴露用户私有内容、机器路径、凭据。
+
+## 不适用条件
+不适用于 contextual 普通写入、搜索/访问次数、未 opt-in knowledge、对外发送/发版/跨系统批准、删除记忆或改写已有知识正文。自然语言“同意”、MDCG_REVIEWERS、工具 schema 确认字段、检索/注入次数均不得当可信票据或 adopted event。
