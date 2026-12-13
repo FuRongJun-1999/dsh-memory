@@ -43,8 +43,8 @@ def main():
 
     try:
         os.environ["MDCG_WRITE_GATE"] = "off"
-        os.environ.pop("MDCG_REVIEW_CHANNELS", None)
-        os.environ.pop("MDCG_REVIEWERS", None)
+        os.environ["MDCG_REVIEW_CHANNELS"] = "hive,subagent"
+        os.environ["MDCG_REVIEWERS"] = "reflect"
         os.environ.pop("MDCG_REVIEW_DUAL_CHECK", None)
         cg = MdCGSecure(root, principal=_principal("issue1107"))
         cg.add("protected-1107", _BODY + "\\n旧正文", layer="contextual",
@@ -61,12 +61,23 @@ def main():
         pid2 = cg.propose("protected-1107", _BODY + "\\n新正文",
                           layer="knowledge", tags=["issue1107"],
                           sensitivity="internal", dedup_key="issue1107-override")
-        got = cg.review_decide(pid2, "accept", reason="显式授权", override=True)
+        blocked_override = False
+        try:
+            cg.review_decide(pid2, "accept", reason="显式授权", override=True)
+        except AccessDenied:
+            blocked_override = True
         node = cg.get("protected-1107")
-        check("1107 accept override=True 成功", bool(got.get("ok")), got)
-        check("1107 受保护节点成功升到 knowledge",
-              bool(node) and node.get("frontmatter", {}).get("layer") == "knowledge",
+        check("1113 override 不能替代 knowledge 真实复核", blocked_override)
+        check("1113 被拒后仍不升到 knowledge",
+              bool(node) and node.get("frontmatter", {}).get("layer") == "contextual",
               node)
+        # General gate=off must not turn off the knowledge policy for an ordinary write either.
+        direct_blocked = False
+        try:
+            cg.add("ordinary-knowledge-1113", _BODY, layer="knowledge", importance=0.5)
+        except AccessDenied:
+            direct_blocked = True
+        check("1113 全局 off 不能关闭普通 knowledge 复核", direct_blocked)
         cg.close()
 
         verdict = writegate.decide_write(
@@ -75,7 +86,7 @@ def main():
         check("1108 缺 reviewers 判定 require_review",
               verdict.get("decision") == "require_review", verdict)
         check("1108 reason 明确写复核凭据", "复核凭据" in verdict.get("reason", ""), verdict)
-        check("1108 reason 指出 MDCG_REVIEWERS", "MDCG_REVIEWERS" in verdict.get("reason", ""), verdict)
+        check("1108 reason 说明 MDCG_REVIEWERS 只是能力声明", "MDCG_REVIEWERS 仅是能力声明" in verdict.get("reason", ""), verdict)
         p = _principal("issue1108")
         os.environ["MDCG_WRITE_GATE"] = "enforce"
         os.environ["MDCG_REVIEW_CHANNELS"] = "hive,subagent"

@@ -378,14 +378,14 @@ def _test_sec03_private_domain_cache_and_flag(tmp: str) -> None:
     cg = MdCGSecure(root)
     try:
         cg.add("priv_dom_cache_1", "SECCACHE_TOKEN_8811 私密内容",
-               layer="knowledge", tags=[M.PRIVATE_DOMAIN_TAG])
+               layer="contextual", tags=[M.PRIVATE_DOMAIN_TAG])
         cg.add("normal_cache_1", "SECCACHE_TOKEN_8811 公开内容",
-               layer="knowledge", tags=["公开"])
+               layer="contextual", tags=["公开"])
         cg.add("theory_priv_1", "智能系统定义 私密理论笔记",
-               layer="knowledge", tags=["理论真源", M.PRIVATE_DOMAIN_TAG],
+               layer="contextual", tags=["理论真源", M.PRIVATE_DOMAIN_TAG],
                aliases=["智能系统定义"])
         cg.add("theory_pub_1", "智能系统定义 公开理论真源",
-               layer="knowledge", tags=["理论真源"],
+               layer="contextual", tags=["理论真源"],
                aliases=["智能系统定义"])
         cg.flush()
 

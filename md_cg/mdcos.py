@@ -9108,7 +9108,10 @@ class MdCGSecure(MdCGOS):
                     return self._resolve_write_reviewers(node_id, raw_reviewers, target_layer)
 
                 _reviewers = reviewers_for_layer(layer)
-            self.principal.require_layer_write(layer, sens, reviewers=_reviewers)
+            # Knowledge is a protected destination: the generic off switch must not
+            # bypass its review policy, whether this is a promotion or a new write.
+            _force_review_gate = str(layer or '').lower() == 'knowledge'
+            self.principal.require_layer_write(layer, sens, reviewers=_reviewers, force_enforce=_force_review_gate)
             self._attribution(kw, sens)
             # B2（2026-09-30）：`sens` 是归一后的落盘值，`sensitivity` 才是调用方
             # 的**原始声明**（None=未声明）。两者必须分别下传——库层 `_write_node`

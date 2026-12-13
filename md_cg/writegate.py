@@ -212,7 +212,7 @@ def decide_write(layer, reviewers=None, channels=None, mode=None, environ=None):
     if gap:
         return {"decision": "require_review", "tier": tier, "mode": m, "missing": gap,
                 "reason": "该层缺 " + "/".join(gap)
-                           + " 复核凭据（令牌验签 或 MDCG_REVIEWERS 声明）；"
+                           + " 复核凭据（令牌验签 或 MDCG_REVIEWERS 仅是能力声明）；"
                            + "所需复核单元为 " + "/".join(need)}
     return {"decision": "allow", "tier": tier, "mode": m, "missing": [], "reason": "复核齐备"}
 

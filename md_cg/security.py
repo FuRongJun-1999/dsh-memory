@@ -295,7 +295,7 @@ class Principal:
                 f"写入敏感度 {sensitivity} 超出 clearance {self.clearance}")
 
 # 生效条件：先要求 self.require_write(sensitivity) 未抛异常；随后将形参 layer 为假值（None/空串）时按 "knowledge" 处理，并要求 self.allows_layer(layer) 为 True；最后按 MDCG_WRITE_GATE 三档过**分层写入严格度闸**（writegate）：off 零介入放行、warn 记录并放行、enforce 对 deny/require_review 抛 AccessDenied。
-    def require_layer_write(self, layer: str, sensitivity: str, reviewers=None, *, skip_gate: bool = False):
+    def require_layer_write(self, layer: str, sensitivity: str, reviewers=None, *, skip_gate: bool = False, force_enforce: bool = False):
         """写层校验：密级 + 层白名单 + **分层复核闸**（2026-10-27 使用者裁定）。
 
         分层严格度（writegate.LAYER_TIERS）：情景/目标/未解/负记忆 = 0 档
@@ -303,8 +303,8 @@ class Principal:
         结构 = 2 档（反思 + 验证）；自我/锚点 = 3 档（反思 + 验证 + 人工裁定）。
         理由：自我人格偏移与失忆是毁灭性的，宁可拒写。
 
-        reviewers 为本次写入已取得的复核单元（缺省取环境声明 MDCG_REVIEWERS），
-        只在闸启用（warn/enforce）时有意义；off 档完全不介入，行为与历史逐位相同。
+        reviewers 为本次写入已取得且经验证的复核单元；MDCG_REVIEWERS 仅作能力声明，不是证据。
+        通常只在闸启用（warn/enforce）时有意义；knowledge 层及其晋升可由调用方 force_enforce 强制执行，不受全局 off 影响。
 
         **skip_gate（issue #709 连带发现，2026-10-28）**：只给**不落记忆盘**的入队动作用
         （当前唯一调用方＝`MdCGSecure.propose`）。理由：propose 只把候选写进 inbox、
@@ -322,7 +322,7 @@ class Principal:
                 f"（可写层 {list(self.layers_allow) if self.layers_allow is not None else '不限'}）")
         if skip_gate:
             return None
-        _wg_verdict = self._write_gate_verdict(layer, reviewers)
+        _wg_verdict = self._write_gate_verdict(layer, reviewers, force_enforce=force_enforce)
         if _wg_verdict and _wg_verdict.get("decision") in ("deny", "require_review"):
             if _wg_verdict.get("mode") == "enforce":
                 raise AccessDenied(
@@ -330,20 +330,21 @@ class Principal:
                     hint=("这是 2026-10-27 使用者裁定的写入模型：无复核通道时只可写情景层；"
                           "知识/结构/自我层依次需要反思、验证与人工裁定。可：①补齐复核单元后重试；"
                           "②设置 MDCG_REVIEW_CHANNELS 声明可用通道（hive/subagent/team）；"
-                          "③设置 MDCG_REVIEWERS=reflect,verify,human 声明复核单元名单；"
+                          "③knowledge 层须通过 review API 提供真实 proof/ledger/grant；MDCG_REVIEWERS 仅表示可用能力，不是复核凭据；"
                           "④由使用者显式把 MDCG_WRITE_GATE 降为 warn/off。"))
 
-# 生效条件：layer 传入、reviewers 缺省时从环境 MDCG_REVIEWERS 解析（逗号分隔）；闸为 off 时返回 None（零介入），否则返回 writegate.decide_write 的判定字典并在 warn 档把「本该复核却未过」写进 stderr 一次。
-    def _write_gate_verdict(self, layer, reviewers=None):
-        """分层写入严格度闸的内部单点（off 返回 None，调用方据此零介入）。"""
+# 生效条件：layer 传入；reviewers 缺省视为空凭据（MDCG_REVIEWERS 仅能力声明）；mode=off 且非 force_enforce 时返回 None，否则返回 writegate.decide_write 的判定字典；warn 档记录「本该复核却未过」。
+    def _write_gate_verdict(self, layer, reviewers=None, *, force_enforce: bool = False):
+        """分层写入严格度闸单点；force_enforce 用于不可由全局 off 关闭的知识审核策略。"""
         import os as _os
         from . import writegate as _wg
-        mode = _wg.gate_mode(_os.environ)
-        if mode == "off":
+        mode = "enforce" if force_enforce else _wg.gate_mode(_os.environ)
+        if mode == "off" and not force_enforce:
             return None
         if reviewers is None:
-            raw = str(_os.environ.get("MDCG_REVIEWERS") or "")
-            reviewers = tuple(x.strip().lower() for x in raw.split(",") if x.strip())
+            # MDCG_REVIEWERS is a capability declaration, never review evidence.
+            # Evidence must arrive through verified proof, ledger, or grant.
+            reviewers = ()
         verdict = _wg.decide_write(layer, reviewers=reviewers, mode=mode)
         if mode == "warn" and verdict.get("decision") in ("deny", "require_review"):
             # issue #708：既要 stderr（宿主愿意转发时实时可见），更要**进程内计数**
