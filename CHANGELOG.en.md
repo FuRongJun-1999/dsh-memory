@@ -8,10 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
+- #1113/#1121: knowledge writes now accept only verified review evidence (signed tokens/ledger/grant); `MDCG_REVIEWERS` is a capability declaration. A protected `contextual→knowledge` promotion rejects token-only proof plus `override` and requires non-token proof, a verifiable review ledger or a trusted grant; `MDCG_WRITE_GATE=off` no longer disables the promotion gate. Known limit: under `enforce`, persona/self writes need a real human proof; use `warn` until the host-local ticket broker exists.
+- #1130: harden the npm package, isolate the Hive version check, and document interpreter/tool selection.
+- #1132: harden the npm package and Gemini tool schemas.
+- #1133: add the read-only `md_cg/search_cli.py` (keyword/tag recall, `--k`/`--json`) with read-only guards and order parity.
+
+
 - Expanded the tutorial with a memory-lifecycle flowchart, daily hot-tier maintenance, weekly knowledge extraction, person trees, work memory, chat/work separation, and a definition of knowledge; clarified the source-tree versus npm install boundary.
 - Completed the English copy of the minimal UI: the `EN` dictionary grows from 26 to 380 entries and now covers the setup, import, approval and tool screens. Dynamic text that embeds a number or role mid-sentence (`N 条`, `可写 · role`, `特征 N 条`, the approval-receipt tail) is rendered by a pattern table. The localization root moves from `.shell` to `body`, so the confirm dialog, the detail dialog and the toast are translated too, and fixed labels marked `data-i18n-ui` can opt out of an ancestor skip selector (for example the memory-layer badge inside `.row-meta`). `test/ui-locale.test.ts` now asserts that EN covers every RU source key.
 
-## [0.12.0] - Unreleased
+## [0.12.0] - 2026-12-07
 
 > #1097 and #1105 are out of scope; the #1095 reporter-environment root cause still needs same-parameter reproduction.
 

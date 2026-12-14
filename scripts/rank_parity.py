@@ -91,11 +91,11 @@ QUERIES = [
 
 def build_cogmap(root, dataset=None):
     """建库：dataset 给定读数据集 nodes，否则用内建合成语料。"""
-    from md_cg.mdcos import MdCGSecure
-    from md_cg.security import Principal
-    cg = MdCGSecure(os.path.join(root, "graph"), principal=Principal(
-        actor="parity", clearance="secret", can_write=True,
-        role="designer", auth_mode="test"))
+    from md_cg.mdcos import MdCGOS
+    # 2026-12-14：对拍语料只造样本/只做检索，不承担知识晋升审批；用无安全闸的
+    # MdCGOS，避免把部署侧（或默认 enforce）的写闸策略带进基准构建
+    # （#1121 后 MDCG_REVIEWERS 声明不再作为放行凭据）。
+    cg = MdCGOS(os.path.join(root, "graph"))
     if dataset:
         for nd in dataset["nodes"]:
             cg.add(nd["id"],
@@ -136,11 +136,11 @@ def python_topk(root, queries, k=5):
     打分口径取自 `pin_python_score_mode()` 注入的模块级 `mdcg.SCORE_MODE`
     （CH-1：本函数**不自带**口径开关，吃的是那个单点注入的值）。
     """
-    from md_cg.mdcos import MdCGSecure
-    from md_cg.security import Principal
-    cg = MdCGSecure(os.path.join(root, "graph"), principal=Principal(
-        actor="parity", clearance="secret", can_write=True,
-        role="designer", auth_mode="test"))
+    from md_cg.mdcos import MdCGOS
+    # 2026-12-14：对拍语料只造样本/只做检索，不承担知识晋升审批；用无安全闸的
+    # MdCGOS，避免把部署侧（或默认 enforce）的写闸策略带进基准构建
+    # （#1121 后 MDCG_REVIEWERS 声明不再作为放行凭据）。
+    cg = MdCGOS(os.path.join(root, "graph"))
     out = {}
     for q in queries:
         results, _meta = cg.search_rrf(q, k=k)

@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
+- #1113/#1121：knowledge 写闸只认真实复核证据（验签令牌/台账/授权），`MDCG_REVIEWERS` 仅作能力声明；受保护 `contextual→knowledge` 升层拒绝「仅验签令牌 + override」，需非令牌 proof、可核验 review ledger 或受信 grant；`MDCG_WRITE_GATE=off` 不再关闭知识晋升闸。已知限制：`enforce` 下 persona/self 层写入需真实 human proof，host-local ticket broker 未实现前可用 `warn`。
+- #1130：npm 包加固，隔离 Hive 版本检查，文档补充解释器与工具选择。
+- #1132：加固 npm 包与 Gemini 工具 schema。
+- #1133：新增只读 `md_cg/search_cli.py`（关键词/标签召回、`--k`/`--json`），附只读守卫与顺序对拍。
+
+
 - 常驻自净和 MCP 手动巡检（`sweep`、`run`）默认使用 45 秒协作式预算，显式 `max_seconds=0` 仍表示不限时。词法联想和线性查重逐项检查时间，已开始的图遍历、索引同步、读写或校准批次可能超时。手动去污染支持显式预算，截断时返回 `ok=false`。
 - `cg(op=sustain, action=status)` 的 `scrub` 摘要分别记录完整、截断和异常轮，保留实际检查数。`partial_streak` 记录连续截断轮数，连续两轮起通过 `next_action` 提示调整抽样量或预算。
 - 首次使用页在缺少 Python 探测结果时提示重试，解释器不可用时先提示修复 Python 环境。
@@ -15,7 +23,7 @@
 - 教程补齐记忆生命周期流程图、每日热层整理、每周知识提取、人物树、工作记忆、聊天/工作分舱与知识定义；明确源码树维护脚本与 npm 装机面的边界。
 - 极简 UI 的英文文案补齐：`EN` 字典由 26 条扩到 380 条，覆盖设置、导入、审批、工具台等页；`N 条`、`可写 · 角色`、`特征 N 条`、待审批回执尾句这类「数字/角色插在句中」的动态文案改由模式表补译。本地化根节点从 `.shell` 改为 `body`，确认框、详情框和 toast 不再漏翻；带 `data-i18n-ui` 的固定标签可越过祖先跳选（如 `.row-meta` 里的记忆层徽标）。`test/ui-locale.test.ts` 增加 EN 与 RU 源键逐条对齐的断言。
 
-## [0.12.0] - 未发布
+## [0.12.0] - 2026-12-07
 
 > #1097、#1105 不在本次范围；#1095 报告者环境根因仍待同参复现。
 
