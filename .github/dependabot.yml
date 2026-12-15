@@ -18,6 +18,11 @@ updates:
     ignore:
       - dependency-name: "@deepseek-ai/cordis"
       - dependency-name: "@deepseek-ai/schemastery"
+      # 2026-12-15（PR #1139）：dsh-* 0.3.0-alpha.1 需要 cordis ~4.2.0-alpha.4，而宿主仍钉
+      # cordis 4.0.5（上面已禁止自动升）。dependabot 生成的锁会缺 cordis/cosmokit → npm ci
+      # EUSAGE。暂停 dsh-* 的 minor 升级（保留 patch）；宿主放宽约束后人工评估放开。
+      - dependency-name: "@deepseek-ai/dsh-*"
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
