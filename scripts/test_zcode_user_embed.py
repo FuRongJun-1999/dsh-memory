@@ -229,9 +229,10 @@ def _battery(vd, home, cg, live, old_form):
         "R1 missing 记录 field=「全文」", (r or {}).get("missing"))
 
     # —— M1 改一条声明表行 ——
-    m1 = live.replace("按工作纪律第18条: 工作区索引优先",
-                      "按工作纪律第18条（手改探针）: 工作区索引优先", 1)
-    _ok(m1 != live, "M1 前提：声明表第 18 行在场且已改", "")
+    _m1_row = re.search(r"按工作纪律第\d+条[^|\n]*", live)
+    m1 = (live.replace(_m1_row.group(0), _m1_row.group(0) + "（手改探针）", 1)
+          if _m1_row else live)
+    _ok(m1 != live, "M1 前提：声明表行在场且已改", "")
     _write_home_artifact(home, m1)
     r, rc, raw = _verify(vd, home, cg)
     _ok(bool(r) and r.get("ok") is False, "M1 改一条声明表行 → 红", raw[-250:])
@@ -257,9 +258,10 @@ def _battery(vd, home, cg, live, old_form):
         "M3 删指向字面量 → 红（指向面 pointer_target ＋ 全文检）", _keys(r))
 
     # —— M4 删一段正文 ——
-    victim = "其它工作目录不受本段约束。"
-    m4 = live.replace(victim, "")
-    _ok(victim in live and m4 != live, "M4 前提：待删正文段在场且已删", victim)
+    _vl = next((ln for ln in live.splitlines() if "灵枢仓库" in ln), "")
+    victim = _vl.split("——", 1)[0]
+    m4 = live.replace(victim, "", 1)
+    _ok(bool(victim) and victim in live and m4 != live, "M4 前提：待删正文段在场且已删", victim)
     _write_home_artifact(home, m4)
     r, rc, raw = _verify(vd, home, cg)
     _ok(bool(r) and r.get("ok") is False and _keys(r) == ["render_match"],

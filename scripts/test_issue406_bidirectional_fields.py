@@ -132,8 +132,18 @@ try:
     # 对照：破坏方向（删字段）必须仍红 —— 证明修复没有把原方向弄丢
     _p = os.path.join(_tree, _PROD.replace("/", os.sep))
     _bak = io.open(_p, encoding="utf-8", newline="").read()
+    _probe = None
+    for _n in V.R.nodes_of(V.R.load_source(_tree)):
+        for _k in V.FIELD_ORDER:
+            _v = V.field_value(_n, _k)
+            if _v and V.norm(_v) == _v and _v in _bak:
+                _probe = _v
+                break
+        if _probe:
+            break
+    assert _probe, "A04 前提：真源字段值在产物中命中"
     with io.open(_p, "w", encoding="utf-8", newline="") as f:
-        f.write(_bak.replace("识别项目级别", "识别项目级别X"))
+        f.write(_bak.replace(_probe, _probe + "X", 1))
     _rc, _out, _ = _verify(_tree, _cg)
     with io.open(_p, "w", encoding="utf-8", newline="") as f:
         f.write(_bak)
