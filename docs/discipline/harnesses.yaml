@@ -83,21 +83,10 @@ targets:
       严格 {{variable}} 插值 ⇒ 正文禁含裸 {{ 。
     # 端差异与落地边界 → 注入 compact 模板的 %%PREAMBLE%%（模板保持通用，差异留在矩阵）
     preamble: |-
-      【本端（DSH）与其它端的差异】
-      - 记忆通路：插件内建 cg / stg 两个基元（与 MCP 服务同名，无前缀）（tools = core），即正文纪律中的 cg / stg——同一服务，勿因名字不同而猜测；其余能力经 cg(op=…) / stg(op=…) 分发，op 为必填参数（漏传会被参数签名推导兜底并标记 op_derived）。
-      - 注入时机：本段在系统提示 order=0（DEPLOYMENT_PERSONA_PREFIX），每轮都在；codebuddy / zcode 端是会话起始一次性注入全文。
-      - 自动记忆：本端有 session hook，默认自动转录用户消息（assistant / tool 默认关）。
-        故第 16 条在本端只补核心结论（内容／原因／位置／验证结论），不复述对话流水——否则与自动转录重复、稀释检索。
-        CodeBuddy 端无会话 hook，其自动记忆改由第 16 条显式归档驱动；两端落地方式不同，勿照搬。
+      【本端（DSH）】
+      - 记忆工具：cg / stg 两个基元，op 必填（cg(op=…) / stg(op=…)）。
+      - 本段每轮注入；改纪律走 真源 → scripts/render_discipline.py → scripts/verify_discipline.py。
 
-      【仓库结构与公开边界（第 9 / 14 条落地用）】
-      - 仓库按 harness 分目录：dsh/ · codebuddy/ · zcode/ · codex/；共享层（md_cg/ · docs/ · scripts/）在仓库根。
-      - 根目录 AGENTS.md 是本地私有件（.gitignore，含运维注记）；公开产物是 codebuddy/CODEBUDDY.md 与 zcode/AGENTS.md。
-      - 公开仓 = GitHub FuRongJun-1999/dsh-memory；私有运行时 = AEIS。含敏感／隐私内容只写 AEIS，不进公开仓。
-
-      【纪律本体的维护链路】
-      - 真源 docs/工作纪律_认知图条目_v1.1.json → scripts/render_discipline.py → 各端产物 → scripts/verify_discipline.py 守漂移。
-      - 改纪律 = 改真源 → 重渲染（--write）→ 过校验（漂移即非零退出）；禁止手改本段（下次渲染会覆盖）。
 
   codebuddy:
     enabled: true
@@ -212,10 +201,9 @@ targets:
       复制到项目根即生效。MCP 通路模板见 claude/mcp.json.example（项目级 .mcp.json）。
     preamble: |-
       【本端（Claude Code）与其它端的差异】
-      - 记忆通路：MCP server「mdcg」（项目级 .mcp.json 或 claude mcp add 配置，tools = kernel 面 cg/stg）；
-        其余能力经 cg(op=…) / stg(op=…) 分发。
-      - 注入时机：本段在会话起始一次性注入全文（CLAUDE.md）；DSH 端是每轮都在的 compact 系统提示。
-      - 自动记忆：本端无会话 hook 自动转录，记忆沉淀由第 16 条显式归档驱动（与 CodeBuddy / Codex 端同构）。
+      - 记忆通路：MCP server「mdcg」的 cg / stg 基元，op 必填。
+      - 注入时机：会话起始一次性注入全文。
+
 
   # —— 插件生态形态（新增）：纪律不再靠复制注入文件，而是随插件 skills/ 分发 ——
   claude-code-plugin-skill:

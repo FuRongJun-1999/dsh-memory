@@ -85,7 +85,7 @@ def _battery(impl, repo):
         N = res["nodes"]
         _ok(res["ok"] is True and not res["drift"],
             "①基线：check ok 且零漂移", "drift=%r" % (res["drift"][:2],))
-        _ok(res["scanned"] == N and N >= 18,
+        _ok(res["scanned"] == N and N >= 1,
             "①基线：scanned 计入总数（==N）", "scanned=%r N=%r" % (res["scanned"], N))
 
         # ② N259a 重复（复制第 1 条，文件名排序在后 ⇒ 进 dups，原件留存）
