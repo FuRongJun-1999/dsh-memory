@@ -110,11 +110,12 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
       const origin = req.headers.origin;
       const host = req.headers.host;
       const isDecision = path === '/plugins/lingshu/setup/decide';
-      // 不把缺失的 Origin 当作审批同源；桌面代理若剥离它，应从浏览器操作。
-      if (isDecision && (typeof origin !== 'string' || !origin.trim())) {
-        return reply(res, 403, { error: '审批需要保留来源（Origin）；请从已登录的 DSH 浏览器界面重试。' });
-      }
-      let originOk = !isDecision && (!origin || origin === 'dsh-app://app');
+      // DSH Desktop 的 forwardWebRequest 会剥离 Origin。对审批路由，缺失
+      // Origin 不再单独拒绝：connection.admit + 页面 CSRF 凭证仍是必要条件，
+      // 而 Sec-Fetch-Site=cross-site 继续拒绝真正的跨站请求。这样桌面端的
+      // 已认证页面可以完成审批，又不会把 Origin 缺失变成无 CSRF 的放行。
+      const missingOrigin = typeof origin !== 'string' || !origin.trim();
+      let originOk = missingOrigin || (!isDecision && origin === 'dsh-app://app');
       if (!originOk) {
         try {
           const url = new URL(origin);
