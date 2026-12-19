@@ -21,7 +21,7 @@ test('A5 /meta 提供包版本，且与 package.json 一致（生产者—消费
   const app = readFileSync(new URL('../ui/minimal/payload/web/app.js', import.meta.url), 'utf8')
   assert.match(app, /meta\.version/)
 })
-test('A6 来源矩阵：配置和导入保留桌面兼容，审批要求同源 HTTP(S) 来源', async () => {
+test('A6 来源矩阵：配置、导入和桌面审批保留 CSRF 防护', async () => {
   const importCalls: any[] = []
   const workflow = {
     snapshot: () => ({ choice: null }), page: () => ({ items: [], next: null, total: 0 }),
@@ -44,13 +44,16 @@ test('A6 来源矩阵：配置和导入保留桌面兼容，审批要求同源 H
   // ② 有效 CSRF + 缺 Origin：import 只入队（不走 execute）
   assert.equal((await request(h, 'setup/import', { format: 'text', text: 'x' }, json)).code, 200)
   assert.equal(importCalls.at(-1)[0], 'submit')
-  // ③ 有效 CSRF + 缺 Origin：decide 一律拒绝，且理由指向 Origin
-  const denied = await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true }, json)
-  assert.equal(denied.code, 403)
-  assert.match(String(denied.data.error), /Origin/)
-  // ④ 即便宿主已接受请求，审批仍校验普通浏览器来源。配置保留桌面代理兼容。
+  assert.equal((await request(h, 'setup/import', { format: 'text', text: 'x' }, { 'content-type': 'application/json' })).code, 403)
+  assert.equal((await request(h, 'setup/clear', { confirm: true }, { ...json, 'x-lingshu-csrf': 'wrong' })).code, 403)
+  const decision = { id: 'a', decision: 'approve', ack: true }
+  assert.equal((await request(h, 'setup/decide', decision, json)).code, 200)
+  assert.equal((await request(h, 'setup/decide', decision, { 'content-type': 'application/json' })).code, 403)
+  assert.equal((await request(h, 'setup/decide', decision, { ...json, 'x-lingshu-csrf': 'wrong' })).code, 403)
+  assert.equal((await request(h, 'setup/decide', decision, { ...json, 'sec-fetch-site': 'cross-site' })).code, 403)
+  // ④ dsh-app://app 仍只对非审批设置接口兼容；审批由 CSRF 保护
   assert.equal((await request(h, 'setup/configure', body, { ...json, origin: 'dsh-app://app' })).code, 200)
-  assert.equal((await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true },
+  assert.equal((await request(h, 'setup/decide', decision,
     { ...json, origin: 'dsh-app://app' })).code, 403)
   // ⑤ 同 host 的 http(s) 同源：decide 放行
   const ok = await request(h, 'setup/decide', { id: 'a', decision: 'approve', ack: true },
@@ -77,14 +80,17 @@ test('配置和审批接口遵守 admission、同源、CSRF、确认；不接受
  assert.equal((await request(h,'setup/configure',body,headers)).code,200)
  assert.deepEqual(written[0],body.choice)
  const decision={id:'abc',decision:'approve',ack:true,actor:'client-claim'}
- const {'origin':_origin,...missingOrigin}=headers
- for(const origin of [undefined,'','null','http://different.invalid']) {
-   assert.equal((await request(h,'setup/decide',decision,{...missingOrigin,origin})).code,403)
- }
- assert.equal((await request(h,'setup/decide',{...decision,decision:'reject'},missingOrigin)).code,403)
- assert.equal((await request(h,'setup/decide',decision,{...headers,'sec-fetch-site':'cross-site'})).code,403)
- assert.equal(written.length,1)
- assert.equal((await request(h,'setup/decide',decision,headers)).code,200)
- assert.equal(written[1][3],'authenticated-host-session')
+  const {'origin':_origin,...missingOrigin}=headers
+  for(const origin of [undefined,'']) {
+    assert.equal((await request(h,'setup/decide',decision,{...missingOrigin,origin})).code,200)
+  }
+  for(const origin of ['null','http://different.invalid']) {
+    assert.equal((await request(h,'setup/decide',decision,{...missingOrigin,origin})).code,403)
+  }
+  assert.equal((await request(h,'setup/decide',decision,{...headers,'sec-fetch-site':'cross-site'})).code,403)
+  assert.equal((await request(h,'setup/decide',decision,{...missingOrigin,'sec-fetch-site':'cross-site'})).code,403)
+  assert.equal(written.length,3)
+  assert.equal((await request(h,'setup/decide',decision,headers)).code,200)
+  assert.equal(written[3][3],'authenticated-host-session')
  assert.equal((await request(h,'setup/preview',{format:'text'},headers)).code,503)
 })
