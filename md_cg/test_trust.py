@@ -260,6 +260,15 @@ def main():
        ["mem_a", "code_b"], "多引用去重保序提取")
     eq(nodefile.dep_refs("@code_3552109b6163"), ["code_3552109b6163"],
        "行首 @ 命中（左侧非标识符字符即可）")
+    eq(nodefile.dep_refs("fork 自 @beihaizb/dsh-notebook"), [],
+        "GitHub owner/repo 署名不误判为节点依赖")
+    eq(nodefile.dep_refs("@owner/repo 与 @alice"), [],
+        "普通 @提及和 owner/repo 不误判为节点依赖")
+    eq(nodefile.dep_refs("依赖 @mem_1789810001 与 @rev_note_r1"),
+        ["mem_1789810001", "rev_note_r1"],
+        "通用节点命名空间仍可提取")
+    eq(nodefile.dep_refs("@mem_x/foo"), [],
+        "节点引用不能从带路径的 token 中截取前缀")
     eq(nodefile.dep_refs("无"), [], "哨兵值提取为空列表")
     g1 = writepipe._gate_deps({"cg": cg, "nid": "mem_x1",
                                "a": {"content": ccg("x", [A]),
@@ -278,6 +287,7 @@ def main():
                                "a": {"content": "# 功能名：x\n# 子功能：依赖 @mem_ghost\n"},
                                "verdict": {}})
     eq((g3 or {}).get("error"), "E050", "显式 @ 声明却无字段→E050 硬拒")
+    ok("@mem_ghost" in (g3 or {}).get("hint", ""), "E050 hint 回带误认的引用 token")
     ok((g3 or {}).get("committed") is False, "硬拒体 committed=False")
     g3b = writepipe._gate_deps({"cg": cg, "nid": "mem_x3b",
                                 "a": {"content": "# 功能名：x\n# 子功能：依赖某物\n"},

@@ -1114,10 +1114,14 @@ def _gate_deps(ctx):
         return None
     deps = trust.as_deps(a.get("depends_on"))
     if not deps:
+        refs = nodefile.dep_refs(nodefile.ccg_field_value(
+            a.get("content") or "", "子功能") or "")
         return {"ok": False, "id": ctx["nid"], "committed": False,
                 "gate": "deps", "error": "E050",
                 "verdict": ctx.get("verdict"),
                 "hint": ("依赖声明缺失（E050）：正文以 " + nodefile.DEP_REF_MARK
+                          + "显式识别到引用 " + ", ".join("@" + r for r in refs[:5])
+                          + "；正文以 " + nodefile.DEP_REF_MARK
                          + "<节点 id> 显式声明了跨节点依赖（「# 子功能：」行），"
                            "但 depends_on 未给出可解析目标。依赖必须是**可解析的字段**"
                            "（形如 depends_on=[\"<被依赖节点 id>\"]），不能只是散文——"
