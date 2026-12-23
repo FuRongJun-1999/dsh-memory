@@ -2,7 +2,7 @@
 
 [中文](README.md) · [1.0.6.dev12 prerelease](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6.dev12) · [Engineering source](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/8bff18b1569c6d140838b8544bf329b94f2889e4) · [Report a problem](https://github.com/FuRongJun-1999/dsh-memory/issues)
 
-Lingshu gives AI agents local memory with sources, revisions and independent review. Legacy Markdown files are readable, searchable and easy to compare with ordinary tools. Managed imports preserve the original bytes of approved items in `managed.sqlite3`. They start as unverified references and stay out of automatic recall until reviewed. The personal workspace uses a separate `journal.json`. Keep the original files and a backup.
+Lingshu gives AI agents local memory with sources, revisions and independent review. Legacy Markdown files are readable, searchable and easy to compare with ordinary tools. In the dev12 download, managed imports preserve the original bytes of approved items in `managed.sqlite3`. They start as unverified references and stay out of automatic recall until reviewed. The personal workspace uses a separate `journal.json`. Keep the original files and a backup.
 
 Start with the Windows x64 portable ZIP in an empty directory or install the Python wheel in a new Python 3.11+ virtual environment. Verify [the manifest and your download](INSTALL.md) before running. The automatic GitHub source archives contain only portal files.
 
@@ -18,7 +18,9 @@ This unsigned local preview stores plaintext. Use the practice workspace first. 
 
 Send code contributions to [the engineering repository](https://github.com/FuRongJun-1999/dsh-lingshu-memory). Never post message content, personal data, tokens or private logs.
 
-**Engineering update**　[Managed search tests](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/4f16bd57a6b574bac19a8c792fe9dc7e3f907b23/docs/MANAGED_SEARCH.md) cover 10,000 and 100,000 synthetic records. Looking up an early receipt number among 100,000 records on Windows took 5.07 ms at the median, down from 84.98 ms. The database grew by about 14% in the standard test. The dev12 downloads predate this optimization.
+**Engineering build 1.0.6.dev13** stores original text and corrections in separate Markdown files under `originals/`. SQLite manages indexing and revisions. Use the workbench for corrections. Direct file edits trigger integrity errors. Follow the [upgrade guide](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b38031d3790db2ac377590fd7f60e1ff700a2a07/docs/MARKDOWN_ORIGINALS.md) on an offline copy of an existing 1.0 workspace. The dev12 downloads above still use the previous format.
+
+The [index tests](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/4f16bd57a6b574bac19a8c792fe9dc7e3f907b23/docs/MANAGED_SEARCH.md) and [file storage comparison](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b38031d3790db2ac377590fd7f60e1ff700a2a07/docs/MARKDOWN_ORIGINALS.md#同机对照) used 10,000 and 100,000 synthetic records. With the same search algorithm on Windows, median lookup time for an early receipt among 100,000 records rose from 5.13 to 5.22 ms. A 20-result query rose from 3.58 to 5.59 ms. Check allocated disk space on a small sample before migrating many short files.
 
 ## Historical local evaluations
 

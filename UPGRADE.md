@@ -6,6 +6,8 @@
 
 安装程序不会移动原件，数据迁入也不自动建立读写资格。先记录旧程序版本、运行目录、授权版本和最后一次写入回执。停止相关写入后，完整备份配置与资料目录，独立核对文件数、大小、摘要和可读性。密钥另行妥善保存。不能停写或无法确认备份一致时，只试用合成资料。
 
+下表按门户下载版 dev12 说明。若要转换成工程版 dev13 的独立原件，请先看表后的升级步骤。
+
 | 现状 | 验证副本上的下一步 | 停止条件 |
 | --- | --- | --- |
 | 0.12.x Markdown 库 | 按[受管旧件迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/MANAGED_IMPORT.md)从冻结副本盘点，明确所属主体、范围与许可，预演后按批确认、复核及演练回退 | 受保护、身份不明或证据冲突的记录按规则暂缓，不能靠改原件绕过 |
@@ -13,6 +15,14 @@
 | 受管 `managed.sqlite3` | 备份完整目录和授权，按[授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/LOCAL_ACCESS.md)复核持有人、主体、执行人和复核人，再用[受管工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/MANAGED_MEMORY.md)验收 | 缺少既有签发材料或权限变化不明时暂停，勿重建覆盖 |
 | 早期 1.0 影子库 | 用[冻结迁入工具](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/SINGLE_JOURNAL.md)处理符合条件的摘录，需完整 Git 历史 | 旧 `--root` 停用。不能全量转换，不支持的资料留在旧库 |
 | 无法辨认 | 先按[反馈说明](CONTRIBUTING.md)描述布局 | 不初始化原目录，不上传私有资料 |
+
+### 已有 1.0 资料转为独立 Markdown 原件
+
+工程版 `1.0.6.dev13` 能只读查阅原格式的个人库和受管库。写入前，用工程版 Python 包在停写副本上执行[预演、转换和复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b38031d3790db2ac377590fd7f60e1ff700a2a07/docs/MARKDOWN_ORIGINALS.md)。上方下载版 dev12 不含这些命令。
+
+1. 使用独立的工作副本，保留完整原目录和旧程序。先在目标磁盘试一小批。10 万条短记录的 Windows 测试中，重建索引后数据库和原件的文件分配量约为 660 MiB，内联基线约为 276 MiB。另需备份和事务日志空间。
+2. 选择 `originals personal` 或 `originals managed`，依次执行 `plan`、`apply`、`verify`。后两步带上预演给出的同一摘要。受管库三步均需既有维护权。复验只检查存储转换，保留原有核准状态。
+3. 同时保留原件、数据库、清单和授权。原件和检索列含明文，限制整个目录的访问。订正需经工作台，直接编辑文件会破坏完整性。旧程序不能继续写入新格式。
 
 ## 2　查证后再切换
 

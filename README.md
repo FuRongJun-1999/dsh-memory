@@ -25,9 +25,11 @@
 
 比如，助手记得「周四交付」，你想知道这是谁说的、后来有没有改期。可以先查原话，再按版本查看订正和复核依据。受管账户把能否查阅与能否当作已核准依据分开。获准迁入的旧记录默认标为「未验证」，只有核准过的当前版本才有资格参加自动调阅。
 
-旧版把记忆写成 **Markdown 原文**。用普通编辑器就能读，用文件搜索能找到原话，保留两份备份就能逐行比对。1.0 的[受管迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/MANAGED_IMPORT.md)会在 `managed.sqlite3` 中保留获准旧件的原始字节，方便按权限回查。个人画布另用 `journal.json`。请保留原始 Markdown 和独立备份。
+**当前下载版 dev12**　0.12.x 的 Markdown 原文可以用普通编辑器查看。dev12 的[受管迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8bff18b1569c6d140838b8544bf329b94f2889e4/docs/MANAGED_IMPORT.md)会在 `managed.sqlite3` 中保留获准旧件的原始字节，方便按权限回查。个人画布另用 `journal.json`。请保留原始 Markdown 和独立备份。
 
-**工程进展**　[受管账户检索实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/4f16bd57a6b574bac19a8c792fe9dc7e3f907b23/docs/MANAGED_SEARCH.md)比较了 1 万和 10 万条合成记忆。Windows 下从 10 万条中找早期单号，查询中位数从 84.98 降至 5.07 毫秒，常规样本的库文件增大约 14%。这项优化尚未进入 dev12 下载包。
+**工程版 1.0.6.dev13**　个人库和受管库都恢复了独立的 **Markdown 原件**。在 `originals/` 里能找到原话和历次订正，SQLite 管理索引与版本。请通过工作台订正，直接编辑文件会触发完整性检查。已有 1.0 资料请按[升级说明](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b38031d3790db2ac377590fd7f60e1ff700a2a07/docs/MARKDOWN_ORIGINALS.md)在停写副本上预演和复验。此改动尚未进入上方下载包。
+
+[受管索引](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/4f16bd57a6b574bac19a8c792fe9dc7e3f907b23/docs/MANAGED_SEARCH.md)和[独立原件](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b38031d3790db2ac377590fd7f60e1ff700a2a07/docs/MARKDOWN_ORIGINALS.md#同机对照)先后用 1 万和 10 万条合成记忆实测。固定索引算法后，Windows 10 万条查单号的中位耗时由 5.13 增至 5.22 毫秒，取 20 条由 3.58 增至 5.59 毫秒。大量短文件会占用更多磁盘空间，迁移前请先用一小批估算。
 
 ## 历史对话测评
 
