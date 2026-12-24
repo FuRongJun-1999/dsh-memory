@@ -2,6 +2,8 @@
 
 [返回门户](README.md) · [发布附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6) · [升级和回退](UPGRADE.md)
 
+安装完成后，用[雨天见面的图解练习](FIRST_MEMORY.md)试一次保存、重开、改期和查回旧版。
+
 ## 先确认包的用途
 
 [查看这次变化、测评条件与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.md) · [已有资料先在停写副本上升级](UPGRADE.md)

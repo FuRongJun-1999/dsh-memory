@@ -1,53 +1,79 @@
-# 灵枢记忆 LINGSHU · 官方门户
+<h1 align="center">灵枢记忆 · LINGSHU</h1>
 
-**为 AI Agent 提供可追溯、可复核的本地长期记忆，建立可信的自我。** 在日记里看经历，在图书馆里整理知识与技能，在联系人里查人物和约定。从一张图找回一件事，核对原文、来源与版本。
+<p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
 
-[下载 1.0.6 本机版](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6)　·　[安装与校验](INSTALL.md)　·　[旧用户升级](UPGRADE.md)　·　[反馈问题](https://github.com/FuRongJun-1999/dsh-memory/issues)　·　[English](README.en.md)
+<p align="center">
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6">下载 1.0.6</a> ·
+  <a href="FIRST_MEMORY.md">图解教程</a> ·
+  <a href="#两份答卷">实测</a> ·
+  <a href="UPGRADE.md">升级</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-| 你想做什么 | 从这里开始 |
-| --- | --- |
-| 在 Windows 上体验画布 | [下载便携版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu-1.0.6-windows-x64.zip)，核对摘要、解压，先试练习库 |
-| Python、Codex 或 DSH 接入 | [下载 Python 包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu_memory-1.0.6-py3-none-any.whl)，按[安装说明](INSTALL.md)选入口 |
-| 通过 npm 试接 DSH | [安装 1.0.6 插件](INSTALL.md#dsh-npm) · 选 `next` 或精确版本，在独立环境核验。首次发布保留 `latest` 为 0.12.1 |
-| 继续使用 0.12.x | [查看旧版源码与使用说明](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) · [查阅旧版研究](RESEARCH.md) |
-| 参与开发 | [1.0 工程仓库](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [开发与反馈分工](CONTRIBUTING.md) |
+## 换个聊天窗口，还能接着聊
 
-> **单人本机使用，资料明文保存，安装包未签名。** 安装不会自动接管旧库、签发权限或切换 DSH。请在独立空目录试用。GitHub 自动生成的 Source code 下载只包含门户文件，程序源码见[对应工程提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/198f41360990bdced69743f642f21a92891c2af7)。
+<a href="https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/images/lingshu-moonlight-covenant-poster.png"><img align="right" src="images/moonlight.jpg" width="178" alt="旧版纪念海报《月下契约》"></a>
 
-![灵枢个人工作台中的虚构练习资料，三个部件关联到事项和原文](https://raw.githubusercontent.com/FuRongJun-1999/dsh-lingshu-memory/198f41360990bdced69743f642f21a92891c2af7/docs/memory-atlas.png)
+昨晚你跟她说，「我累的时候，想先有人听我说完。」
 
-## 先试三件小事
+今天开了个新窗口。她很热心，一口气给了你五条建议。你看了半天，还是得从头解释。
 
-1. 打开[记忆全景](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MEMORY_ATLAS.md)，选「周报交接」，看同一事项来自哪些记录。
-2. 打开一条结论，核对它引用的原文，再看修改前的版本。只有来源线索的内容仍要单独复核。
-3. 需要管理不同身份时，先看[本机授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/LOCAL_ACCESS.md)。个人工作台与受管账户使用独立目录。
+**灵枢让你挑出想留下的那句话，存在自己的电脑上。** 下次聊天，接好灵枢的 AI 可以回头找原话。你也能打开它看一眼，知道她记住了什么。
 
-## 怎样核对一条记忆
+后来你又补了一句，「可要是我问你怎么办，就直接给我建议吧。」
 
-比如，助手记得「周四交付」，你想知道这是谁说的、后来有没有改期。可以先查原话，再按版本查看订正和复核依据。受管账户把能否查阅与能否当作已核准依据分开。获准迁入的旧记录默认标为「未验证」，只有核准过的当前版本才有资格参加自动调阅。
+这两句话都值得留下。只记住第一句，她可能在你最需要帮忙时一声不吭。只记住第二句，她又会忘了，有时候你只是想说说话。
 
-**1.0.6 的原文在哪里？** 个人库与受管账户分开存放。每份原文和订正都写成独立的 **Markdown 文件**，SQLite 管理版本、索引和回执。个人库另有 `journal.json` 发布清单。请通过工作台订正，直接编辑原件会触发完整性检查。请按明文保护整个目录，包含数据库和索引。
+**信任从一句「你还记得我是怎么说的吗？」开始。** 她的名字、你们习惯的称呼、想一直保留的约定，都可以写下来。你能翻出原文，看到这句话是谁说的、什么时候说的，后来又有了哪些变化。
 
-**从旧版升级**　使用 dev12 或更早 1.0 版本时，先停写并完整备份，再在独立副本上按[升级说明](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MARKDOWN_ORIGINALS.md)预演、转存和复验。0.12.x 的 Markdown 原件另走[受管旧件迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MANAGED_IMPORT.md)，不向旧程序交回已转换的目录。
+<br clear="right">
 
-**让下一个接手人也会核对。** 试试 `lingshu1 skill find "盘点时累计和新增该如何对账"`。灵枢能取回方法与依据，用 [evidence-v1](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/EVIDENCE_SKILL.md) 对照时间、动作主体、单位和结果类型。遇到重复实绩只算一次，遇到冲突则保留出处并暂缓。自由叙述仍可能需要人或宿主整理成可核对的字段。
+## 先记一件小事
 
-[受管索引](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MANAGED_SEARCH.md)和[独立原件](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MARKDOWN_ORIGINALS.md#同机对照)先后用 1 万和 10 万条合成记忆实测。固定索引算法后，Windows 10 万条查单号的中位耗时由 5.13 增至 5.22 毫秒，取 20 条由 3.58 增至 5.59 毫秒。大量短文件会占用更多磁盘空间，迁移前请先用一小批估算。
+[下载 Windows 便携版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu-1.0.6-windows-x64.zip) · [核对下载文件](INSTALL.md) · **[跟着图解，记下第一次约定](FIRST_MEMORY.md)**
 
-## 中英文历史测评
+> 小夏说，「周六下午三点，在图书馆南门等。下雨就去一楼大厅。」
+>
+> 第二天，三点改成了四点。周六下起雨来，你该在几点、去哪儿等她？
 
-[测量方法和边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.md#怎样读中英文成绩)　以下均是研发期间的公开题库本地记录。没有用本机版默认设置重答全卷。
+打开工作台，先试「进入练习」。想亲手记下这个约定，再到「新建资料库」下点「选择空文件夹」。[图解教程](FIRST_MEMORY.md)带你写下原话，关掉再打开，最后把改期前后的两版放在一起看。
 
-| 英文 LongMemEval | 答对 / 全卷 | 适用范围 |
-| --- | ---: | --- |
-| S 全历史 · GPT-6 Luna | **281/500（56.2%）** | 从完整历史中召回，3,200 字符。标记原话齐全 283/479 |
-| Oracle · GPT-6.1 Terra | **483/500（96.6%）** | 题库提供目标会话，5,000 token。原话齐全且答对 462/500（92.4%） |
+| 你想找什么 | 从哪里开始 | 试着问一句 |
+| --- | --- | --- |
+| 一段经历 | [日记](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/PERSON_LIFE.md) | 上次读书会，大家最后在哪儿碰的头？ |
+| 一种做法 | [图书馆](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/EVIDENCE_SKILL.md) | 上次盘点怎样排除了重复报数？ |
+| 一个人和他的约定 | [联系人](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CONTACT_NETWORK.md) | 谁答应复核周报？他和这件事还有什么关系？ |
 
-两卷各有 21 题无逐句标注。Oracle 用过 33 道旧错题改进方案。历史范围、预算与模型不同，不能从两个分数的差值推断某项功能的单独效果。
+**同一件事，有时要拉开三个抽屉。** 看看练习库里的「周报交接」。日记里有对方的回复，联系人里有人答应复核，图书馆里有验收方法。顺着线点开右边的卡片，看看「已读」能不能算「验收通过」。
 
-### 中文对话与查证
+[![工作台实拍。点选周报交接，日记、图书馆和联系人连到同一事项，右侧列出六条原件](images/atlas.png)](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MEMORY_ATLAS.md)
 
-以下是 [Ornn8 公开合成题库](https://github.com/Ornn8/chat-memory-benchmark)的本地全卷记录。题目已用于研发，成绩仅描述当时的配置，未作官方盲测排名。当前源码和下载包的默认配置仍需独立复测。
+## 两份答卷
+
+一个问题是，隔了好些天再问，还能不能答对？另一个问题是，相关对话已经摆在眼前，能不能把几段话合在一起，分清谁做了什么、先后顺序和数量？
+
+以下是**公开题库上的本地研发记录**。两次实验的模型、材料和判分方式不同。题目参与过开发，分数不代表官方排名或下载后默认配置的准确率。
+
+### 中文 · 隔了很久，还记得那句话吗？
+
+![Ornn8 中文 714 题。首测 691 题通过，96.78%。同题复测 690 题通过，96.64%。图中按当天、第 3、15、45 天分组](images/chinese-714.svg)
+
+[Ornn8 中文旧卷](https://github.com/Ornn8/chat-memory-benchmark/tree/0d8cde311a0d095f1e2122241294e6ac90b763e9/datasets/natural-timegrid-20261101-v2)按模拟对话里的时间追问。第 45 天的 167 题里，首测通过 **159** 题，复测通过 **160** 题。只在明确提问时查证，每题连同提示最多 3,200 字符。
+
+同一套材料交给 DeepSeek Flash 重新作答、判分，两轮有 **685 题都通过，18 题都没通过，11 题结果不同**。首轮还出现过一次不恰当披露合成人物私事的情况。记得一件事，和此刻适不适合说出来，需要分开判断。
+
+### 英文 · 给出相关对话，能把事情说清吗？
+
+![LongMemEval Oracle，题库已给出目标会话。500 题答对 483 题，准确率 96.6%。六类题中跨会话整合答对 125/133](images/longmemeval-oracle.svg)
+
+[LongMemEval Oracle](https://github.com/xiaowu0162/LongMemEval/tree/9e0b455f4ef0e2ab8f2e582289761153549043fc) **已由题库给出目标会话**。灵枢从中选材，GPT-6.1 Terra 在最多 5,000 token 的输入里作答，另开会话判分。此处没有测量从全部历史中找出目标会话的能力。
+
+答对 **483/500**。再加一条要求，题库标记的原话必须全部送到模型眼前，同题达成两项的有 **462/500（92.4%）**。有 17 题原话齐全仍答错，另有 21 题没有逐句标注，无法计为原话齐全。改进方案时用过 33 道旧错题。
+
+[查看测量条件与复核方法](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.md#怎样读中英文成绩) · [复算中文分项](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/scripts/replay_trial.py)
+
+<details>
+<summary>另看中文 Ornn8 2.2 的自然对话与成本计分</summary>
 
 | 2.2 sealed1 历史方案 | 总分，按运行顺序列出 | 首轮自然对话原始分 | 首轮主动召回率 |
 | --- | ---: | ---: | ---: |
@@ -59,10 +85,32 @@
 
 每轮包含短对话 1,107 题、长对话 1,077 题、自然对话 536 个探针共 990 轮。总分对三项计入成本后按 25%、25%、50% 加权。主动召回率只看需要回忆的 476 轮，要求提到目标记忆且回应当下问题。宽松联想首轮总分最高，优化材料顺序版在自然对话中想起目标记忆的次数更多。
 
-**旧版 714 题显式查证**　每题连同提示最多 3,200 字符。首轮通过 **691/714（96.78%）**，复测 **690/714（96.64%）**，两轮错题有 18 道重合。首轮出现一次不当披露合成人物私事。旧卷通过率与 2.2 总分不能直接比较。
-
 可查阅[计分分项](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/scripts/replay_trial.py)和[材料复核与重新答题方法](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.dev11.md#测评与复核)。离线复算不调用模型，重新答题和判分会产生费用。
 
-## 为什么有两个仓库
+</details>
 
-这里是灵枢记忆的官方门户，提供版本下载、升级指南、问题反馈和历史入口。原有 Star、议题、标签和下载仍在这里。1.0 的代码、测试与开发 PR 集中在 [dsh-lingshu-memory](https://github.com/FuRongJun-1999/dsh-lingshu-memory)。[旧版源码](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12)保留在 `legacy/0.12`，默认分支 `portal` 只维护用户入口。旧用户无需更换本地分支。
+## 选一种用法
+
+| 我想…… | 下一步 |
+| --- | --- |
+| 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu_memory-1.0.6-py3-none-any.whl) |
+| 让 Codex 续接项目 | [1.0.6 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md) · [工程版经验候选与本机确认](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/59050e36e8bc3e6c5f17cf486fbd503e9b786c50/docs/CODEX_STUDIO.md#经验候选箱)，后者需另装工程源码 |
+| 给 DSH 接入记忆 | [独立环境试装 npm 插件](INSTALL.md#dsh-npm) · 指定 `@furongjun1999/dsh-memory@1.0.6`，仍需 Python 环境、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/LOCAL_ACCESS.md)和宿主确认。发布时使用 `next`，`latest` 保留在 0.12.1 |
+| 已经有旧记忆 | [先备份，在副本上升级](UPGRADE.md) · [0.12 旧版手册](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) · [历史研究](RESEARCH.md) |
+
+**记忆放在哪里？** 每份原文和订正各有一份独立的 Markdown 文件，可以用记事本查看。SQLite 管理索引、版本和回执，个人库另有 `journal.json` 清单。通过工作台修订，直接改原件会触发完整性检查。停写后请备份整个目录。
+
+**谁能看到？** 1.0.6 是未签名的单人本机版，资料明文保存。个人工作台与受管账户分开。工作台不会自动导入聊天。接入外部模型后，调阅的材料可能随请求发送给模型。受管账户获准迁入的旧记录默认未验证，只有核准、可读的当前版本才有资格参加自动调阅。
+
+<details>
+<summary>开发、性能与版本出处</summary>
+
+[受管索引](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MANAGED_SEARCH.md)和[独立原件](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MARKDOWN_ORIGINALS.md#同机对照)先后用 1 万和 10 万条合成记忆实测。固定索引算法后，Windows 10 万条查单号的中位耗时由 5.13 增至 5.22 毫秒，取 20 条由 3.58 增至 5.59 毫秒。大量短文件会占用更多磁盘空间，迁移前请先用一小批估算。
+
+这里是[官方门户](https://github.com/FuRongJun-1999/dsh-memory)，负责教程、下载和反馈。程序源码请取[发布附件中的源码包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu_memory-1.0.6.tar.gz)或[对应工程提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/198f41360990bdced69743f642f21a92891c2af7)。GitHub 自动生成的 Source code 只包含门户文件。
+
+[工程主线](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [开发分工](CONTRIBUTING.md) · [练习内置技能](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/EVIDENCE_SKILL.md)
+
+</details>
+
+[反馈使用问题](https://github.com/FuRongJun-1999/dsh-memory/issues) · 请用虚构例子说明卡在哪一步，别贴真实聊天、密钥或完整配置。

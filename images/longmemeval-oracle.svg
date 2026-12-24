@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 804 548" width="804" height="548" role="img" aria-labelledby="title desc">
+<title id="title">LongMemEval Oracle · 96.6%</title><desc id="desc">按题型列出答对题数和准确率。答对 483 / 500。题库已提供目标会话</desc>
+<rect x="1" y="1" width="802" height="546" rx="18" fill="#f6f8fa" stroke="#d3dce3"/>
+<path d="M18 0H786Q804 0 804 18V156H0V18Q0 0 18 0Z" fill="#132942"/>
+<g fill="none" stroke="#395370"><path d="M427 0Q469 70 413 156M407 0Q460 85 383 156"/><path d="M0 127Q155 154 270 154"/></g>
+<path d="M435 55l3 12 12 3-12 3-3 12-3-12-12-3 12-3Z" fill="#f2ce8f"/>
+<g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<text x="30" y="38" font-size="19" fill="#b1caff" font-weight="600" text-anchor="start">英文   /   500 题</text>
+<text x="30" y="84" font-size="31" fill="white" font-weight="700" text-anchor="start">LongMemEval Oracle</text>
+<text x="30" y="127" font-size="21" fill="#e3e9f3" font-weight="500" text-anchor="start">题库已提供目标会话</text>
+<text x="774" y="84" font-size="65" fill="#ffdc9e" font-weight="700" text-anchor="end">96.6%</text>
+<text x="774" y="126" font-size="22" fill="#ffffff" font-weight="600" text-anchor="end">答对 483 / 500</text>
+<text x="30" y="195" font-size="18" fill="#53677b" font-weight="500" text-anchor="start">题型</text>
+<text x="204" y="195" font-size="18" fill="#53677b" font-weight="500" text-anchor="start">答题准确率</text>
+<text x="623" y="195" font-size="18" fill="#53677b" font-weight="500" text-anchor="end">答对 / 题数</text>
+<text x="774" y="195" font-size="18" fill="#53677b" font-weight="500" text-anchor="end">准确率</text>
+<text x="30" y="237" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">用户原话</text>
+<rect x="204" y="222" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="222" width="279.94" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="237" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">69 / 70</text>
+<text x="774" y="237" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">98.6%</text>
+<text x="30" y="282" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">助手回复</text>
+<rect x="204" y="267" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="267" width="284.00" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="282" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">56 / 56</text>
+<text x="774" y="282" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">100%</text>
+<text x="30" y="327" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">个人偏好</text>
+<rect x="204" y="312" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="312" width="274.53" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="327" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">29 / 30</text>
+<text x="774" y="327" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">96.7%</text>
+<text x="30" y="372" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">知识更新</text>
+<rect x="204" y="357" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="357" width="280.36" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="372" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">77 / 78</text>
+<text x="774" y="372" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">98.7%</text>
+<text x="30" y="417" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">跨会话整合</text>
+<rect x="204" y="402" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="402" width="266.92" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="417" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">125 / 133</text>
+<text x="774" y="417" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">94.0%</text>
+<text x="30" y="462" font-size="21" fill="#15324b" font-weight="600" text-anchor="start">时间推理</text>
+<rect x="204" y="447" width="284" height="15" rx="4" fill="#dbe2ec"/><rect x="204" y="447" width="271.19" height="15" rx="4" fill="#405cb0"/>
+<text x="623" y="462" font-size="21" fill="#15324b" font-weight="600" text-anchor="end">127 / 133</text>
+<text x="774" y="462" font-size="21" fill="#405cb0" font-weight="600" text-anchor="end">95.5%</text>
+<path d="M30 487H774" stroke="#d4dee6"/>
+<text x="30" y="525" font-size="18" fill="#405972" font-weight="500" text-anchor="start">GPT-6.1 Terra    ·    最多 5,000 token</text>
+<text x="774" y="525" font-size="18" fill="#52697e" font-weight="500" text-anchor="end">本地历史实测</text>
+</g></svg>
