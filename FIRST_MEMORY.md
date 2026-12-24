@@ -98,4 +98,6 @@ python -I -B -m lingshu studio --workspace rain-notes --open
 
 **想让助手也能接着聊？** 这次练习验证的是本机保存和查回。助手还需要连接到这份库，并且有权读取「周末读书会」。[Codex 1.0.6 只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md)可把查询固定到这个事项。接好后开新会话，请它查「雨天见面」，回答上面三问并附原件编号。普通查询只给当前版，缺旧版时请回工作台看历史。接入外部模型会将调阅到的内容交给模型。
 
+**下一步，试着让 AI 修提醒。** 假如另一件事也约在三点，你会怎样确认 AI 只改了读书会？[跟着「工作规范」和「设计者视角」做一次只读练习](STARTER_SKILLS.md)。
+
 [如何把一句话加入笔记](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MEMORY_NOTEBOOK.md) · [如何按人和日期整理经历](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/PERSON_LIFE.md) · [接入 DSH 前先看权限与隔离](INSTALL.md#dsh-npm)

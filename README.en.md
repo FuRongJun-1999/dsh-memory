@@ -16,6 +16,8 @@
 
 Lingshu gives AI agents local memory with sources, revisions and independent review. Keep original messages and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts. The personal workspace and managed account use separate directories and permission models. Authorized legacy imports start as unverified references. Automatic recall requires an approved, readable, current version.
 
+**New to coding with AI?** Try the [two starter skills in Chinese](STARTER_SKILLS.md). [Work rules](starter/lingshu-work-rules/SKILL.md) set limits on what the assistant may change. [Designer perspective](starter/lingshu-designer-perspective/SKILL.md) asks it to test its plan against a counterexample. The read-only exercise uses fictional appointments. These are optional instructions for your assistant, separate from the installed app.
+
 Start with the Windows x64 portable ZIP in an empty directory or install the Python wheel in a new Python 3.11+ virtual environment. Verify [the manifest and your download](INSTALL.md) before running. The automatic GitHub source archives contain only portal files.
 
 ```bash

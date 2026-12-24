@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6">下载 1.0.6</a> ·
+  <a href="STARTER_SKILLS.md">新手技能包</a> ·
   <a href="FIRST_MEMORY.md">图解教程</a> ·
   <a href="#两份答卷">实测</a> ·
   <a href="UPGRADE.md">升级</a> ·
@@ -39,6 +40,15 @@
 **信任从一句「你还记得我是怎么说的吗？」开始。** 她的名字、你们习惯的称呼、想一直保留的约定，都可以写下来。你能翻出原文，看到这句话是谁说的、什么时候说的，后来又有了哪些变化。
 
 <br clear="right">
+
+## 第一次让 AI 写代码，推荐这两个技能
+
+你说「读书会从三点改到四点，帮我修一下提醒」。要是 AI 把所有三点都替换掉，连看牙的时间也跟着变了。
+
+- **[工作规范](starter/lingshu-work-rules/SKILL.md)** 是新手的安全护栏。说好只检查，就先不改文件。允许修改后，让它交代改了哪里、怎么验证、怎么撤销。
+- **[设计者视角](starter/lingshu-designer-perspective/SKILL.md)** 让 AI 先反思，再验证。只改读书会，怎么证明没动到别的约定？拿同一时间的牙医预约一试，就能发现问题。
+
+**[打开新手技能包，跟着做一次只读练习](STARTER_SKILLS.md)** · 两份中文指引，复制就能试。文末附旧版完整资料。
 
 ## 先记一件小事
 
