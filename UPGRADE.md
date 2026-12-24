@@ -1,24 +1,26 @@
 # 保留旧资料，分步升级
 
-[安装与核验](INSTALL.md) · [工程迁移计划](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/UPGRADE.md) · [历史版本](RESEARCH.md)
+[安装与核验](INSTALL.md) · [工程迁移计划](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/UPGRADE.md) · [历史版本](RESEARCH.md)
 
 ## 1　分清程序、数据和授权
 
 安装程序不会移动原件，数据迁入也不自动建立读写资格。先记录旧程序版本、运行目录、授权版本和最后一次写入回执。停止相关写入后，完整备份配置与资料目录，独立核对文件数、大小、摘要和可读性。密钥另行妥善保存。不能停写或无法确认备份一致时，只试用合成资料。
 
-下表适用于 1.0.6。个人库和受管库都把原文单独保存在 Markdown，旧 1.0 数据要先在副本转换，再验证写入。
+**从 1.0.6 升级**　保留旧版环境，在新目录安装 1.0.7。已采用 Markdown 的库先复制完整目录并核验，无需重复转换。DSH 需重新准备绑定并确认连接。个人 MCP 默认只读，候选箱需单独启用。
+
+下表适用于 1.0.7。个人库和受管库都把原文单独保存在 Markdown，仍使用内联格式的旧 1.0 数据要先在副本转换，再验证写入。
 
 | 现状 | 验证副本上的下一步 | 停止条件 |
 | --- | --- | --- |
-| 0.12.x Markdown 库 | 按[受管旧件迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MANAGED_IMPORT.md)从冻结副本盘点，明确所属主体、范围与许可，预演后按批确认、复核及演练回退 | 受保护、身份不明或证据冲突的记录按规则暂缓，不能靠改原件绕过 |
+| 0.12.x Markdown 库 | 按[受管旧件迁入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/MANAGED_IMPORT.md)从冻结副本盘点，明确所属主体、范围与许可，预演后按批确认、复核及演练回退 | 受保护、身份不明或证据冲突的记录按规则暂缓，不能靠改原件绕过 |
 | 个人工作台 `journal.json` | 只在停写副本上确认格式。按下文转换和核对条目、版本、撤回与来源，再试写入和重开 | 不把它当作受管账户，不允许两个版本同时写 |
-| 受管 `managed.sqlite3` | 备份完整目录和授权，按[授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/LOCAL_ACCESS.md)复核持有人、主体、执行人和复核人，再用[受管工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MANAGED_MEMORY.md)验收 | 缺少既有签发材料或权限变化不明时暂停，勿重建覆盖 |
-| 早期 1.0 影子库 | 用[冻结迁入工具](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/SINGLE_JOURNAL.md)处理符合条件的摘录，需完整 Git 历史 | 旧 `--root` 停用。不能全量转换，不支持的资料留在旧库 |
+| 受管 `managed.sqlite3` | 备份完整目录和授权，按[授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/LOCAL_ACCESS.md)复核持有人、主体、执行人和复核人，再用[受管工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/MANAGED_MEMORY.md)验收 | 缺少既有签发材料或权限变化不明时暂停，勿重建覆盖 |
+| 早期 1.0 影子库 | 用[冻结迁入工具](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/SINGLE_JOURNAL.md)处理符合条件的摘录，需完整 Git 历史 | 旧 `--root` 停用。不能全量转换，不支持的资料留在旧库 |
 | 无法辨认 | 先按[反馈说明](CONTRIBUTING.md)描述布局 | 不初始化原目录，不上传私有资料 |
 
 ### 已有 1.0 资料转为独立 Markdown 原件
 
-本机版 `1.0.6` 能只读查阅 dev12 的内联格式。写入前，用本版 Python 包在停写副本上执行[预演、转换和复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MARKDOWN_ORIGINALS.md)。早期 dev12 程序不能写入新格式。
+本机版 `1.0.7` 能只读查阅 dev12 的内联格式。写入前，用本版 Python 包在停写副本上执行[预演、转换和复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/MARKDOWN_ORIGINALS.md)。早期 dev12 程序不能写入新格式。
 
 1. 使用独立的工作副本，保留完整原目录和旧程序。先在目标磁盘试一小批。10 万条短记录的 Windows 测试中，重建索引后数据库和原件的文件分配量约为 660 MiB，内联基线约为 276 MiB。另需备份和事务日志空间。
 2. 选择 `originals personal` 或 `originals managed`，依次执行 `plan`、`apply`、`verify`。后两步带上预演给出的同一摘要。受管库三步均需既有维护权。复验只检查存储转换，保留原有核准状态。
@@ -26,13 +28,13 @@
 
 ### 原来通过 npm 安装的用户
 
-同名包的 1.0.6 是主版本升级。需要保留旧工作流时先固定正在使用的准确版本，备份原安装及配置。新建测试项目，按 [npm 试接](INSTALL.md#dsh-npm)安装，不要在现役 profile 里直接升级。新入口没有旧版网页侧栏和 `./client`，原有脚本、授权、记忆资料不会自动转入。先确认 DSH 程序目录和 profile 中同名包的解析结果。两者冲突时，请在另一套干净的宿主中测试。
+同名包的 1.0.7 是主版本升级。需要保留旧工作流时先固定正在使用的准确版本，备份原安装及配置。新建测试项目，按 [npm 试接](INSTALL.md#dsh-npm)安装，不要在现役 profile 里直接升级。新入口没有旧版网页侧栏和 `./client`，原有脚本、授权、记忆资料不会自动转入。先确认 DSH 程序目录和 profile 中同名包的解析结果。两者冲突时，请在另一套干净的宿主中测试。
 
 ## 2　查证后再切换
 
 - 先按[安装页](INSTALL.md)在独立目录核对版本。使用少量已获授权的副本，按旧编号、时间和原文逐项对照，核对读权限、拒绝路径、撤回与重开。
 - 迁入成功的未核准原件可以在获准范围内查证，不能当作已核验事实或自动调阅依据。不能用命中总数替代权限和状态验证。
-- [DSH 试接](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/DSH_INSTALLED.md)先做隔离验证，人类持有人签发与会话连接审批分开。新版工具不承诺兼容旧 `cg`、`stg`，不要混挂两套插件。
+- [DSH 试接](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/DSH_INSTALLED.md)先做隔离验证，人类持有人签发与会话连接审批分开。新版工具不承诺兼容旧 `cg`、`stg`，不要混挂两套插件。
 - 日常切换需要另行决定。在停写窗口核验最终差量、备份与配置，确认只有一个活动写入端，再用隔离测试过的方案启用。观察期内保留旧程序、配置和备份。
 
 ## 3　回退要保住切换后的变化

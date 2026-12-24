@@ -8,7 +8,7 @@
 
 ## 一　先找到自己的抽屉
 
-Windows 用户先[下载 1.0.6](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6)，按[安装说明](INSTALL.md)核对清单与便携包。把压缩包解到独立文件夹，启动「灵枢」。安装包未签名。如果系统提示风险，请先停下核实来源。
+Windows 用户先[下载 1.0.7](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.7)，按[安装说明](INSTALL.md)核对清单与便携包。把压缩包解到独立文件夹，启动「灵枢」。安装包未签名。如果系统提示风险，请先停下核实来源。
 
 **想先看一眼**，点「进入练习」。在左侧选「记忆全景」，在中间选「周报交接」，右侧会列出六条记录。点「核对文件内容」，看完按 Esc 返回。图里的线表示它们属于同一件事，判断是否已经交付还得读原件。
 
@@ -19,7 +19,7 @@ Windows 用户先[下载 1.0.6](https://github.com/FuRongJun-1999/dsh-memory/rel
 <details>
 <summary>用 Python 的人从这里建库</summary>
 
-按[安装说明](INSTALL.md)装好 1.0.6，在同一个虚拟环境和同一个工作目录执行。把 `rain-notes` 换成专用的新目录。第一行只运行一次。
+按[安装说明](INSTALL.md)装好 1.0.7，在同一个虚拟环境和同一个工作目录执行。把 `rain-notes` 换成专用的新目录。第一行只运行一次。
 
 ```bash
 python -I -B -m lingshu init --workspace rain-notes
@@ -100,4 +100,4 @@ python -I -B -m lingshu studio --workspace rain-notes --open
 
 **下一步，试着让 AI 修提醒。** 假如另一件事也约在三点，你会怎样确认 AI 只改了读书会？[跟着「工作规范」和「设计者视角」做一次只读练习](STARTER_SKILLS.md)。
 
-[如何把一句话加入笔记](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/MEMORY_NOTEBOOK.md) · [如何按人和日期整理经历](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/PERSON_LIFE.md) · [接入 DSH 前先看权限与隔离](INSTALL.md#dsh-npm)
+[如何把一句话加入笔记](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/MEMORY_NOTEBOOK.md) · [如何按人和日期整理经历](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/PERSON_LIFE.md) · [接入 DSH 前先看权限与隔离](INSTALL.md#dsh-npm)
