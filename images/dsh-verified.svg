@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="264" height="20" role="img" aria-labelledby="title">
-  <title id="title">灵枢 1.0.6 已通过 DSH 0.2.2-rc.5 隔离验证</title>
-  <rect width="264" height="20" rx="3" fill="#4b5057"/>
-  <path d="M102 0H261Q264 0 264 3V17Q264 20 261 20H102Z" fill="#107767"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="20" role="img" aria-labelledby="title">
+  <title id="title">灵枢 1.0.7 已通过 DSH 0.2.2-rc.5 + 0.3.0-rc.5 隔离验证</title>
+  <rect width="352" height="20" rx="3" fill="#4b5057"/>
+  <path d="M190 0H349Q352 0 352 3V17Q352 20 349 20H190Z" fill="#107767"/>
   <g fill="white" font-family="Verdana, Microsoft YaHei, PingFang SC, sans-serif" font-size="11" text-anchor="middle">
-    <text x="51" y="14">DSH 0.2.2-rc.5</text>
-    <text x="183" y="14">灵枢 1.0.6 · 隔离验证通过</text>
+    <text x="95" y="14">DSH 0.2.2-rc.5 + 0.3.0-rc.5</text>
+    <text x="271" y="14">灵枢 1.0.7 · 隔离验证通过</text>
   </g>
 </svg>
