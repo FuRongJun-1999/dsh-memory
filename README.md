@@ -131,6 +131,7 @@
 | --- | --- |
 | 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu_memory-1.0.6-py3-none-any.whl) |
 | 让其他助手查个人日记 | [通用 MCP 接入和自检](MCP.md) · 宿主需支持启动本机 stdio 进程 |
+| 想让助手提议记住或修订经验 | [工程版 MCP 候选箱](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0a5e9f99b6bbb09682bc2374536e111a4e4ce074/docs/MCP_HOSTS.md) · 助手先查原件、提候选，你在本机看过差异并确认后才进图书馆。需另装工程源码 |
 | 让 Codex 续接项目 | [1.0.6 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md) · [工程版经验候选与本机确认](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/59050e36e8bc3e6c5f17cf486fbd503e9b786c50/docs/CODEX_STUDIO.md#经验候选箱)，后者需另装工程源码 |
 | 给 DSH 接入记忆 | [独立环境试装 npm 插件](INSTALL.md#dsh-npm) · 指定 `@furongjun1999/dsh-memory@1.0.6`，仍需 Python 环境、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/LOCAL_ACCESS.md)和宿主确认。发布时使用 `next`，`latest` 保留在 0.12.1 |
 | 已经有旧记忆 | [先备份，在副本上升级](UPGRADE.md) · [0.12 旧版手册](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) · [历史研究](RESEARCH.md) |
