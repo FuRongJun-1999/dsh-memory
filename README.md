@@ -16,6 +16,8 @@
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6">下载 1.0.6</a> ·
+  <a href="#新手推荐配置">推荐配置</a> ·
+  <a href="MCP.md">接入 MCP</a> ·
   <a href="STARTER_SKILLS.md">新手技能包</a> ·
   <a href="FIRST_MEMORY.md">图解教程</a> ·
   <a href="#两份答卷">实测</a> ·
@@ -41,11 +43,23 @@
 
 <br clear="right">
 
+## 新手推荐配置
+
+**第一次用，先让自己能找回一句话。等你看清它记了什么，再让 AI 来查。**
+
+| 用途 | 推荐配置 | 怎样验收 |
+| --- | --- | --- |
+| 自己记，自己查 | [Windows 便携版或 Python 工作台](INSTALL.md)，新建本机空目录。默认项目 `local`、持有人 `owner`，先用虚构内容 | [记一次雨天的约定](FIRST_MEMORY.md)，关掉重开还能看到改期前后两版 |
+| 让 AI 在新窗口接着聊 | [本机 MCP 只读接入](MCP.md)，先只开放「周末读书会」的日记，单次返回上限 8,192 字节，关闭标题提示 | 问「雨天见面」，能给出四点、一楼大厅和原件编号 |
+| 第一次用 AI 编程 | 给练习项目加[工作规范和设计者视角](STARTER_SKILLS.md)，先试一次只读委托 | 能指出误改风险，还能说清哪些情况没验证 |
+
+灵枢 1.0.6 可以独立当工作台用，也能由支持本机 **MCP 标准输入输出（stdio）** 的助手启动只读服务。[Claude Desktop、VS Code、Codex 配置示例](MCP.md)都能指向同一份个人资料库。外部模型能看到交给它的材料。需要 DSH 受管读写时，另走[账户授权与插件接入](INSTALL.md#dsh-npm)。
+
 ## 第一次让 AI 写代码，推荐这两个技能
 
 你说「读书会从三点改到四点，帮我修一下提醒」。要是 AI 把所有三点都替换掉，连看牙的时间也跟着变了。
 
-- **[工作规范](starter/lingshu-work-rules/SKILL.md)** 是新手的安全护栏。说好只检查，就先不改文件。允许修改后，让它交代改了哪里、怎么验证、怎么撤销。
+- **[工作规范](starter/lingshu-work-rules/SKILL.md)** 是新手的安全护栏。[完整七条工作纪律](starter/lingshu-work-rules/references/work-discipline-v1.1.json)包括中文思考、删除前确认、Python 执行、访谈澄清、理论先行、结论复用和信任优先。
 - **[设计者视角](starter/lingshu-designer-perspective/SKILL.md)** 让 AI 先反思，再验证。只改读书会，怎么证明没动到别的约定？拿同一时间的牙医预约一试，就能发现问题。
 
 **[打开新手技能包，跟着做一次只读练习](STARTER_SKILLS.md)** · 两份中文指引，复制就能试。文末附旧版完整资料。
@@ -116,6 +130,7 @@
 | 我想…… | 下一步 |
 | --- | --- |
 | 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.6/lingshu_memory-1.0.6-py3-none-any.whl) |
+| 让其他助手查个人日记 | [通用 MCP 接入和自检](MCP.md) · 宿主需支持启动本机 stdio 进程 |
 | 让 Codex 续接项目 | [1.0.6 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md) · [工程版经验候选与本机确认](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/59050e36e8bc3e6c5f17cf486fbd503e9b786c50/docs/CODEX_STUDIO.md#经验候选箱)，后者需另装工程源码 |
 | 给 DSH 接入记忆 | [独立环境试装 npm 插件](INSTALL.md#dsh-npm) · 指定 `@furongjun1999/dsh-memory@1.0.6`，仍需 Python 环境、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/LOCAL_ACCESS.md)和宿主确认。发布时使用 `next`，`latest` 保留在 0.12.1 |
 | 已经有旧记忆 | [先备份，在副本上升级](UPGRADE.md) · [0.12 旧版手册](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) · [历史研究](RESEARCH.md) |

@@ -13,6 +13,12 @@
 
 支持 `SKILL.md` 的编程助手也可以按其项目技能说明，分别导入这两个文件所在的目录。保留目录名，避免覆盖已有技能。先在练习项目中确认能找到两项，再点名调用。只想试一次，用复制正文的方式即可。
 
+### 工作规范从哪里来
+
+依据是[《工作纪律》认知图条目 v1.1](starter/lingshu-work-rules/references/work-discipline-v1.1.json)。入门包保留这份完整 JSON，包括原来的 DSH 端和 ZCode 端条件、每条的例外、执行方式与声明。其他助手可由使用者选用文字版。导入整个技能目录时请连同 `references` 子目录一起保留。
+
+七条纪律按情形使用。例如，普通问答不必先做项目设计。用户明确指定并确认过的删除无需重复询问，但动手前仍要核对目标路径。下面的例子只允许分析，不允许修改。
+
 ## 第二步　发出一条只读委托
 
 复制这段话试试。数据都是虚构的。
@@ -51,6 +57,8 @@
 
 这两份是门户整理的中文入门版，属于给编程助手的文字指引。灵枢 1.0.6 的安装包不会自动启用它们，实际权限仍由你和宿主管理。工作台的 [`evidence-v1` 证据核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/EVIDENCE_SKILL.md)是单独的可执行技能。
 
-**旧版完整资料**　[设计者视角元技能及配套资料](https://github.com/FuRongJun-1999/dsh-memory/tree/612d20edf2feaa26648b316ca31af8a639b527c2/skills/skills/designer-perspective) · [AI 编程通用规范 v1.1.2](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/规范/AI编程通用规范.md) · [自检清单](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/规范/AI编程通用规范_自检清单.md)
+**完整工作纪律**　[查看固定版本原件](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/工作纪律_认知图条目_v1.1.json)
+
+**延伸阅读**　[设计者视角元技能及配套资料](https://github.com/FuRongJun-1999/dsh-memory/tree/612d20edf2feaa26648b316ca31af8a639b527c2/skills/skills/designer-perspective) · [AI 编程通用规范 v1.1.2](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/规范/AI编程通用规范.md) · [自检清单](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/规范/AI编程通用规范_自检清单.md)
 
 [回到首页](README.md) · [跟着图解，亲手记一次改约](FIRST_MEMORY.md)

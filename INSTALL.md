@@ -58,7 +58,11 @@ py=.venv-lingshu106/bin/python
 
 版本应显示 `lingshu-memory 1.0.6`。也可以用虚拟环境内的 `lingshu1` 运行，避免同名命令冲突。
 
-## 接入宿主前，先在隔离环境自检
+## 让助手只读一项个人记忆
+
+只要宿主能启动本机 MCP 标准输入输出进程，就可以按[个人库通用接入教程](MCP.md)准备启动参数。教程含 Claude Desktop、VS Code 和 Codex 配置示例。这条路径只需要上面的 Python 环境和可选依赖，无需 DSH、npm 或受管账户。
+
+## 接入 DSH 前，先在隔离环境自检
 
 在上面的 PowerShell 环境安装可选依赖。此步骤需要可信软件源。已安装 DSH 的用户将示例路径替换为包含所需 Node 依赖的 DSH 安装根目录。
 
