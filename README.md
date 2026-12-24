@@ -3,6 +3,18 @@
 <p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
 
 <p align="center">
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6"><img src="https://badgen.net/badge/Lingshu/v1.0.6/107767" height="20" alt="Lingshu 1.0.6" title="Lingshu 1.0.6"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory"><img src="https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=npm%20downloads&amp;color=4E9BF1" height="20" alt="npm 累计下载量，含所有版本" title="npm 累计下载量，含所有版本"></a>
+  <a href="INSTALL.md#dsh-npm"><img src="images/dsh-verified.svg" height="20" alt="灵枢 1.0.6 在 DSH 0.2.2-rc.5 通过隔离验证" title="灵枢 1.0.6 在 DSH 0.2.2-rc.5 通过隔离验证"></a>
+  <br>
+  <a href="https://awesome-dsh-plugin.com/"><img src="https://awesome-dsh-plugin.com/badge.svg" height="20" alt="Awesome DSH Plugin" title="Awesome DSH Plugin"></a>
+  <a href="https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md"><img src="https://badgen.net/badge/Protocol/MCP/406097" height="20" alt="Protocol MCP" title="Protocol MCP"></a>
+  <a href="INSTALL.md"><img src="https://badgen.net/badge/Python/3.11%2B/406097" height="20" alt="Python 3.11+" title="Python 3.11+"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory/v/1.0.6"><img src="https://badgen.net/badge/Node/%3E%3D24.9.0/397850" height="20" alt="DSH 插件需要 Node.js 24.9.0 或更高版本" title="DSH 插件需要 Node.js 24.9.0 或更高版本"></a>
+  <a href="LICENSE"><img src="https://badgen.net/badge/License/MIT/af7014" height="20" alt="License MIT" title="License MIT"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6">下载 1.0.6</a> ·
   <a href="FIRST_MEMORY.md">图解教程</a> ·
   <a href="#两份答卷">实测</a> ·

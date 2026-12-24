@@ -1,5 +1,17 @@
 # Lingshu Memory · Official portal
 
+<p align="center">
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6"><img src="https://badgen.net/badge/Lingshu/v1.0.6/107767" height="20" alt="Lingshu 1.0.6" title="Lingshu 1.0.6"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory"><img src="https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=npm%20downloads&amp;color=4E9BF1" height="20" alt="Cumulative npm downloads across all versions" title="Cumulative npm downloads across all versions"></a>
+  <a href="INSTALL.md#dsh-npm"><img src="https://badgen.net/badge/DSH%200.2.2-rc.5/1.0.6%20isolated%20test%20passed/107767" height="20" alt="Lingshu 1.0.6 passed isolated checks with DSH 0.2.2-rc.5" title="Lingshu 1.0.6 passed isolated checks with DSH 0.2.2-rc.5"></a>
+  <br>
+  <a href="https://awesome-dsh-plugin.com/"><img src="https://awesome-dsh-plugin.com/badge.svg" height="20" alt="Awesome DSH Plugin" title="Awesome DSH Plugin"></a>
+  <a href="https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md"><img src="https://badgen.net/badge/Protocol/MCP/406097" height="20" alt="Protocol MCP" title="Protocol MCP"></a>
+  <a href="INSTALL.md"><img src="https://badgen.net/badge/Python/3.11%2B/406097" height="20" alt="Python 3.11+" title="Python 3.11+"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory/v/1.0.6"><img src="https://badgen.net/badge/Node/%3E%3D24.9.0/397850" height="20" alt="Node.js 24.9.0 or later for the DSH plugin" title="Node.js 24.9.0 or later for the DSH plugin"></a>
+  <a href="LICENSE"><img src="https://badgen.net/badge/License/MIT/af7014" height="20" alt="License MIT" title="License MIT"></a>
+</p>
+
 [中文](README.md) · [First memory walkthrough (中文)](FIRST_MEMORY.md) · [1.0.6 local edition](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6) · [Engineering source](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/198f41360990bdced69743f642f21a92891c2af7) · [Report a problem](https://github.com/FuRongJun-1999/dsh-memory/issues)
 
 Lingshu gives AI agents local memory with sources, revisions and independent review. Keep original messages and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts. The personal workspace and managed account use separate directories and permission models. Authorized legacy imports start as unverified references. Automatic recall requires an approved, readable, current version.
