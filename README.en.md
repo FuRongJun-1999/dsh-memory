@@ -1,8 +1,24 @@
 # Lingshu Memory · Official portal
 
-[中文](README.md) · [1.0.6 local edition](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6) · [Engineering source](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/198f41360990bdced69743f642f21a92891c2af7) · [Report a problem](https://github.com/FuRongJun-1999/dsh-memory/issues)
+<p align="center">
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6"><img src="https://badgen.net/badge/Lingshu/v1.0.6/107767" height="20" alt="Lingshu 1.0.6" title="Lingshu 1.0.6"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory"><img src="https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=npm%20downloads&amp;color=4E9BF1" height="20" alt="Cumulative npm downloads across all versions" title="Cumulative npm downloads across all versions"></a>
+  <a href="INSTALL.md#dsh-npm"><img src="https://badgen.net/badge/DSH%200.2.2-rc.5/1.0.6%20isolated%20test%20passed/107767" height="20" alt="Lingshu 1.0.6 passed isolated checks with DSH 0.2.2-rc.5" title="Lingshu 1.0.6 passed isolated checks with DSH 0.2.2-rc.5"></a>
+  <br>
+  <a href="https://awesome-dsh-plugin.com/"><img src="https://awesome-dsh-plugin.com/badge.svg" height="20" alt="Awesome DSH Plugin" title="Awesome DSH Plugin"></a>
+  <a href="https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md"><img src="https://badgen.net/badge/Protocol/MCP/406097" height="20" alt="Protocol MCP" title="Protocol MCP"></a>
+  <a href="INSTALL.md"><img src="https://badgen.net/badge/Python/3.11%2B/406097" height="20" alt="Python 3.11+" title="Python 3.11+"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory/v/1.0.6"><img src="https://badgen.net/badge/Node/%3E%3D24.9.0/397850" height="20" alt="Node.js 24.9.0 or later for the DSH plugin" title="Node.js 24.9.0 or later for the DSH plugin"></a>
+  <a href="LICENSE"><img src="https://badgen.net/badge/License/MIT/af7014" height="20" alt="License MIT" title="License MIT"></a>
+</p>
+
+[中文](README.md) · [First memory walkthrough (中文)](FIRST_MEMORY.md) · [1.0.6 local edition](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.6) · [Engineering source](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/198f41360990bdced69743f642f21a92891c2af7) · [Report a problem](https://github.com/FuRongJun-1999/dsh-memory/issues)
 
 Lingshu gives AI agents local memory with sources, revisions and independent review. Keep original messages and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts. The personal workspace and managed account use separate directories and permission models. Authorized legacy imports start as unverified references. Automatic recall requires an approved, readable, current version.
+
+**Recommended first setup.** Save one fictional appointment in a local workspace and reopen it. To let an assistant look it up, connect only that event and the diary through [local MCP over stdio](MCP.md) (Chinese guide with JSON examples for Claude Desktop and VS Code, plus Codex TOML instructions). This profile exposes only `recall`, limits each response to 8,192 UTF-8 bytes and leaves title hints off. Remote URL-only clients cannot use it directly.
+
+**New to coding with AI?** Try the [two starter skills in Chinese](STARTER_SKILLS.md). [Work rules](starter/lingshu-work-rules/SKILL.md) cover the [seven original collaboration rules](starter/lingshu-work-rules/references/work-discipline-v1.1.json), including confirmation before deletion. [Designer perspective](starter/lingshu-designer-perspective/SKILL.md) asks it to test its plan against a counterexample. The read-only exercise uses fictional appointments. These are optional instructions for your assistant, separate from the installed app.
 
 Start with the Windows x64 portable ZIP in an empty directory or install the Python wheel in a new Python 3.11+ virtual environment. Verify [the manifest and your download](INSTALL.md) before running. The automatic GitHub source archives contain only portal files.
 
@@ -30,16 +46,18 @@ Use `lingshu1 skill find "inventory balance"` to look up the [built-in verificat
 
 ## Historical local evaluations
 
-| English LongMemEval | Answer accuracy | Inputs |
-| --- | ---: | --- |
-| S, GPT-6 Luna | **281/500 (56.2%)** | Full history retrieval, 3,200 characters. Complete marked turns for 283 of 479 annotated questions |
-| Oracle, GPT-6.1 Terra | **483/500 (96.6%)** | Target sessions supplied, 5,000 tokens. Both complete marked evidence and a correct answer for 462/500 (92.4%) |
+In these local development runs, the team had already seen the questions. The results carry no official rank. They cover different models, inputs and grading methods. The defaults in the download have not been tested on a fresh set.
 
-Each set included 21 questions without turn-level labels. Development reused earlier errors. The models, budgets and available history differed. These [historical runs](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.md) do not establish accuracy for the current defaults.
+| Task | Result | What was available |
+| --- | --- | --- |
+| [Chinese · Ornn8, 714 questions](images/chinese-714.svg) | **691/714 (96.78%)** · repeat **690/714 (96.64%)** | DeepSeek Flash, explicit lookup with up to 3,200 characters including instructions |
+| [English · LongMemEval Oracle](images/longmemeval-oracle.svg) | **483/500 (96.6%)** | GPT-6.1 Terra, up to 5,000 tokens. The benchmark supplied the target sessions |
+
+In Chinese, 685 questions passed twice and 18 failed twice. The first run included one inappropriate disclosure of a synthetic personal detail. For Oracle, 462/500 (92.4%) had both complete marked evidence and a correct answer. Another 17 had complete evidence but a wrong answer, and 21 lacked turn-level labels. The team used 33 previous errors to improve the method. This evaluation covers selection and answering **within supplied sessions**. [Methods and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.md#怎样读中英文成绩)
 
 ### Chinese dialogue and evidence lookup
 
-These runs used public synthetic [Ornn8](https://github.com/Ornn8/chat-memory-benchmark) data during development. They carry no official rank. The current defaults still need a fresh evaluation.
+The [Ornn8 2.2](https://github.com/Ornn8/chat-memory-benchmark) totals below are cost-adjusted scores, not percentages.
 
 | Historical 2.2 sealed1 setting | Total scores in run order | First run, raw natural dialogue | First run, proactive recall |
 | --- | ---: | ---: | ---: |
@@ -50,7 +68,5 @@ These runs used public synthetic [Ornn8](https://github.com/Ornn8/chat-memory-be
 | Early baseline | 52.803542 | 55.14 | 143/476 (30.04%) |
 
 Each run covered 1,107 short and 1,077 long questions plus 536 natural probes over 990 turns. The total weights the three cost-adjusted scores at 25%, 25% and 50%. Proactive recall counts responses that addressed the question and recalled the target on the 476 turns that called for it.
-
-**Legacy explicit lookup, 714 questions.** Each prompt was limited to 3,200 characters including instructions. The two runs passed **691/714 (96.78%)** and **690/714 (96.64%)**, with 18 errors in common. The first run inappropriately disclosed a synthetic personal detail once. These pass rates have different units from the 2.2 scores.
 
 See the [component scores](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/scripts/replay_trial.py) and [replay instructions](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/RELEASE_NOTES_1.0.6.dev11.md#测评与复核).

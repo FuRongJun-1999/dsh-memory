@@ -1,0 +1,104 @@
+# 让其他 AI 助手查回「雨天见面」
+
+[回到首页](README.md) · [安装与校验](INSTALL.md) · [先照图记一次约定](FIRST_MEMORY.md)
+
+**选连接方式时，找「本地命令」或「stdio」。** 灵枢 1.0.6 的个人工作台可以独立使用。需要让助手查资料时，宿主再启动一个本机 MCP 服务进程。入口叫 `lingshu.codex_mcp`，通过标准输入输出说话。宿主只接受远程网址时，不能直接使用这个入口。工作台的网址只供浏览器使用。
+
+## 一　准备一份只装虚构约定的资料库
+
+1. 按[安装说明](INSTALL.md)核对并安装 1.0.6 的 Python wheel。只用便携工作台记过笔记的人也要为 MCP 准备 Python 3.11+ 环境。已有资料库可以共用，**不要对已有目录再运行初始化**。
+2. 按[图解教程](FIRST_MEMORY.md)保存并改期。选持久资料库，保留默认项目 `local` 和持有人 `owner`。核对部件「日记」、事项「周末读书会」、标题「雨天见面」。临时练习里的内容不会跟着服务启动。
+3. 在下载目录用同一虚拟环境安装 MCP 依赖。下面两组命令按系统选一组。安装依赖可能联网。`[codex]` 是包内的依赖分组名，无需为此另装 Codex。
+
+**Windows · PowerShell**
+
+```powershell
+$Py = ".\.venv-lingshu106\Scripts\python.exe"
+& $Py -I -m pip install ".\lingshu_memory-1.0.6-py3-none-any.whl[codex]"
+& $Py -I -X utf8 -B -m lingshu.codex_mcp --workspace ".\rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
+```
+
+**Linux · Bash**
+
+```bash
+py=.venv-lingshu106/bin/python
+"$py" -I -m pip install "./lingshu_memory-1.0.6-py3-none-any.whl[codex]"
+"$py" -I -X utf8 -B -m lingshu.codex_mcp --workspace "./rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
+```
+
+把 `rain-notes` 路径换成包含 `journal.json` 的资料库文件夹。自定义项目或持有人需另加对应的 `--project` 和 `--owner`。末行只核对资料库、打印 TOML 配置，随后退出，不会替你修改宿主。
+
+## 二　把同一组参数交给宿主
+
+**最省事的做法**是从上一步输出中复制 `command` 与完整的 `args` 数组。TOML 用等号，JSON 用冒号，只替换示例中对应的值。`command` 指向虚拟环境的 Python，`args` 包含资料库绝对路径、事项以及 `--checkpoint` 后的账本摘要。每个参数各占一项，保留原来的引号转义。不要把 `--print-config` 填进服务启动参数。
+
+只选下面对应的一种格式。先备份原配置，已有其他服务就只在对应表中新增 `lingshu_studio`。示例路径和 `REPLACE_WITH_CHECKPOINT` 都是占位符，**用你生成的两个字段整体替换**。配置含本机路径和事项名，留在本机。
+
+### Claude Desktop 等使用 mcpServers 的宿主
+
+通过客户端设置打开 [Claude Desktop 本机配置](https://modelcontextprotocol.io/docs/develop/connect-local-servers)，核对实际使用的 `claude_desktop_config.json`。若设置对所有会话生效，只接虚构练习库。其他助手请先确认采用这个键名。
+
+```json
+{
+  "mcpServers": {
+    "lingshu_studio": {
+      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "args": [
+        "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
+        "--workspace", "C:/Lingshu/rain-notes",
+        "--project", "local", "--owner", "owner", "--event=周末读书会",
+        "--checkpoint", "REPLACE_WITH_CHECKPOINT",
+        "--bytes", "8192", "--parts", "diary"
+      ]
+    }
+  }
+}
+```
+
+### VS Code 项目配置
+
+在自己信任的练习项目中编辑 `.vscode/mcp.json`。保留 `type`，顶层用 `servers`。参见 [VS Code 配置说明](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)。
+
+```json
+{
+  "servers": {
+    "lingshu_studio": {
+      "type": "stdio",
+      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "args": [
+        "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
+        "--workspace", "C:/Lingshu/rain-notes",
+        "--project", "local", "--owner", "owner", "--event=周末读书会",
+        "--checkpoint", "REPLACE_WITH_CHECKPOINT",
+        "--bytes", "8192", "--parts", "diary"
+      ]
+    }
+  }
+}
+```
+
+### Codex 与其他宿主
+
+- **Codex** 可以直接用第一步生成的 TOML，放进受信项目的本机 `.codex/config.toml`。输出含 `required = true`，服务启动失败会影响该项目会话。[项目接入与停用](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/198f41360990bdced69743f642f21a92891c2af7/docs/CODEX_STUDIO.md)
+- **有图形配置表的助手**，新增本地 `stdio` 服务，名称填 `lingshu_studio`，命令填 `command` 的值，参数按 `args` 的顺序逐项填写。宿主若运行在容器或远程机器上，先确认那里能访问所选解释器和练习库。
+- **DSH 受管账户**需要单独的[授权与插件接入](INSTALL.md#dsh-npm)。这里的个人库没有提供多人身份认证。连接外部模型后，调阅内容可能交给模型服务商。
+
+## 三　用三个问题验收
+
+按宿主要求重载配置，确认启动的是自己核对过的程序。新开会话，先看这项服务是否只列出 `recall`，再试下面的委托。
+
+> 请调用 lingshu_studio 的 recall，参数用 `{"queries":["雨天见面"]}`。只按这次返回的原文，告诉我现在下雨去哪里、几点见、她到了没有。附记录编号和修订号。若没有实际调用，请说未核查。
+
+| 看什么 | 通过时能看到什么 |
+| --- | --- |
+| 确实调阅了吗？ | 工具记录里有一次成功的 `recall`。查看 `results` 的状态和 `sources` 里的 `body`、`id`、`revision`。 |
+| 改期和雨天条件还在吗？ | 当前约定是下午四点、一楼大厅。三点的旧约定回工作台查历史。 |
+| 助手有没有猜？ | 原话没说小夏到场，回答应保留未知。 |
+
+**没找到时先排查连接。** 看不到工具，检查解释器、依赖和宿主是否允许启动。调用被拒，核对参数与授权。本例未启用标题提示，空查询会被拒。调用成功但无结果，再核对当前目录、事项、部件和完整标题。摘要不匹配时先查库是否换过或回退过，别直接移除校验。
+
+**停用**时只禁用这一个服务并重启会话。它不能收回已发给模型的内容。修改记录仍由你在工作台完成。
+
+## 验证范围
+
+用 1.0.6 安装包和 Python MCP 客户端在 Windows 本机核对了生成的 TOML 和上面两份 JSON 的启动参数。三种配置都只列出只读的 `recall`。同名的另一事项日记和同事项图书馆条目均未交付。写入、临时更换事项及空查询被拒，查询前后账本摘要一致。测试使用合成数据，未调用模型，未逐一验证各宿主界面或 Linux 安装。
