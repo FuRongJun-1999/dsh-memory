@@ -2,13 +2,13 @@
 
 [回到首页](README.md) · [安装与校验](INSTALL.md) · [先照图记一次约定](FIRST_MEMORY.md)
 
-**选连接方式时，找「本地命令」或「stdio」。** 灵枢 1.0.7 的个人工作台可以独立使用。需要让助手查资料时，宿主再启动一个本机 MCP 服务进程。入口叫 `lingshu.codex_mcp`，通过标准输入输出说话。宿主只接受远程网址时，不能直接使用这个入口。工作台的网址只供浏览器使用。
+**选连接方式时，找「本地命令」或「stdio」。** 灵枢 1.0.8 的个人工作台可以独立使用。需要让助手查资料时，宿主再启动一个本机 MCP 服务进程。入口叫 `lingshu.codex_mcp`，通过标准输入输出说话。宿主只接受远程网址时，不能直接使用这个入口。工作台的网址只供浏览器使用。
 
-**想让助手也能提议写入？** 下方配置只读。1.0.7 的 Python 包已包含候选箱，按文末说明[生成双服务配置](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/MCP_HOSTS.md)，可让支持两项本机服务的助手先查重，再用 `propose_memory` 提议新增或修订一条图书馆经验。启用时明确指定 `--parts library --with-proposals`，需要同时查日记才加入 `diary`。待审稿不参与召回，必须由持有人在本机核对并确认。原有连接不会自动获得提案权。
+**想让助手也能提议写入？** 下方配置只读。1.0.8 的 Python 包已包含候选箱，按文末说明[生成双服务配置](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/e9ca18a8f0e6fa195fef5b22be76cc4627134e77/docs/MCP_HOSTS.md)，可让支持两项本机服务的助手先查重，再用 `propose_memory` 提议新增或修订一条图书馆经验。启用时明确指定 `--parts library --with-proposals`，需要同时查日记才加入 `diary`。待审稿不参与召回，必须由持有人在本机核对并确认。原有连接不会自动获得提案权。
 
 ## 一　准备一份只装虚构约定的资料库
 
-1. 按[安装说明](INSTALL.md)核对并安装 1.0.7 的 Python wheel。只用便携工作台记过笔记的人也要为 MCP 准备 Python 3.11+ 环境。已有资料库可以共用，**不要对已有目录再运行初始化**。
+1. 按[安装说明](INSTALL.md)核对并安装 1.0.8 的 Python wheel。只用便携工作台记过笔记的人也要为 MCP 准备 Python 3.11+ 环境。已有资料库可以共用，**不要对已有目录再运行初始化**。
 2. 按[图解教程](FIRST_MEMORY.md)保存并改期。选持久资料库，保留默认项目 `local` 和持有人 `owner`。核对部件「日记」、事项「周末读书会」、标题「雨天见面」。临时练习里的内容不会跟着服务启动。
 3. 在下载目录用同一虚拟环境安装 MCP 依赖。下面两组命令按系统选一组。安装依赖可能联网。`[codex]` 是包内的依赖分组名，无需为此另装 Codex。
 
@@ -16,7 +16,7 @@
 
 ```powershell
 $Py = ".\.venv-lingshu106\Scripts\python.exe"
-& $Py -I -m pip install ".\lingshu_memory-1.0.7-py3-none-any.whl[codex]"
+& $Py -I -m pip install ".\lingshu_memory-1.0.8-py3-none-any.whl[codex]"
 & $Py -I -X utf8 -B -m lingshu.codex_mcp --workspace ".\rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
 
@@ -24,7 +24,7 @@ $Py = ".\.venv-lingshu106\Scripts\python.exe"
 
 ```bash
 py=.venv-lingshu106/bin/python
-"$py" -I -m pip install "./lingshu_memory-1.0.7-py3-none-any.whl[codex]"
+"$py" -I -m pip install "./lingshu_memory-1.0.8-py3-none-any.whl[codex]"
 "$py" -I -X utf8 -B -m lingshu.codex_mcp --workspace "./rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
 
@@ -81,7 +81,7 @@ py=.venv-lingshu106/bin/python
 
 ### Codex 与其他宿主
 
-- **Codex** 可以直接用第一步生成的 TOML，放进受信项目的本机 `.codex/config.toml`。输出含 `required = true`，服务启动失败会影响该项目会话。[项目接入与停用](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/CODEX_STUDIO.md)
+- **Codex** 可以直接用第一步生成的 TOML，放进受信项目的本机 `.codex/config.toml`。输出含 `required = true`，服务启动失败会影响该项目会话。[项目接入与停用](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/e9ca18a8f0e6fa195fef5b22be76cc4627134e77/docs/CODEX_STUDIO.md)
 - **有图形配置表的助手**，新增本地 `stdio` 服务，名称填 `lingshu_studio`，命令填 `command` 的值，参数按 `args` 的顺序逐项填写。宿主若运行在容器或远程机器上，先确认那里能访问所选解释器和练习库。
 - **DSH 受管账户**需要单独的[授权与插件接入](INSTALL.md#dsh-npm)。这里的个人库没有提供多人身份认证。连接外部模型后，调阅内容可能交给模型服务商。
 
@@ -108,7 +108,7 @@ py=.venv-lingshu106/bin/python
 <a id="proposals"></a>
 ## 可选练习　请助手把经验放入候选箱
 
-在装好 1.0.7 和 MCP 依赖的练习环境里，用下面的命令生成配置。沿用上文的练习目录和解释器。把输出里的两项服务合入测试配置，同名读取服务只保留一份。VS Code 改用 `--format vscode`，Codex 改用 `--format toml`。
+在装好 1.0.8 和 MCP 依赖的练习环境里，用下面的命令生成配置。沿用上文的练习目录和解释器。把输出里的两项服务合入测试配置，同名读取服务只保留一份。VS Code 改用 `--format vscode`，Codex 改用 `--format toml`。
 
 ```powershell
 & $Py -I -X utf8 -B -m lingshu.codex_mcp --workspace ./rain-notes --event "周末读书会" --parts diary library --bytes 8192 --print-config --format mcpServers --with-proposals

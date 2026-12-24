@@ -55,7 +55,7 @@
 
 确认测试结果后，可以把「更改一项约定时，按事项编号核对，再检查同一时间的其他约定」连同用例和实际读数记下来。下次改期时，先请 AI 找出这条经验，再核对这次是否也有稳定的事项编号。缺了编号，就先确认是哪一项。
 
-这两份是门户整理的中文入门版，属于给编程助手的文字指引。灵枢 1.0.7 的安装包不会自动启用它们，实际权限仍由你和宿主管理。工作台的 [`evidence-v1` 证据核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/89050bb578ae21cb61f1a4d76f708976490ec3f5/docs/EVIDENCE_SKILL.md)是单独的可执行技能。
+这两份是门户整理的中文入门版，属于给编程助手的文字指引。灵枢 1.0.8 的安装包不会自动启用它们，实际权限仍由你和宿主管理。工作台的 [`evidence-v1` 证据核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/e9ca18a8f0e6fa195fef5b22be76cc4627134e77/docs/EVIDENCE_SKILL.md)是单独的可执行技能。
 
 **完整工作纪律**　[查看固定版本原件](https://github.com/FuRongJun-1999/dsh-memory/blob/612d20edf2feaa26648b316ca31af8a639b527c2/docs/工作纪律_认知图条目_v1.1.json)
 
