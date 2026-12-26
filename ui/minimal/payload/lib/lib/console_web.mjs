@@ -64,35 +64,39 @@ export function createConsoleHandler(mdcg, config, assets, getConnection, probeC
   const csrf = randomBytes(32).toString('hex');
   let catalog = null;
   const tools = async () => catalog ?? (catalog = await mdcg.bridge.listTools());
-  return async (req, res) => {
+  return async (req, res, peer) => {
     try {
       const path = new URL(req.url, 'http://localhost').pathname;
-      const connection = connectionOf()
-      if (!connection || typeof connection.admit !== 'function') {
-        // 三态（#699 复核）：not_admit = 服务存在但不提供 admit（服务名撞车/版本不兼容的
-        // 唯一可识别指纹）；not_injected = 探测到该名字下没有 impl；not_ready = 有 impl 但未就绪。
-        // 诊断异常必须可观测（probe_failed），不得默认退回 not_ready 而把「没注入」误报成「未就绪」。
-        let reason = connection ? 'not_admit' : 'not_ready'
-        if (!connection) {
-          try {
-            const p = probeOf ? probeOf() : null
-            if (p && p.any === false) reason = 'not_injected'
-          } catch { reason = 'probe_failed' }
+      // DSH 0.3 的 webServer 在分发前完成路由鉴权，并把 admission.peer 作为第三参传入；
+      // 有 peer 时不再调 connection.admit，避免重复鉴权且不依赖 connection.authentication 的 inject 解析。
+      if (!peer) {
+        const connection = connectionOf()
+        if (!connection || typeof connection.admit !== 'function') {
+          // 三态（#699 复核）：not_admit = 服务存在但不提供 admit（服务名撞车/版本不兼容的
+          // 唯一可识别指纹）；not_injected = 探测到该名字下没有 impl；not_ready = 有 impl 但未就绪。
+          // 诊断异常必须可观测（probe_failed），不得默认退回 not_ready 而把「没注入」误报成「未就绪」。
+          let reason = connection ? 'not_admit' : 'not_ready'
+          if (!connection) {
+            try {
+              const p = probeOf ? probeOf() : null
+              if (p && p.any === false) reason = 'not_injected'
+            } catch { reason = 'probe_failed' }
+          }
+          return reply(res, 503, {
+            error: '宿主鉴权服务尚未就绪，请稍后重试',
+            reason,
+            hint: reason === 'not_injected'
+              ? '本插件看不到 connection 服务（inject 声明/服务名不匹配）；请把本回执贴到 issue #699'
+              : reason === 'not_admit'
+                ? 'connection 服务存在但不提供 admit（服务名撞车/版本不兼容）；请把本回执贴到 issue #699'
+                : reason === 'probe_failed'
+                  ? '诊断探针异常；请把本回执贴到 issue #699'
+                  : '服务已注册但尚未就绪；若持续出现请把本回执贴到 issue #699',
+          })
         }
-        return reply(res, 503, {
-          error: '宿主鉴权服务尚未就绪，请稍后重试',
-          reason,
-          hint: reason === 'not_injected'
-            ? '本插件看不到 connection 服务（inject 声明/服务名不匹配）；请把本回执贴到 issue #699'
-            : reason === 'not_admit'
-              ? 'connection 服务存在但不提供 admit（服务名撞车/版本不兼容）；请把本回执贴到 issue #699'
-              : reason === 'probe_failed'
-                ? '诊断探针异常；请把本回执贴到 issue #699'
-                : '服务已注册但尚未就绪；若持续出现请把本回执贴到 issue #699',
-        })
+        const admission = connection.admit(req);
+        if ('rejection' in admission) return reply(res, admission.rejection, { error: admission.rejection === 401 ? '未登录，请返回 DSH 登录' : '请求来源不可信' });
       }
-      const admission = connection.admit(req);
-      if ('rejection' in admission) return reply(res, admission.rejection, { error: admission.rejection === 401 ? '未登录，请返回 DSH 登录' : '请求来源不可信' });
       if (req.method === 'GET' && assets[path]) {
         const [body, type] = assets[path]; reply(res, 200, typeof body === 'function' ? body() : body, type); return;
       }
