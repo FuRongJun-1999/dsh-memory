@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9">下载 1.0.9</a> ·
+  <a href="GUIDE.md">完整手册</a> ·
   <a href="#新手推荐配置">推荐配置</a> ·
   <a href="MCP.md">接入 MCP</a> ·
   <a href="STARTER_SKILLS.md">新手技能包</a> ·
