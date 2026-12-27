@@ -30,6 +30,23 @@ py=.venv-lingshu106/bin/python
 
 把 `rain-notes` 路径换成包含 `journal.json` 的资料库文件夹。自定义项目或持有人需另加对应的 `--project` 和 `--owner`。末行只核对资料库、打印 TOML 配置，随后退出，不会替你修改宿主。
 
+<a id="config-check"></a>
+### 生成配置失败，先查哪一步？
+
+1.0.9 可能把范围、历史和预算问题合并提示。不要将空输出覆盖到宿主配置。在同一个虚拟环境，用原来的目录、项目、持有人和已核对的锚点检查。下面沿用 Windows 示例，把占位摘要换成原配置值。仅在原先没有锚点时省略最后一项。
+
+```powershell
+& $Py -I -X utf8 -B -m lingshu status --workspace ./rain-notes --project local --owner owner --checkpoint "原配置中的完整摘要"
+```
+
+| 本机返回 | 要做什么 |
+| --- | --- |
+| `scope` | 核对建库时的目录、`--project` 和 `--owner`。切勿重新初始化原库 |
+| `history_changed` 或 `checkpoint` | 先停下，核对目录、备份及历史连续性。保留原锚点，不要删掉它重试或直接改成当前摘要 |
+| 状态通过 | 再检查 `--event`、`--parts`、模式和 `--bytes`。1.0.9 普通查询接受 256 至 65536 个 UTF-8 字节。256 只够通过参数检查，未必能装下所需原件 |
+
+`status` 不检查预算。其他失败先核对本机权限和资料完整性。公开求助时只描述步骤、版本与错误类别，不要贴出路径、摘要、配置和原文。
+
 ## 二　把同一组参数交给宿主
 
 **最省事的做法**是从上一步输出中复制 `command` 与完整的 `args` 数组。TOML 用等号，JSON 用冒号，只替换示例中对应的值。`command` 指向虚拟环境的 Python，`args` 包含资料库绝对路径、事项以及 `--checkpoint` 后的账本摘要。每个参数各占一项，保留原来的引号转义。不要把 `--print-config` 填进服务启动参数。

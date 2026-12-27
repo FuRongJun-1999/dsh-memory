@@ -28,6 +28,14 @@
 - 先预演，再按票迁入和复验。核对原件和来源，分别用获授权和未获授权的会话试查。新归属不补写历史身份，旧件保持未验证，只可查阅参考。
 - 在副本上试撤回一条，再从另一获授权窗口查同一编号，确认无法继续读取。结果不符就停止切换，保留旧环境和回执。
 
+<a id="identity-hold"></a>
+### 有旧会话号，为什么一件都没提名？
+
+看 `draft-self` 输出中的 `candidates.audit_identity`。例如原件头部缺少归属，只有审计行登记了默认租户或写入程序。程序名不证明旧记忆属于哪位用户。即使手填本人清单并加 `--confirm-self`，1.0.9 的预演仍会暂缓，不能用签名人 `author` 代填 `actor`。
+
+- **以后要跨会话读**，先保留冻结副本和暂缓清单。不要改原件、审计或摘要，不要把单会话保管当成中转。
+- **只需单个指定会话查证**，若已独立确认保管责任与读取资格，可按[受限保管步骤](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_IMPORT.md)另做预演。仍须核对保护与冲突。已经保管的旧件不会转交给同主体其他会话，回退也不会释放旧号供再次认领。
+
 ### 已有 1.0 资料转为独立 Markdown 原件
 
 本机版 `1.0.9` 能只读查阅 dev12 的内联格式。写入前，用本版 Python 包在停写副本上执行[预演、转换和复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MARKDOWN_ORIGINALS.md)。早期 dev12 程序不能写入新格式。

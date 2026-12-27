@@ -113,6 +113,31 @@ node ./node_modules/@furongjun1999/dsh-memory/cli.mjs --version
 
 npm 压缩包 SHA-256 为 `73c149b19e8d7ffc89ebad1dba87816c63b83cea00355fdea2ec395b8ee5278f`。它单独分发，不在 GitHub 五件附件清单里。
 
+<a id="dsh-check"></a>
+### 插件已更新，为什么还不能用？
+
+| 卡在哪一步 | 在隔离环境怎么查 |
+| --- | --- |
+| 启用时报 `core_mismatch` | 插件管理器更新了 npm 目录，不会升级配置里 `python` 指向的虚拟环境。保留旧环境，在新版插件目录核验随包 wheel，再用新解释器装齐 `[codex]` 依赖。版本号相同但文件不同也会被拒绝 |
+| 本人模板在启动时报 `invalid_binding` | 核对绑定文件及其摘要。启动专用 DSH 进程时设置 `LINGSHU_DSH_PROFILE`，值须和签发时配置目录的绝对路径逐字一致。不要写入系统全局变量 |
+| 模板已加载但没弹审批卡 | 用未登记、从未恢复的新顶层窗口。来源会话、恢复的旧窗口、分支和委派会话不继承模板。已登记的合格会话另用单独的固定绑定 |
+| 想在统一工作台看助手名下的记录 | `unified` 限持有人本人。另在授权台查看该主体是否已有获准的人类执行会话，用 `managed` 按原权限查阅。不要改个人库所有者来适配 |
+
+在上面的独立 npm 测试项目中，用 PowerShell 逐行操作。令 `$Py` 指向全新 Python 3.11+ 虚拟环境中的解释器绝对路径，`$DshRoot` 指向受信任的 DSH 程序根目录。安装依赖需要可信软件源。
+
+```powershell
+$CLI = (Resolve-Path -LiteralPath './node_modules/@furongjun1999/dsh-memory/cli.mjs').Path
+$Wheel = node $CLI wheel
+if ($LASTEXITCODE -ne 0) { throw "随包核心校验失败" }
+& $Py -I -B -m pip install "$($Wheel)[codex]"
+if ($LASTEXITCODE -ne 0) { throw "安装失败" }
+& $Py -I -B -m pip check
+if ($LASTEXITCODE -ne 0) { throw "依赖不完整" }
+node $CLI check --python $Py --dsh-root $DshRoot
+```
+
+通过后仍要核对宿主配置实际使用的解释器。自检不会替换现役设置。登记时先分清谁是记忆主体、谁来操作、谁签发授权。普通助手选 AI，人类复核助手的记录时保留助手为主体，取消「主体亲自操作」，另填人类执行人。只查阅就不授予写入和复核权。
+
 <a id="history"></a>
 ## 在 DSH 里接着上次的话题
 
