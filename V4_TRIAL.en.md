@@ -8,8 +8,17 @@
 4. In a new chat, ask where the reading group meets when it rains. Work records carry over. Notes restricted to one chat stay there. Other work requires an explicit cross-work lookup. Use **工作身份** to check the match.
 5. **人类批准** is the default. Choose **完全访问** to allow future AI changes directly. Switch back at any time. Pending items still require a decision. Create a separate instance with **另一个人格** for another persona and copy its own configuration.
 
+For assistants with separate fields, choose **按字段复制 · 本地命令**. In DSH 0.3.0-rc.5 web, open **插件**, enable **连接器** if the tab is missing, then choose **连接器** → **添加 MCP 服务器** → **本地命令**. Copy the name and program, then add one row for each of the two arguments. Leave the environment and working directory empty. Save, verify the executable path before confirming, and use **测试连接** in the server settings. No terminal commands are needed.
+
 If tools are missing, check the extracted folder, copy the configuration again and reload. Expect seven tools. If a record is missing, refresh pending items and check its work name and scope. Keep local paths private. An external assistant may transmit data to its provider.
 
-Keep the old application and a complete offline backup. Leave old data in place. To stop the trial, disable its MCP entry, close connected assistants and the workbench, retain both folders, and restart the original setup. Trial changes do not flow back into the previous version. Migration of restricted data and rollback with new changes are still under test.
+The Windows bundle needs no terminal or Python installation. The V4 logical journal limit is 64 MiB. The old default is 32 MiB. Keep the originals, index and backups together. Extract updates into a separate folder. If files are missing or incompatible, extract again or reopen the previous program. To stop a fresh trial, disable its MCP entry, close connected assistants and the workbench, keep both folders and restart the original setup. Separate instances do not sync.
+
+## Optional upgrade and rollback rehearsal
+
+1. Stop all writers. Use only a backed-up synthetic copy. Keep the previous program, data and permissions. Choose **旧版升级与回退**, then **是** and select the stopped copy. Review ownership and counts. Personal records become shared across that persona’s work. Handle each owner separately. Restricted history remains archived and unavailable to ordinary AI recall. Resolve ambiguous ownership and pending reviews in the previous version.
+2. Choose a location outside the copy and confirm the backup. Check `灵枢升级/original` before switching. Use **打开已有记忆** to open `灵枢升级/instance`. Check the records and the default approval mode, then copy the new connection settings. Existing host settings stay unchanged.
+3. To roll back, stop all writers again. Choose **旧版升级与回退**, then **否**. Select the same old copy and the existing `灵枢升级` folder. Confirm the freeze. Use **否** to resume after an interruption.
+4. Verify both outputs before selecting one to continue. Keep `return/complete` for the full V4 history, private notes and pending decisions. Only a consecutive sequence of changes that preserve visibility can return to `return/previous`. Managed data still requires the original permissions. Never write to both copies.
 
 [Public installation guide](INSTALL.md) · [Upgrade guide](UPGRADE.md) · [中文试用指南](V4_TRIAL.md)
