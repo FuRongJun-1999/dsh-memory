@@ -4636,6 +4636,9 @@ class MdCGOS(MdCG):
         返回值：info=False（默认）返回 pid 字符串（保形，存量调用零变化）；
         info=True 返回 {"pid", "dedup", "dup_of", "dup_status"}。
         """
+        # 入队也须满足落盘编号契约。即使命中历史正文，也不能给无效目标返回旧 pid。
+        if not valid_node_id(node_id):
+            raise ValueError("invalid_node_id")
         phash = dedup_key or _sig(content)
         # 有效会话**单一计算点**（2026-10-07 同族补齐）：显式声明优先、否则写归因
         # 三态单点——与 `MdCGSecure._attribution` 的 `kw.setdefault("session",
@@ -9211,6 +9214,9 @@ class MdCGSecure(MdCGOS):
 
 # 生效条件：调用方未声明 sensitivity 时先经 _write_sensitivity 解析出 sens（issue #297：既有节点**继承旧密级**——缺省 confirm 档下提案记录若在入队时就已降成 internal，accept 只会照抄该值，故继承必须发生在这里、不能只补落盘面），再 principal.require_layer_write(kw.get("layer", "knowledge"), sens)（缺省与基类 MdCGOS.propose 的 layer="knowledge" 一致——此前误用 or "contextual" 导致校验层与落盘层错位：knowledge-only 身份被误拒 / contextual-only 身份入队成死提案，2026-09-25 缺陷 #5），再按**既有节点真层真密级**调 protect.require_layer（#346：提案者自己落不了盘的覆写不入队），最后转 super().propose(node_id, content, sensitivity=sens) 并返回其结果。
     def propose(self, node_id: str, content: str, sensitivity: str = None, **kw):
+        # 先验证输入形态，再按编号读取原密级。基类还要保护独立直调。
+        if not valid_node_id(node_id):
+            raise ValueError("invalid_node_id")
         sens = self._write_sensitivity(node_id, sensitivity)
         # issue #709 连带发现（2026-10-28）：propose **不落记忆盘**（只把候选写进 inbox），
         # 却按目标层要求复核单元 ⇒ enforce 下死锁：要写 knowledge 需 reflect、要 reflect

@@ -1172,7 +1172,8 @@ TOOLS = [
         "description": "验证单元：对节点做外部裁决 confirmed/weakened/falsified"
                        "（falsified 会移入 rejected/ 负记忆；受保护节点"
                        " self/anchor 层、protected 标记、importance≥0.7 不可"
-                       "一键证伪删除，需显式 override=true，旧版本自动快照+留痕）。",
+                       "一键证伪删除，需显式 override=true，旧版本自动快照+留痕）。"
+                       "强制复核时，verify 暂无知识层专用凭据入口。",
         "inputSchema": _s("", node_id=_p("string", "节点 id", True),
                           evidence=_p("string", "证据", True),
                           verdict=_p("string", "confirmed|weakened|falsified", True),
@@ -1202,7 +1203,7 @@ TOOLS = [
     },
     {
         "name": "mdcg_propose",
-        "description": "把一个候选记忆放入审核队列（海马体 inbox），等待 review_decide。",
+        "description": "必须提供可落盘的非空节点编号。正文相同默认返回已有 pid，不会更新元数据。等待 review_decide。",
         "inputSchema": _s("", node_id=_p("string", "节点 id", True), content=_p("string", "内容", True),
                           layer=_p("string", "层"), tags=_p("array", "标签"),
                           condition_space=_p("object", "条件空间"),
@@ -1220,8 +1221,9 @@ TOOLS = [
                        "目标需显式 override=true）。"
                        "noop=已评估、判定不改变任何现有记忆：只留痕并关闭提案，"
                        "不落业务节点、不进负记忆（与 reject 的区别是语义而非路径）。"
-                       "redteam.verdict=reject 不落库，转 needs_reapproval，"
-                       "修复后须带递增 round 的 pass 再审批；判据只读不可改。",
+                       "redteam.verdict=reject 或带 issues 的 reject 转 needs_reapproval，"
+                       "须带递增 round 的 pass 再审批。无待改问题的 decision=reject 过闸后才终结。"
+                       "判据只读不可改。",
         "inputSchema": _s("", pid=_p("string", "提案 id", True),
                           decision=_p("string", "accept|reject|edit|merge|noop", True),
                           edits=_p("object", "edit 时的覆盖字段"), merge_into=_p("string", "merge 目标节点 id"),
@@ -1654,7 +1656,8 @@ KERNEL_TOOLS = [
                                  "回指原文/轮次）"),
             verdict=_p("string", "verify 裁决：confirmed|weakened|falsified"
                                  "|superseded（superseded=被新版本取代：不删除、"
-                                 "不动验证态，需同时给 superseded_by）；"
+                                 "不动验证态，需同时给 superseded_by）。"
+                                 "强制复核时，四态均不能借用知识层写入凭据。"
                                  "insight verify：verified|falsified"),
             superseded_by=_p("string", "verify verdict=superseded 时必填："
                                       "取代它的节点 id"),
@@ -1742,7 +1745,7 @@ KERNEL_TOOLS = [
                                      "未变文件（默认否=全量重切，保证不漏召回）；"
                                      "传 sensitivity 覆盖时自动退回全量"),
             reviewed_by=_p("array", "index_doc / review decide 的复核单元或凭据列表。"
-                           "index_doc 对每个章节节点核验，单元名需有复核证据。",
+                           "index_doc 对每个章节节点核验。MCP 仅传单元名不满足双单元复核。",
                            items={"anyOf": [{"type": "string"}, {"type": "object"}]}),
             allow_nested=_p("boolean", "index_code/index_doc：显式允许与已索引根互相嵌套（issue #754）；默认拒绝——同一物理文件会因「相对 root 的 path」不同而生成两套节点"),
             max_nodes=_p("integer", "ref action=check：最多巡检节点数（默认 2000，"
@@ -6907,7 +6910,12 @@ def _dispatch(cg, name, args):
         _ov = _oversize_r2(a.get("node_id") or "", a)   # issue #557 R2：propose 入队前同判
         if _ov:
             return _ov
-        pr = cg.propose(a.get("node_id", ""), a.get("content", ""), info=True,
+        # 保留现有尺寸与字符检查的响应。其他不能落盘的编号在按正文查重前拒绝。
+        from .mdcos import valid_node_id
+        if not valid_node_id(a.get("node_id")):
+            return {"ok": False, "error": "invalid_node_id",
+                    "hint": "请提供有效的非空节点编号。未入队。"}
+        pr = cg.propose(a["node_id"], a.get("content", ""), info=True,
                         layer=a.get("layer") or "knowledge",
                         tags=a.get("tags"), condition_space=a.get("condition_space"),
                         **_proposal_extras(a))

@@ -387,10 +387,12 @@ def main(argv=None):
     sl.add_argument("--rebuild-index", dest="rebuild_index", action="store_true",
                       help="重建索引文件（单向派生自 inbox）")
     sub.add_parser("stats", help="裁决动作统计（含 noop）", parents=[common])
+    review_help = ("此入口不能提交双单元凭据或红队再审批结果。启用 MDCG_REVIEW_DUAL_CHECK=1 "
+                   "时请交独立复核人处理，不能用当前会话自证。")
     for name, help_ in (("accept", "按原样写入落盘"),
                         ("reject", "丢弃（只记裁决）"),
                         ("noop", "已评估、判定不改变现有记忆（只留痕）")):
-        s = sub.add_parser(name, help=help_, parents=[common])
+        s = sub.add_parser(name, help=help_, parents=[common], description=review_help)
         # issue #71：pid 由必填改可选（批量为 --pids-file），两者须给其一。
         s.add_argument("pid", nargs="?", default=None)
         s.add_argument("--pids-file", default=None,
@@ -398,13 +400,13 @@ def main(argv=None):
         s.add_argument("--apply", action="store_true",
                         help="批量：确认执行（缺省为 dry-run 只预览）")
         s.add_argument("--reason", default="", help="裁决理由（进留痕）")
-    s = sub.add_parser("edit", help="修订后写入", parents=[common])
+    s = sub.add_parser("edit", help="修订后写入", parents=[common], description=review_help)
     s.add_argument("pid")
     s.add_argument("--content", required=True)
     s.add_argument("--tags", default=None, help="逗号分隔")
     s.add_argument("--layer", default=None)
     s.add_argument("--reason", default="")
-    s = sub.add_parser("merge", help="合并进已有节点", parents=[common])
+    s = sub.add_parser("merge", help="合并进已有节点", parents=[common], description=review_help)
     s.add_argument("pid")
     s.add_argument("--into", required=True, help="目标节点 id")
     s.add_argument("--reason", default="")

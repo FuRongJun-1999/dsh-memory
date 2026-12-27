@@ -327,11 +327,9 @@ class Principal:
             if _wg_verdict.get("mode") == "enforce":
                 raise AccessDenied(
                     f"写入 {layer} 层被分层复核闸拒绝：{_wg_verdict.get('reason')}",
-                    hint=("这是 2026-10-27 使用者裁定的写入模型：无复核通道时只可写情景层；"
-                          "知识/结构/自我层依次需要反思、验证与人工裁定。可：①补齐复核单元后重试；"
-                          "②设置 MDCG_REVIEW_CHANNELS 声明可用通道（hive/subagent/team）；"
-                          "③knowledge 层须通过 review API 提供真实 proof/ledger/grant；MDCG_REVIEWERS 仅表示可用能力，不是复核凭据；"
-                          "④由使用者显式把 MDCG_WRITE_GATE 降为 warn/off。"))
+                    hint=("请核对目标层和本次操作需要的复核凭据。MDCG_REVIEW_CHANNELS 与 "
+                          "MDCG_REVIEWERS 仅声明能力。知识、结构、自我层依次增加反思、验证与人工裁定。"
+                          "旧版 verify 暂无传入专用复核凭据的入口，不能沿用 add 的批准。"))
 
 # 生效条件：layer 传入；reviewers 缺省视为空凭据（MDCG_REVIEWERS 仅能力声明）；mode=off 且非 force_enforce 时返回 None，否则返回 writegate.decide_write 的判定字典；warn 档记录「本该复核却未过」。
     def _write_gate_verdict(self, layer, reviewers=None, *, force_enforce: bool = False):
