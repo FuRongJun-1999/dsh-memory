@@ -1,5 +1,7 @@
 # 保留旧资料，分步升级
 
+[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+
 [安装与核验](INSTALL.md) · [工程迁移计划](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/UPGRADE.md) · [历史版本](RESEARCH.md)
 
 ## 1　分清程序、数据和授权

@@ -1,5 +1,7 @@
 <h1 align="center">灵枢记忆 · LINGSHU</h1>
 
+[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+
 <p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
 
 <p align="center">

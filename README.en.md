@@ -1,5 +1,7 @@
 # Lingshu Memory · Official portal
 
+The [single-persona preview guide](V4_TRIAL.en.md) applies only to the separate test build. Public 1.0.9 downloads still use the instructions below.
+
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9"><img src="https://badgen.net/badge/Lingshu/v1.0.9/107767" height="20" alt="Lingshu 1.0.9" title="Lingshu 1.0.9"></a>
   <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory"><img src="https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=npm%20downloads&amp;color=4E9BF1" height="20" alt="Cumulative npm downloads across all versions" title="Cumulative npm downloads across all versions"></a>
