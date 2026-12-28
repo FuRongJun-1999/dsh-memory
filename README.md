@@ -1,29 +1,31 @@
 <h1 align="center">灵枢记忆 · LINGSHU</h1>
 
-**使用已发布的 Windows 工作台**　[下载并核对正式版 1.0.9](INSTALL.md#先确认包的用途)，完整解压，打开 **灵枢.exe**。[跟着图解记下第一条约定](FIRST_MEMORY.md)。可以独立使用，正式版没有下方的一键接入按钮。
+**[下载灵枢 1.0.10 · Windows x64 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)**　[四步图解](V4_TRIAL.md#第一次使用) · [核对下载](INSTALL.md#先确认包的用途) · [从 1.0.9 升级或退回](V4_TRIAL.md#升级和退回)
 
-**已有 1.0.10 试用包**　将原压缩包完整解压到桌面的新文件夹，双击 **灵枢.exe**，点 **开始使用**，再点 **连接 DSH** 或 **连接 Codex**。有多套 DSH 时选平时打开的那套，看到 **修复 DSH 连接** 可点一下并确认。重开助手，在新对话里检查灵枢工具。[看按钮位置](V4_TRIAL.md#dsh-quick-start) · [试记第一条](V4_TRIAL.md#第一次使用) · [从 1.0.9 升级或退回](V4_TRIAL.md#升级和退回)。1.0.10 尚未发布，下面的下载链接仍是正式版 1.0.9。
+右键选 **全部提取**，打开 **灵枢.exe**，点 **开始使用 → 连接 DSH** 或 **连接 Codex**。彻底退出助手，再按原方式打开，新建聊天检查灵枢工具。无需安装插件、Python 或填写参数。有多套 DSH 时选平时打开的那套。[看按钮位置和修复方法](V4_TRIAL.md#dsh-quick-start)。
+
+启动窗口仍显示「单人格试用版」。本次发布沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
 
 <p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9"><img src="https://badgen.net/badge/Lingshu/v1.0.9/107767" height="20" alt="Lingshu 1.0.9" title="Lingshu 1.0.9"></a>
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10"><img src="https://badgen.net/badge/Lingshu/v1.0.10/107767" height="20" alt="Lingshu 1.0.10" title="Lingshu 1.0.10"></a>
   <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory"><img src="https://badgen.net/npm/dt/@furongjun1999/dsh-memory?label=npm%20downloads&amp;color=4E9BF1" height="20" alt="npm 累计下载量，含所有版本" title="npm 累计下载量，含所有版本"></a>
-  <a href="INSTALL.md#dsh-npm"><img src="images/dsh-verified.svg" height="20" alt="灵枢 1.0.9 在 DSH 0.2.2-rc.5 和 0.3.0-rc.5 通过隔离验证" title="灵枢 1.0.9 在 DSH 0.2.2-rc.5 和 0.3.0-rc.5 通过隔离验证"></a>
+  <a href="INSTALL.md#dsh-npm"><img src="images/dsh-verified.svg" height="20" alt="灵枢 1.0.10 在 DSH 0.2.2-rc.5 和 0.3.0-rc.5 通过隔离验证" title="灵枢 1.0.10 在 DSH 0.2.2-rc.5 和 0.3.0-rc.5 通过隔离验证"></a>
   <br>
   <a href="https://awesome-dsh-plugin.com/"><img src="https://awesome-dsh-plugin.com/badge.svg" height="20" alt="Awesome DSH Plugin" title="Awesome DSH Plugin"></a>
-  <a href="https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md"><img src="https://badgen.net/badge/Protocol/MCP/406097" height="20" alt="Protocol MCP" title="Protocol MCP"></a>
+  <a href="V4_TRIAL.md#第一次使用"><img src="https://badgen.net/badge/Protocol/MCP/406097" height="20" alt="Protocol MCP" title="Protocol MCP"></a>
   <a href="INSTALL.md"><img src="https://badgen.net/badge/Python/3.11%2B/406097" height="20" alt="Python 3.11+" title="Python 3.11+"></a>
-  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory/v/1.0.9"><img src="https://badgen.net/badge/Node/%3E%3D24.9.0/397850" height="20" alt="DSH 0.2 的 Node 最低版本为 24.9.0，0.3 请看安装说明" title="DSH 0.2 的 Node 最低版本为 24.9.0，0.3 请看安装说明"></a>
+  <a href="https://www.npmjs.com/package/@furongjun1999/dsh-memory/v/1.0.10"><img src="https://badgen.net/badge/Node/%3E%3D24.9.0/397850" height="20" alt="DSH 0.2 的 Node 最低版本为 24.9.0，0.3 请看安装说明" title="DSH 0.2 的 Node 最低版本为 24.9.0，0.3 请看安装说明"></a>
   <a href="LICENSE"><img src="https://badgen.net/badge/License/MIT/af7014" height="20" alt="License MIT" title="License MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9">下载 1.0.9</a> ·
+  <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10">下载 1.0.10</a> ·
   <a href="#新手推荐配置">推荐配置</a> ·
   <a href="MCP.md">接入 MCP</a> ·
   <a href="STARTER_SKILLS.md">新手技能包</a> ·
-  <a href="FIRST_MEMORY.md">图解教程</a> ·
+  <a href="FIRST_MEMORY.md">1.0.9 图解</a> ·
   <a href="#两份答卷">实测</a> ·
   <a href="UPGRADE.md">升级</a> ·
   <a href="README.en.md">English</a>
@@ -47,21 +49,21 @@
 
 <br clear="right">
 
-**1.0.9 更新**　换个窗口，还记得上次说好下雨去哪儿吗？在 DSH 里，持有人可以[指定要接续的旧会话](INSTALL.md#history)。打开新窗口批准连接后，灵枢会把获准的对话整理成情景日记，重复的话保留每次出现的位置。问起来再查原话，遇到改期或取消，可以连同当时的条件一起核对。
+**1.0.10 新增一键接入**　每个实例只服务一个 AI 人格，一份记忆同时供 DSH 和 Codex 使用。会话独立，按工作找回内容。要给另一个人格单独保存记忆时，再启动另一实例。
 
-想在一处查看个人和受管资料，可以试用[统一工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_MEMORY.md)。默认只读。两边的权限仍分别核对，个人资料不会因此进入 DSH 搜索。
+**已有 DSH 原生插件**　[指定旧会话接续与自动日记](INSTALL.md#history)及[旧版统一工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_MEMORY.md)的原有流程仍保留。新连接不会自动导入旧对话。
 
 ## 新手推荐配置
 
-**第一次用，先让自己能找回一句话。等你看清它记了什么，再让 AI 来查。**
+**第一次使用，让助手记住一条虚构约定，再开一个新聊天找回来。**
 
-| 用途 | 推荐配置 | 怎样验收 |
+| 想做什么 | 点哪里 | 怎样验收 |
 | --- | --- | --- |
-| 自己记，自己查 | [Windows 便携版或 Python 工作台](INSTALL.md)，新建本机空目录。默认项目 `local`、持有人 `owner`，先用虚构内容 | [记一次雨天的约定](FIRST_MEMORY.md)，关掉重开还能看到改期前后两版 |
-| 让 AI 在新窗口接着聊 | [本机 MCP 只读接入](MCP.md)，先只开放「周末读书会」的日记，单次返回上限 8,192 字节，关闭标题提示 | 问「雨天见面」，能给出四点、一楼大厅和原件编号 |
+| 连接常用助手 | [开始使用，点连接 DSH 或连接 Codex](V4_TRIAL.md#第一次使用) | 完整重开助手，在新聊天里查到灵枢工具和默认权限「人类批准」 |
+| 让 AI 记住一件事 | 说出约定，在工作台的「待我批准」核对原文再点「批准」 | 新建聊天，只提工作和问题，检查能否查回 |
 | 第一次用 AI 编程 | 给练习项目加[工作规范和设计者视角](STARTER_SKILLS.md)，先试一次只读委托 | 能指出误改风险，还能说清哪些情况没验证 |
 
-灵枢 1.0.9 可以独立当工作台用，也能由支持本机 **MCP 标准输入输出（stdio）** 的助手启动只读服务。想让助手整理经验时，可单独打开[候选箱](MCP.md#proposals)。先看原话和修改前后的差异，确认后再保存。[Claude Desktop、VS Code、Codex 配置示例](MCP.md)都能指向同一份个人资料库。外部模型能看到交给它的材料。需要 DSH 受管读写时，另走[账户授权与插件接入](INSTALL.md#dsh-npm)。
+日常写入默认需你批准，也可点 **完全访问**。切换不会自动批准以前的待办。[查看谁能读取不同范围的记忆](V4_TRIAL.md#谁能看到和修改记忆)。外部模型可能看到交给它的材料。旧版的[只读服务与候选箱](MCP.md)和[受管账户插件](INSTALL.md#dsh-npm)有单独的接入说明。
 
 ## 第一次让 AI 写代码，推荐这两个技能
 
@@ -74,13 +76,13 @@
 
 ## 先记一件小事
 
-[下载 Windows 便携版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.9/lingshu-1.0.9-windows-x64.zip) · [核对下载文件](INSTALL.md) · **[跟着图解，记下第一次约定](FIRST_MEMORY.md)**
+[下载 Windows 便携版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) · [核对下载文件](INSTALL.md) · [跟着图解使用 DSH 或 Codex](V4_TRIAL.md#第一次使用)
 
-> 小夏说，「周六下午三点，在图书馆南门等。下雨就去一楼大厅。」
+> 这是读书会的工作。请记住，雨天见面时在一楼大厅等。
 >
-> 第二天，三点改成了四点。周六下起雨来，你该在几点、去哪儿等她？
+> 批准后新开一个聊天，问「继续读书会的工作。下雨时在哪里见面？」
 
-打开工作台，先试「进入练习」。想亲手记下这个约定，再到「新建资料库」下点「选择空文件夹」。[图解教程](FIRST_MEMORY.md)带你写下原话，关掉再打开，最后把改期前后的两版放在一起看。
+能查回「一楼大厅」就完成了第一次跨聊天找回。只看到助手口头答应时，请核对工具有没有实际调用、内容是否还在「待我批准」。旧版个人工作台的记录与订正请看[1.0.9 图解教程](FIRST_MEMORY.md)。
 
 | 你想找什么 | 从哪里开始 | 试着问一句 |
 | --- | --- | --- |
@@ -137,23 +139,23 @@
 
 | 我想…… | 下一步 |
 | --- | --- |
-| 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.9/lingshu_memory-1.0.9-py3-none-any.whl) |
-| 让其他助手查个人日记 | [通用 MCP 接入和自检](MCP.md) · 宿主需支持启动本机 stdio 进程 |
-| 想让助手提议记住或修订经验 | [MCP 候选箱](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) · 助手先查原件、提候选，你在本机看过差异并确认后才进图书馆。使用 Python 包并单独启用 |
-| 让 Codex 续接项目 | [1.0.9 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md) · [经验候选与本机确认](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md#经验候选箱)，默认只查不写 |
-| 给 DSH 接入记忆 | 已隔离验证 0.2.2-rc.5、0.3.0-rc.5 · [独立环境试装 npm 插件](INSTALL.md#dsh-npm) · 指定 `@furongjun1999/dsh-memory@1.0.9`，仍需 Python 环境、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/LOCAL_ACCESS.md)和宿主确认。发布时使用 `next`，`latest` 保留在 0.12.1 |
+| 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu_memory-1.0.10-py3-none-any.whl) |
+| 让其他助手接入 | [标准 MCP 与高级选项](V4_TRIAL.md#连接断开与排查) · [原有只读入口](MCP.md) |
+| 继续用原有经验候选箱 | [MCP 候选箱](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) · 助手先查原件、提候选，你在本机看过差异并确认后才进图书馆。使用 Python 包并单独启用 |
+| 让 Codex 续接项目 | [点「连接 Codex」](V4_TRIAL.md#第一次使用) · [保留 1.0.9 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md) |
+| 给 DSH 接入记忆 | [点「连接 DSH」](V4_TRIAL.md#dsh-quick-start) · 原生插件维护者另看[独立环境自检](INSTALL.md#dsh-npm)。`@furongjun1999/dsh-memory@1.0.10` 使用 `next`，`latest` 保留在 0.12.1 |
 | 已经有旧记忆 | [先备份，在副本上升级](UPGRADE.md) · [0.12 旧版手册](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) · [历史研究](RESEARCH.md) |
 
-**记忆放在哪里？** 每份原文和订正各有一份独立的 Markdown 文件，可以用记事本查看。SQLite 管理索引、版本和回执，个人库另有 `journal.json` 清单。通过工作台修订，直接改原件会触发完整性检查。停写后请备份整个目录。
+**记忆放在哪里？** 原文和订正保存在本机 Markdown 文件中。SQLite 管理索引、版本和回执。请通过工作台修订，直接改原件会触发完整性检查。停写后请备份整个目录。
 
-**谁能看到？** 1.0.9 是未签名的单人本机版，资料明文保存。个人区与受管区各自授权。DSH 保存历史对话需要持有人明确指定来源并开启导入，默认关闭。接入外部模型后，调阅的材料可能随请求发送给模型。受管账户获准迁入的旧记录默认未验证，只有核准、可读的当前版本才有资格参加自动调阅。
+**谁能看到？** 程序未签名，记忆以明文保存在本机。能读目录及备份的人也能看到。接入在线助手后，调阅的材料可能随请求发送给模型。DSH 原生插件的历史导入默认关闭，需持有人另行授权。
 
 <details>
 <summary>开发、性能与版本出处</summary>
 
 [受管索引](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_SEARCH.md)和[独立原件](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MARKDOWN_ORIGINALS.md#同机对照)先后用 1 万和 10 万条合成记忆实测。固定索引算法后，Windows 10 万条查单号的中位耗时由 5.13 增至 5.22 毫秒，取 20 条由 3.58 增至 5.59 毫秒。大量短文件会占用更多磁盘空间，迁移前请先用一小批估算。
 
-这里是[官方门户](https://github.com/FuRongJun-1999/dsh-memory)，负责教程、下载和反馈。程序源码请取[发布附件中的源码包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.9/lingshu_memory-1.0.9.tar.gz)或[对应工程提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e)。GitHub 自动生成的 Source code 只包含门户文件。
+这里是[官方门户](https://github.com/FuRongJun-1999/dsh-memory)，负责教程、下载和反馈。程序源码请取[发布附件中的源码包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu_memory-1.0.10.tar.gz)或[对应工程提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/d78b6b67cfd97a9968113b3c942c0b8c7f39cdf2)。GitHub 自动生成的 Source code 只包含门户文件。
 
 [工程主线](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [开发分工](CONTRIBUTING.md) · [练习内置技能](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/EVIDENCE_SKILL.md)
 

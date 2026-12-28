@@ -1,6 +1,8 @@
-# Lingshu 1.0.10 Windows preview
+# Lingshu 1.0.10 for Windows
 
-**1.0.10 is unreleased.** Use this guide with `lingshu-1.0.10-windows-x64.zip`. The launcher should show **1.0.10**. The [public 1.0.9 downloads](INSTALL.md#先确认包的用途) have their own instructions. Use synthetic examples in this unsigned preview. Anyone who can read the local folder or a shared or synced copy can read the plain-text records.
+[Download the Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) · [Release notes](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10) · [Verify the download](INSTALL.md#先确认包的用途)
+
+The release uses the same pack-3 tested on Windows. The launcher still shows **灵枢 1.0.10 · 单人格试用版**. The note packaged before publication reflects the status at build time. If you have the same pack-3 archive, you can keep using it. Start with fictional examples. The program is unsigned and stores plaintext locally. Anyone with access to the folder, a shared copy or a synced backup can read those records.
 
 If you want to bring in personal test records from the public 1.0.9 release, go straight to [Upgrade and rollback](#upgrade-and-rollback).
 
@@ -11,7 +13,7 @@ If you want to bring in personal test records from the public 1.0.9 release, go 
 3. Ask the assistant to remember that the reading group meets in the lobby on rainy days. Open **待我批准** (Pending approval), check the text and scope, then approve, edit before approval or reject.
 4. In a new chat, ask the assistant to look up where the reading group meets when it rains. It should find the lobby after approval.
 
-![Preview home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
+![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
 ## What the assistant can do
 
