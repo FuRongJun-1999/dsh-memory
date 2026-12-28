@@ -41,6 +41,8 @@ The default instance lives under `Lingshu/default` in local application data. Th
 
 ## Upgrade and rollback
 
+**Using the old 0.12.1 plugin?** Upgrading does not move its pending requests. If you already see the same requests in a signed-in DSH web session, open **灵枢 → 首次使用 → 读取待审批与结果**. Check each request and its receipt. If you only have Desktop 0.4.0-rc.1, see a different list or still get 403, keep the original queue intact. [Details in Chinese](UPGRADE.md#old-approval)
+
 ### From the public 1.0.9 release
 
 1. Close the previous app and any assistants. Keep the previous program and its data. Extract 1.0.10 into a new folder on your desktop. Open **灵枢.exe** and select **从 1.0.9 升级** (Upgrade from 1.0.9).
