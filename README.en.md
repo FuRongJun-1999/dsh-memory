@@ -2,7 +2,7 @@
 
 **Using the public Windows release?** [Download and verify the 1.0.9 portable ZIP](INSTALL.md#先确认包的用途), extract the whole folder and open **灵枢.exe**. Try the [first memory walkthrough](FIRST_MEMORY.md) without a plugin. Both guides are in Chinese. This release lacks the preview’s connection buttons.
 
-**Already have the 1.0.10 Windows preview?** Extract it into a new folder. Open **灵枢.exe**, select **开始使用** (Get started) and click **连接 DSH** or **连接 Codex**. Open the assistant or restart it if running. [Save your first memory](V4_TRIAL.en.md#first-use) · [Upgrade or roll back](V4_TRIAL.en.md#upgrade-and-rollback). The preview is unreleased. The downloads below are for the public 1.0.9 release.
+**Already have the 1.0.10 Windows preview?** Use **Extract All** to unpack the original ZIP into a new folder on your desktop. Open **灵枢.exe**, select **开始使用** (Get started) and click **连接 DSH** or **连接 Codex**. Open the assistant or restart it if running. [Save your first memory](V4_TRIAL.en.md#first-use) · [Upgrade or roll back](V4_TRIAL.en.md#upgrade-and-rollback). The preview is unreleased. The downloads below are for the public 1.0.9 release.
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9"><img src="https://badgen.net/badge/Lingshu/v1.0.9/107767" height="20" alt="Lingshu 1.0.9" title="Lingshu 1.0.9"></a>

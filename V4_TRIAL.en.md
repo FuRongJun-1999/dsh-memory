@@ -6,7 +6,7 @@ If you want to bring in personal test records from the public 1.0.9 release, go 
 
 ## First use
 
-1. Extract the entire ZIP into a new folder. Open **灵枢.exe** and click **开始使用** (Get started). The workbench opens automatically.
+1. Right-click the original ZIP, choose **Extract All**, and unpack it into a new folder on your desktop. Open **灵枢.exe** and click **开始使用** (Get started). The workbench opens automatically.
 2. Click **连接 DSH** or **连接 Codex** on the home page. When you see **已设置** (Set up), open that assistant. If it was running, quit and reopen it once. No form, clipboard, terminal or Python installation is needed.
 3. Ask the assistant to remember that the reading group meets in the lobby on rainy days. Open **待我批准** (Pending approval), check the text and scope, then approve, edit before approval or reject.
 4. In a new chat, ask the assistant to look up where the reading group meets when it rains. It should find the lobby after approval.
@@ -22,6 +22,7 @@ If you want to bring in personal test records from the public 1.0.9 release, go 
 <a id="dsh-quick-start"></a>
 ## Connections and troubleshooting
 
+- **Windows 限制了当前程序写入记忆** means Windows blocked the app from writing memory. Close the app. In File Explorer, use **Extract All** on the original ZIP to create a new folder on your desktop. Open **灵枢.exe** there. An assistant’s restricted working folder may block writes. Keep your data, permissions and lock files intact. Administrator access is unnecessary. If your desktop is also restricted, stop and report the message.
 - **已设置** means the settings were written and checked. The assistant loads them at startup. Use the same computer account for both applications. If you move the program, click **更新 DSH 连接** or **更新 Codex 连接** on the new home page and reopen the assistant.
 - To remove a connection, open **连接 AI** and click **断开** for that assistant. Confirm and restart the assistant. The workbench removes its own entry and keeps your memories. Closing the workbench alone may leave the assistant’s service running.
 - If the settings are busy, quit the assistant and click **重新检查**. The workbench preserves unrecognized files and conflicting entries. Keep settings files, paths and records private when reporting a problem.
@@ -34,7 +35,7 @@ The default instance lives under `Lingshu/default` in local application data. Th
 
 ### From the public 1.0.9 release
 
-1. Close the previous app and any assistants. Keep the previous program and its data. Extract 1.0.10 into a new folder. Open **灵枢.exe** and select **从 1.0.9 升级** (Upgrade from 1.0.9).
+1. Close the previous app and any assistants. Keep the previous program and its data. Extract 1.0.10 into a new folder on your desktop. Open **灵枢.exe** and select **从 1.0.9 升级** (Upgrade from 1.0.9).
 2. Select the folder that holds your old personal test records once. Check the count, confirm the backup, then confirm the switch. Lingshu chooses the backup location, checks the copy and opens the upgraded workspace. Personal records become available to all work under that persona. If you cancel the switch, select **继续升级** (Resume upgrade) later.
 3. Click **连接 DSH** or **连接 Codex** on the home page and reopen the assistant. A change of persona needs confirmation. Next time, **开始使用** opens the upgraded records. **独立默认实例** opens the separate default workspace.
 
