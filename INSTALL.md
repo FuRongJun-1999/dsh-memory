@@ -1,6 +1,6 @@
 # 安装与校验 · 1.0.9
 
-> 已有 `灵枢-单人格-Windows-试用.zip`？完整解压后打开 **灵枢.exe**，点 **开始使用**，按 [V4 试用指南](V4_TRIAL.md) 连接。试用包自带运行环境，跳过本页的 Python 和 npm 配置。
+> 已有 `灵枢-单人格-Windows-试用.zip`？完整解压，打开 **灵枢.exe**，点 **开始使用**，在首页点 **连接 DSH** 或 **连接 Codex**。再打开助手，按 [V4 试用指南](V4_TRIAL.md) 试记一条。无需下方的 Python 或 npm 配置。
 
 [返回门户](README.md) · [发布附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9) · [升级和回退](UPGRADE.md)
 
