@@ -1,4 +1,14 @@
-# 让其他 AI 助手查回「雨天见面」
+# 将灵枢接入 DSH、Codex 或其他助手
+
+**Windows 1.0.10**　[下载便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)，全部提取，双击 **灵枢.exe**，点 **开始使用 → 连接 DSH** 或 **连接 Codex**。选平时打开的那套助手。彻底退出并重开，在新对话里核对工具和记忆权限。默认人类批准。无需填写参数或执行下方命令。
+
+[一键接入和换窗找回](V4_TRIAL.md#第一次使用) · [已设置却没有工具](V4_TRIAL.md#连接断开与排查) · [升级和退回](V4_TRIAL.md#升级和退回)
+
+使用其他支持本机标准输入输出的助手时，在 **连接 AI** 中展开 **其他助手与高级选项**，使用同一实例的标准 MCP 入口。不同人格需独立实例。
+
+## 保留的 1.0.9 只读接入与候选箱
+
+以下内容供仍在用旧个人工作台的人参考。普通 DSH 或 Codex 用户请按上方按钮连接。
 
 [回到首页](README.md) · [安装与校验](INSTALL.md) · [先照图记一次约定](FIRST_MEMORY.md)
 
@@ -8,14 +18,14 @@
 
 ## 一　准备一份只装虚构约定的资料库
 
-1. 按[安装说明](INSTALL.md)核对并安装 1.0.9 的 Python wheel。只用便携工作台记过笔记的人也要为 MCP 准备 Python 3.11+ 环境。已有资料库可以共用，**不要对已有目录再运行初始化**。
+1. 按[安装说明](https://github.com/FuRongJun-1999/dsh-memory/blob/0cf47f748c68e77fcfa7d5203ab4d07999d4bdec/INSTALL.md)核对并安装 1.0.9 的 Python wheel。只用便携工作台记过笔记的人也要为 MCP 准备 Python 3.11+ 环境。已有资料库可以共用，**不要对已有目录再运行初始化**。
 2. 按[图解教程](FIRST_MEMORY.md)保存并改期。选持久资料库，保留默认项目 `local` 和持有人 `owner`。核对部件「日记」、事项「周末读书会」、标题「雨天见面」。临时练习里的内容不会跟着服务启动。
 3. 在下载目录用同一虚拟环境安装 MCP 依赖。下面两组命令按系统选一组。安装依赖可能联网。`[codex]` 是包内的依赖分组名，无需为此另装 Codex。
 
 **Windows · PowerShell**
 
 ```powershell
-$Py = ".\.venv-lingshu106\Scripts\python.exe"
+$Py = ".\.venv-lingshu109\Scripts\python.exe"
 & $Py -I -m pip install ".\lingshu_memory-1.0.9-py3-none-any.whl[codex]"
 & $Py -I -X utf8 -B -m lingshu.codex_mcp --workspace ".\rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
@@ -23,7 +33,7 @@ $Py = ".\.venv-lingshu106\Scripts\python.exe"
 **Linux · Bash**
 
 ```bash
-py=.venv-lingshu106/bin/python
+py=.venv-lingshu109/bin/python
 "$py" -I -m pip install "./lingshu_memory-1.0.9-py3-none-any.whl[codex]"
 "$py" -I -X utf8 -B -m lingshu.codex_mcp --workspace "./rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
@@ -44,7 +54,7 @@ py=.venv-lingshu106/bin/python
 {
   "mcpServers": {
     "lingshu_studio": {
-      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "command": "C:/Lingshu/.venv-lingshu109/Scripts/python.exe",
       "args": [
         "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
         "--workspace", "C:/Lingshu/rain-notes",
@@ -66,7 +76,7 @@ py=.venv-lingshu106/bin/python
   "servers": {
     "lingshu_studio": {
       "type": "stdio",
-      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "command": "C:/Lingshu/.venv-lingshu109/Scripts/python.exe",
       "args": [
         "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
         "--workspace", "C:/Lingshu/rain-notes",

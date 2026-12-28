@@ -1,0 +1,63 @@
+# Lingshu 1.0.10 for Windows
+
+[Download the Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) · [Release notes](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10) · [Verify the download](INSTALL.md#先确认包的用途)
+
+The release uses the same pack-3 tested on Windows. The launcher still shows **灵枢 1.0.10 · 单人格试用版**. The note packaged before publication reflects the status at build time. If you have the same pack-3 archive, you can keep using it. Start with fictional examples. The program is unsigned and stores plaintext locally. Anyone with access to the folder, a shared copy or a synced backup can read those records.
+
+If you want to bring in personal test records from the public 1.0.9 release, go straight to [Upgrade and rollback](#upgrade-and-rollback).
+
+## First use
+
+1. Right-click the original ZIP, choose **Extract All**, and unpack it into a new folder on your desktop. Open **灵枢.exe** and click **开始使用** (Get started). The workbench opens automatically.
+2. Click **连接 DSH** or **连接 Codex** on the home page. If the button names a drive, choose the DSH you normally open, e.g. **连接 DSH（D 盘网页版）** for the web edition on drive D. Once you see **已设置** (Settings saved), quit the assistant completely and reopen it as usual. No form, clipboard, terminal or Python installation is needed.
+3. Ask the assistant to remember that the reading group meets in the lobby on rainy days. Open **待我批准** (Pending approval), check the text and scope, then approve, edit before approval or reject.
+4. In a new chat, ask the assistant to look up where the reading group meets when it rains. It should find the lobby after approval.
+
+![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
+
+## What the assistant can do
+
+- Select only the assistants you want to use. Both buttons connect to the current persona and share its memory and permissions. Connected assistants can read memory. An online model may receive data from your computer.
+- **人类批准** (Human approval) is the default. Pending and rejected changes stay out of recall. Approval allows storage without verifying the claim. Choose **完全访问** (Full access) to allow direct future changes. Switch back at any time. Pending items still require a decision.
+- Each chat has its own work identity. Other work needs an explicit cross-work lookup. Notes restricted to a chat stay there. To use a separate persona, stop the workbench with **结束服务**, click **新建实例** next to **另一个人格**, then select an empty folder. Select the intended assistant on the new home page. Confirm the switch if prompted. The previous memory stays in place.
+
+<a id="dsh-quick-start"></a>
+## Connections and troubleshooting
+
+- **Windows 限制了当前程序写入记忆** means Windows blocked the app from writing memory. Close the app. In File Explorer, use **Extract All** on the original ZIP to create a new folder on your desktop. Open **灵枢.exe** there. An assistant’s restricted working folder may block writes. Keep your data, permissions and lock files intact. Administrator access is unnecessary. If your desktop is also restricted, stop and report the message.
+- **已设置** means the settings were saved. Start a new DSH chat and ask it to check for Lingshu tools and read the current permission mode. If the tools are missing, check the edition on the button. If it matches, stop and report the button label and how you open DSH. Leave your settings as they are.
+- **修复 DSH 连接** (Repair DSH connection) appears when an earlier preview connected the system default edition. To use the web edition instead, select Repair for the right drive and confirm. Lingshu connects it first and then removes its own old connection for this persona. Your memories and other settings stay in place. To keep using the default edition, expand **我用的是系统默认版 DSH**.
+- **更新连接** (Update connection) applies when moving Lingshu. Use the same computer account for both applications. If you move the program, click **更新 DSH 连接** or **更新 Codex 连接** on the new home page and reopen the assistant.
+- To remove a connection, open **连接 AI** and click **断开** for that assistant. Confirm and restart the assistant. The workbench removes its own entry and keeps your memories. Closing the workbench alone may leave the assistant’s service running.
+- If the settings are busy, quit the assistant and click **重新检查**. The workbench preserves unrecognized files and conflicting entries. Keep settings files, paths and records private when reporting a problem.
+- If a record is missing, refresh **待我批准** and check work and scope under **工作身份**. Corrections affect future records. An assistant that loses its chat credentials cannot recover chat-only notes using just a name.
+- Other clients can use the formats under **连接 AI** → **其他助手与高级选项**. DSH and Codex need only the home page. Historical imports and [automatic diaries](INSTALL.md#history) stay separate. Connecting does not import old chats.
+
+The default instance lives under `Lingshu/default` in local application data. The V4 logical journal limit is 64 MiB. The old default is 32 MiB. Keep the originals, index and backups together. Extract updates into a new folder. Keep `_internal` and `lingshu-mcp.exe` with the program. If files are missing or incompatible, extract again or reopen the previous program.
+
+## Upgrade and rollback
+
+### From the public 1.0.9 release
+
+1. Close the previous app and any assistants. Keep the previous program and its data. Extract 1.0.10 into a new folder on your desktop. Open **灵枢.exe** and select **从 1.0.9 升级** (Upgrade from 1.0.9).
+2. Select the folder that holds your old personal test records once. Check the count, confirm the backup, then confirm the switch. Lingshu chooses the backup location, checks the copy and opens the upgraded workspace. Personal records become available to all work under that persona. If you cancel the switch, select **继续升级** (Resume upgrade) later.
+3. Click **连接 DSH** or **连接 Codex** on the home page and reopen the assistant. A change of persona needs confirmation. Next time, **开始使用** opens the upgraded records. **独立默认实例** opens the separate default workspace.
+
+### Roll back to the 1.0.9 data format
+
+Quit your assistants. In the launcher, select **结束服务** (Stop service), then **退回 1.0.9** and confirm. Lingshu freezes this instance, keeps a complete snapshot, removes the connections it manages for this instance and opens the old workspace. Select **打开旧版记忆** to reopen it. After an interruption, follow **继续回退** (Resume rollback) or **完成断开** (Finish disconnecting).
+
+The 1.0.10 program stays installed. Only consecutive changes that preserve visibility can return to the old format. The complete snapshot retains work-specific and private records and pending requests. Check the result and keep writing on just one side. To run the original 1.0.9 program, close the workbench and open the copy you kept. The public release lacks the new connection buttons.
+
+### Switching between preview programs
+
+Some early previews displayed 1.0.9. If yours already has the connection buttons, skip migration. Close the app and your assistants, open 1.0.10 from the new folder and click **开始使用**. When prompted, click **更新 DSH 连接** or **更新 Codex 连接**, confirm and restart that assistant. Follow the same steps when switching back to a previous preview with these buttons.
+
+To end a fresh trial without imported data, open **连接 AI**, disconnect the assistant and confirm. Quit the preview and the assistant. Your original 1.0.9 data stays in place.
+
+### Other cases
+
+- To open an old personal test copy without converting it, keep the original, stop all writers, click **打开文件夹** beside **打开已有记忆** and select the copy. The previous workspace can still write to it.
+- Managed accounts, shared records and previous migration folders use **其他升级选项**. Review each owner and their existing permissions. Restricted history stays archived and unavailable to ordinary AI recall. Stop if the app reports unresolved reviews, duplicates, changed source records or damaged backups. Keep all copies.
+
+[Public installation guide](INSTALL.md) · [Upgrade guide](UPGRADE.md) · [中文试用指南](V4_TRIAL.md)

@@ -1,5 +1,11 @@
 # 第一次用灵枢，记住一次雨天的约定
 
+**Windows 1.0.10**　[下载并全部提取](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)，打开 **灵枢.exe**，点 **开始使用**，再点 **连接 DSH** 或 **连接 Codex**。重开助手，按[四步指南](V4_TRIAL.md#第一次使用)批准一条虚构约定，再换个聊天查回。
+
+## 旧版 1.0.9 的图解练习
+
+以下步骤适用于 1.0.9「本机版」。使用单人格版时无需新建旧资料库。
+
 [回到首页](README.md) · [安装与校验](INSTALL.md) · [已有资料先看升级](UPGRADE.md)
 
 周六出门时下雨了。你记得小夏把见面时间往后推了一小时，可她说的是在图书馆南门等，还是一楼大厅？
@@ -8,7 +14,7 @@
 
 ## 一　先找到自己的抽屉
 
-Windows 用户先[下载 1.0.9](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9)，按[安装说明](INSTALL.md)核对清单与便携包。把压缩包解到独立文件夹，启动「灵枢」。安装包未签名。如果系统提示风险，请先停下核实来源。
+Windows 用户先[下载 1.0.9](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9)，按[安装说明](https://github.com/FuRongJun-1999/dsh-memory/blob/0cf47f748c68e77fcfa7d5203ab4d07999d4bdec/INSTALL.md)核对清单与便携包。把压缩包解到独立文件夹，启动「灵枢」。安装包未签名。如果系统提示风险，请先停下核实来源。
 
 **想先看一眼**，点「进入练习」。在左侧选「记忆全景」，在中间选「周报交接」，右侧会列出六条记录。点「核对文件内容」，看完按 Esc 返回。图里的线表示它们属于同一件事，判断是否已经交付还得读原件。
 
@@ -19,7 +25,7 @@ Windows 用户先[下载 1.0.9](https://github.com/FuRongJun-1999/dsh-memory/rel
 <details>
 <summary>用 Python 的人从这里建库</summary>
 
-按[安装说明](INSTALL.md)装好 1.0.9，在同一个虚拟环境和同一个工作目录执行。把 `rain-notes` 换成专用的新目录。第一行只运行一次。
+按[安装说明](https://github.com/FuRongJun-1999/dsh-memory/blob/0cf47f748c68e77fcfa7d5203ab4d07999d4bdec/INSTALL.md)装好 1.0.9，在同一个虚拟环境和同一个工作目录执行。把 `rain-notes` 换成专用的新目录。第一行只运行一次。
 
 ```bash
 python -I -B -m lingshu init --workspace rain-notes
@@ -59,7 +65,7 @@ python -I -B -m lingshu studio --workspace rain-notes --open
 
 <img src="images/detail.png" alt="原件详情。第一条消息的全文、发生时间、获知时间与出处" width="470">
 
-**查不到时**，先确认左侧显示本地文件，核对是否打开了同一个目录。回到「今日回顾」，点「查看全部记忆」找标题。日期不同的记录可能不在今天的列表里。
+**查不到时**，先确认左侧显示本地文件，核对是否打开了同一个目录。直接点左侧「日记」找标题。日期不同的记录可能不在今天的列表里。
 
 ## 四　她临时改约了
 
@@ -82,7 +88,9 @@ python -I -B -m lingshu studio --workspace rain-notes --open
 
 ## 五　出门前，自己验一次
 
-从「今日回顾」点「查看全部记忆」，勾选「含归档与旧版本」。点开两条同名记录，对照原文、时间和出处。旧版旁边会有「已更新」。
+点左侧「日记」，勾选「含归档与旧版本」。点开两条「雨天见面」，对照原文、时间和出处。旧版旁边会有「已更新」。
+
+要像下图一样查看所有部件，点左侧「记忆全景」，滚到页面底部，点「查看全部记忆」，再勾选「含归档与旧版本」。
 
 ![两份同名原件，第一条是当前版，较早的一条标为已更新](images/history.png)
 
