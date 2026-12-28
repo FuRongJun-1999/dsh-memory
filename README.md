@@ -1,12 +1,18 @@
 <h1 align="center">灵枢记忆 · LINGSHU</h1>
 
+<p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
+
+灵枢是面向 AI 助手的**通用 MCP 记忆服务**。记忆保存在你的电脑上，随时可以查回原话、来源和修改记录。
+
+**1.0.10 目前只实测了 DSH 和 Codex**，两者都可一键接入。使用其他助手时，请看[通用 MCP 接入](MCP.md)。
+
 **[下载灵枢 1.0.10 · Windows x64 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)**　[四步图解](V4_TRIAL.md#第一次使用) · [核对下载](INSTALL.md#先确认包的用途) · [从 1.0.9 升级或退回](V4_TRIAL.md#升级和退回)
 
 右键选 **全部提取**，打开 **灵枢.exe**，点 **开始使用 → 连接 DSH** 或 **连接 Codex**。彻底退出助手，再按原方式打开，新建聊天检查灵枢工具。无需安装插件、Python 或填写参数。有多套 DSH 时选平时打开的那套。[看按钮位置和修复方法](V4_TRIAL.md#dsh-quick-start)。
 
-启动窗口仍显示「单人格试用版」。本次发布沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
+以前用过旧版？[按用途找回原入口](INSTALL.md#which-memory) · [核对旧任务和待批准内容](UPGRADE.md#old-tasks)
 
-<p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
+启动窗口仍显示「单人格试用版」。本次发布沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10"><img src="https://badgen.net/badge/Lingshu/v1.0.10/107767" height="20" alt="Lingshu 1.0.10" title="Lingshu 1.0.10"></a>
@@ -49,7 +55,7 @@
 
 <br clear="right">
 
-**1.0.10 新增一键接入**　每个实例只服务一个 AI 人格，一份记忆同时供 DSH 和 Codex 使用。会话独立，按工作找回内容。要给另一个人格单独保存记忆时，再启动另一实例。
+**一个实例，一个 AI 人格**　连接到同一实例的助手共用这个人格的记忆和权限。会话独立，按工作找回内容。要给另一个人格单独保存记忆时，再启动另一实例。
 
 **已有 DSH 原生插件**　[指定旧会话接续与自动日记](INSTALL.md#history)及[旧版统一工作台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_MEMORY.md)的原有流程仍保留。新连接不会自动导入旧对话。
 
@@ -83,6 +89,10 @@
 > 批准后新开一个聊天，问「继续读书会的工作。下雨时在哪里见面？」
 
 能查回「一楼大厅」就完成了第一次跨聊天找回。只看到助手口头答应时，请核对工具有没有实际调用、内容是否还在「待我批准」。旧版个人工作台的记录与订正请看[1.0.9 图解教程](FIRST_MEMORY.md)。
+
+两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review) 仍在评审中。
+
+[申请位置错了，或需要新建人物卡](V4_TRIAL.md#第一次使用)时，可先按正式包的按钮说明操作。助手取消自己的待批和申请建卡仍在[试用分支](V4_TRIAL.md#under-review)验证。
 
 | 你想找什么 | 从哪里开始 | 试着问一句 |
 | --- | --- | --- |

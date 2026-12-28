@@ -1,5 +1,9 @@
 # Lingshu Memory · Official portal
 
+Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps long-term memories on your computer so you can trace each entry back to its source and review changes.
+
+So far, **DSH and Codex are the only clients tested with 1.0.10**. Both offer one-click setup. For other clients, see [local MCP access over stdio](MCP.md).
+
 **[Download Lingshu 1.0.10 for Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)** · [Quick start](V4_TRIAL.en.md#first-use) · [Checksums](INSTALL.md#先确认包的用途) · [Upgrade or roll back](V4_TRIAL.en.md#upgrade-and-rollback)
 
 Choose **Extract All**, open **灵枢.exe**, then **开始使用** and **连接 DSH** or **连接 Codex**. Choose the DSH installation you normally open. Fully quit and reopen the assistant. Check the memory tools and permissions in a new chat. No manual settings, npm or Python installation are required. [Troubleshoot a connection](V4_TRIAL.en.md).
@@ -20,9 +24,13 @@ The launcher still says “单人格试用版” (single-persona preview). The [
 
 [中文](README.md) · [Connect in four steps](V4_TRIAL.en.md#first-use) · [1.0.10 local edition](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10) · [Engineering source](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/d78b6b67cfd97a9968113b3c942c0b8c7f39cdf2) · [Report a problem](https://github.com/FuRongJun-1999/dsh-memory/issues)
 
-Each local instance serves one AI persona. DSH and Codex use the same MCP service. Conversations stay separate, and the assistant can look up prior work by task. Lingshu stores originals and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts.
+Each local instance serves one AI persona. Assistants connected to the same instance share its memory and permissions. Conversations stay separate, and the assistant can look up prior work by task. Lingshu stores originals and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts.
 
-**First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask for the meeting place in a new chat. Human approval is the default. Switching to full access leaves existing pending items for you to review.
+**First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask a new chat to continue the reading group work and look up the meeting place. Human approval is the default. Switching to full access leaves existing pending items for you to review.
+
+Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are under review.
+
+See [how to correct a pending request or create a person card](V4_TRIAL.en.md#first-use) in the public build. Assistant cancellation and person-card requests are being tested in the [draft](V4_TRIAL.en.md#under-review).
 
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 
