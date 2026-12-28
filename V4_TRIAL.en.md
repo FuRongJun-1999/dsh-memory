@@ -11,7 +11,9 @@ If you want to bring in personal test records from the public 1.0.9 release, go 
 1. Right-click the original ZIP, choose **Extract All**, and unpack it into a new folder on your desktop. Open **灵枢.exe** and click **开始使用** (Get started). The workbench opens automatically.
 2. Click **连接 DSH** or **连接 Codex** on the home page. If the button names a drive, choose the DSH you normally open, e.g. **连接 DSH（D 盘网页版）** for the web edition on drive D. Once you see **已设置** (Settings saved), quit the assistant completely and reopen it as usual. No form, clipboard, terminal or Python installation is needed.
 3. Ask the assistant to remember that the reading group meets in the lobby on rainy days. Open **待我批准** (Pending approval), check the text and scope, then approve, edit before approval or reject.
-4. In a new chat, ask the assistant to look up where the reading group meets when it rains. It should find the lobby after approval.
+4. In a new chat, say “Continue the reading group work. Where do we meet when it rains?” Ask the assistant to check Lingshu. It should find the lobby after approval.
+
+The public 1.0.10 release can reuse work with the same name. Give unrelated groups distinct names, such as “School reading group” and “Community reading group”. Keep session credentials out of notes and other chats. Reject any draft that appears to contain a credential.
 
 ![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
@@ -45,9 +47,11 @@ The default instance lives under `Lingshu/default` in local application data. Th
 
 ### Roll back to the 1.0.9 data format
 
-Quit your assistants. In the launcher, select **结束服务** (Stop service), then **退回 1.0.9** and confirm. Lingshu freezes this instance, keeps a complete snapshot, removes the connections it manages for this instance and opens the old workspace. Select **打开旧版记忆** to reopen it. After an interruption, follow **继续回退** (Resume rollback) or **完成断开** (Finish disconnecting).
+Quit your assistants. In the launcher, select **结束服务** (Stop service), then **退回 1.0.9** and confirm. Lingshu freezes this instance, keeps a complete snapshot, tries to remove the connections it manages for this instance and opens the old workspace. Select **打开旧版记忆** to reopen it. After an interruption, follow **继续回退** (Resume rollback) or **完成断开** (Finish disconnecting).
 
-The 1.0.10 program stays installed. Only consecutive changes that preserve visibility can return to the old format. The complete snapshot retains work-specific and private records and pending requests. Check the result and keep writing on just one side. To run the original 1.0.9 program, close the workbench and open the copy you kept. The public release lacks the new connection buttons.
+If you moved an assistant or changed how it starts, the public release may miss an old connection. Reopen that assistant and check its tool list and connection status. If it still points to the frozen instance, stop writing, keep both copies and report the issue. Leave configuration files and other personas intact.
+
+The 1.0.10 program stays installed. Rollback opens the old-format copy (**旧版副本**). **带回** counts consecutive compatible changes applied there. Once a change cannot be represented, later batches also stay in the complete snapshot (**新版完整副本**). Even an approved common note written by an assistant can stay only in that snapshot. To check it, click **打开已有记忆 → 打开文件夹** and choose the complete snapshot shown in the result. Look under **待我批准** for items counted as **待处理**. Rollback leaves them pending. Keep writing on just one side. To run the original 1.0.9 program, close the workbench and open the copy you kept. The public release lacks the new connection buttons.
 
 ### Switching between preview programs
 
@@ -61,3 +65,13 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 - Managed accounts, shared records and previous migration folders use **其他升级选项**. Review each owner and their existing permissions. Restricted history stays archived and unavailable to ordinary AI recall. Stop if the app reports unresolved reviews, duplicates, changed source records or damaged backups. Keep all copies.
 
 [Public installation guide](INSTALL.md) · [Upgrade guide](UPGRADE.md) · [中文试用指南](V4_TRIAL.md)
+
+<a id="under-review"></a>
+## Changes under review
+
+[Engineering PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) covers the following changes. They are absent from the public download. The test build also displays 1.0.10. Keep it separate.
+
+- A new chat starts separate work even if the name matches. Ask explicitly to continue. If several entries match, open **工作身份 → 选择已有工作**, choose by name and time, then click **继续这项工作**. Ask again in the current chat. Existing notes stay in place and other chats’ private notes stay private.
+- The approval page refreshes automatically. Pending drafts stay hidden from assistants. Approval permits storage. When two saved notes share a title but differ in content, the assistant is asked to check both originals. Formally disputed records are withheld.
+- Lingshu blocks attempts to store this instance’s session credentials. If one may have leaked, check the name and time under **工作身份 → 会话与匹配依据**, click **停用会话** and confirm. Revocation is permanent. You can still reject pending requests from that chat. You can no longer approve them. A fresh chat receives a new credential and cannot inherit private notes from the old window.
+- Startup checks the full extracted file list. Simulated clicks and confirmations run in a separate developer test program. Rollback checks each managed connection. After quitting the assistant, use **完成断开** to retry. The upgrade record stores the original assistant folder locations and directory IDs locally. It excludes configuration contents and stays out of AI memory. Older upgrades may lack this history, so only discoverable locations can be checked.

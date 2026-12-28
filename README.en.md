@@ -26,7 +26,9 @@ The launcher still says “单人格试用版” (single-persona preview). The [
 
 Each local instance serves one AI persona. Assistants connected to the same instance share its memory and permissions. Conversations stay separate, and the assistant can look up prior work by task. Lingshu stores originals and corrections as separate Markdown files. SQLite tracks versions, indexes and receipts.
 
-**First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask for the meeting place in a new chat. Human approval is the default. Switching to full access leaves existing pending items for you to review.
+**First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask a new chat to continue the reading group work and look up the meeting place. Human approval is the default. Switching to full access leaves existing pending items for you to review.
+
+Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are under review.
 
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 
