@@ -44,4 +44,8 @@ Use the separate **单人格试用版** preview with DSH 0.3.0-rc.5 web. The pub
 
 If clipboard access is blocked, use `Ctrl+C` on the selected text. If the inbox was already open, click **待我批准** again or choose **刷新**. Check approval, work name and scope before changing permissions.
 
-The preview uses one standard MCP server. The [original plugin workflow](INSTALL.md#history) still handles history import and automatic diary entries. Connecting the preview does not import previous chats.
+**A separate persona for another AI**　Save your edits and click **结束服务** in the launcher. Under **另一个人格**, choose **新建实例**, select an empty folder and review the plain-text storage prompt. Give the new configuration to the intended assistant. Check that the second argument points to the new folder. Names such as `reading` and `travel` can help distinguish servers. Renaming a server while keeping the same folder shares the original memories and permission setting.
+
+**Opening a 1.0.9 personal workspace**　Use only a separate, backed-up test copy with all writers stopped. Under **打开已有记忆**, choose **打开文件夹** and select the folder containing `journal.json`. If offered the original studio, you can cancel or open it without converting the data or connecting the new MCP service. The original studio can still write to that copy.
+
+Each persona needs one standard MCP server. The [original plugin workflow](INSTALL.md#history) still handles history import and automatic diary entries. Connecting the preview does not import previous chats.
