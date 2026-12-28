@@ -10,6 +10,8 @@
 
 右键选 **全部提取**，打开 **灵枢.exe**，点 **开始使用 → 连接 DSH** 或 **连接 Codex**。彻底退出助手，再按原方式打开，新建聊天检查灵枢工具。无需安装插件、Python 或填写参数。有多套 DSH 时选平时打开的那套。[看按钮位置和修复方法](V4_TRIAL.md#dsh-quick-start)。
 
+以前用过旧版？[按用途找回原入口](INSTALL.md#which-memory) · [核对旧任务和待批准内容](UPGRADE.md#old-tasks)
+
 启动窗口仍显示「单人格试用版」。本次发布沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
 
 <p align="center">

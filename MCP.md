@@ -42,6 +42,21 @@ py=.venv-lingshu109/bin/python
 
 把 `rain-notes` 路径换成包含 `journal.json` 的资料库文件夹。自定义项目或持有人需另加对应的 `--project` 和 `--owner`。末行只核对资料库、打印 TOML 配置，随后退出，不会替你修改宿主。
 
+<a id="config-check"></a>
+### 旧版生成配置失败，怎样查？
+
+**用 1.0.10 的「连接 DSH」或「连接 Codex」时，跳过这段。** 旧个人入口可能把几种原因写在同一句提示里。生成失败时不会给出可用配置。请勿把空输出粘贴给助手。
+
+1. 先用相同的解释器和原参数查库。下面沿用练习目录和默认范围。已有 `--checkpoint` 时，务必带上原值。未设置过才可省略。项目或持有人是自定义的，也要沿用原值。
+2. 出现 `scope` 时，核对目录、项目和持有人。出现 `checkpoint` 或 `history_changed` 时，先停下，核对目录、备份和原来的版本记录。不要重新建库、去掉旧锚点或用新摘要替换它。
+3. 状态通过后，核对事项原名、部件和查询方式。普通模式的 `--bytes` 为 256 至 65536，双通道查证至少 1024，单位是 UTF-8 字节。能生成配置也可能装不下原文。最后再用上面的 `--print-config` 试一次。
+
+```powershell
+& $Py -I -X utf8 -B -m lingshu status --workspace ".\rain-notes" --project local --owner owner --checkpoint "原有的完整摘要"
+```
+
+TOML、`mcpServers` 或 VS Code JSON 任一种生成失败都应先停止接入。反馈时只需版本、失败步骤和错误类别。保留原配置，勿公开路径、完整摘要、原文或密钥。
+
 ## 二　把同一组参数交给宿主
 
 **最省事的做法**是从上一步输出中复制 `command` 与完整的 `args` 数组。TOML 用等号，JSON 用冒号，只替换示例中对应的值。`command` 指向虚拟环境的 Python，`args` 包含资料库绝对路径、事项以及 `--checkpoint` 后的账本摘要。每个参数各占一项，保留原来的引号转义。不要把 `--print-config` 填进服务启动参数。
