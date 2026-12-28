@@ -1,6 +1,6 @@
 # 保留旧资料，分步升级
 
-[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+> 试用 V4 请看[副本升级与退回](V4_TRIAL.md#升级和退回)。第一次试用直接点 **开始使用**，无需搬动旧资料。两个程序都可能显示 `1.0.9`，请看启动页的 **本机版** 或 **单人格试用版**，分别解压到不同目录。本页适用于正式版 1.0.9。
 
 [安装与核验](INSTALL.md) · [工程迁移计划](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/UPGRADE.md) · [历史版本](RESEARCH.md)
 

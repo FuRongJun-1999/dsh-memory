@@ -1,6 +1,6 @@
 # 让其他 AI 助手查回「雨天见面」
 
-[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+> 看到 **单人格试用版**？在工作台点 **连接 AI**，只添加[一个 MCP 服务](V4_TRIAL.md)。[在 DSH 里逐栏填写](V4_TRIAL.md#dsh-quick-start)。本页的只读服务和候选箱配置适用于正式版 1.0.9。
 
 [回到首页](README.md) · [安装与校验](INSTALL.md) · [先照图记一次约定](FIRST_MEMORY.md)
 
@@ -17,7 +17,7 @@
 **Windows · PowerShell**
 
 ```powershell
-$Py = ".\.venv-lingshu106\Scripts\python.exe"
+$Py = ".\.venv-lingshu109\Scripts\python.exe"
 & $Py -I -m pip install ".\lingshu_memory-1.0.9-py3-none-any.whl[codex]"
 & $Py -I -X utf8 -B -m lingshu.codex_mcp --workspace ".\rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
@@ -25,7 +25,7 @@ $Py = ".\.venv-lingshu106\Scripts\python.exe"
 **Linux · Bash**
 
 ```bash
-py=.venv-lingshu106/bin/python
+py=.venv-lingshu109/bin/python
 "$py" -I -m pip install "./lingshu_memory-1.0.9-py3-none-any.whl[codex]"
 "$py" -I -X utf8 -B -m lingshu.codex_mcp --workspace "./rain-notes" --event "周末读书会" --bytes 8192 --parts diary --print-config
 ```
@@ -46,7 +46,7 @@ py=.venv-lingshu106/bin/python
 {
   "mcpServers": {
     "lingshu_studio": {
-      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "command": "C:/Lingshu/.venv-lingshu109/Scripts/python.exe",
       "args": [
         "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
         "--workspace", "C:/Lingshu/rain-notes",
@@ -68,7 +68,7 @@ py=.venv-lingshu106/bin/python
   "servers": {
     "lingshu_studio": {
       "type": "stdio",
-      "command": "C:/Lingshu/.venv-lingshu106/Scripts/python.exe",
+      "command": "C:/Lingshu/.venv-lingshu109/Scripts/python.exe",
       "args": [
         "-I", "-X", "utf8", "-B", "-m", "lingshu.codex_mcp",
         "--workspace", "C:/Lingshu/rain-notes",

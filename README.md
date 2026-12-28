@@ -1,6 +1,8 @@
 <h1 align="center">灵枢记忆 · LINGSHU</h1>
 
-[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+**第一次使用 Windows 版**　[下载并核对正式版 1.0.9](INSTALL.md#先确认包的用途)，完整解压，打开 **灵枢.exe**。[跟着图解记下第一条约定](FIRST_MEMORY.md)。先在本机体验，无需安装插件。
+
+**已拿到单人格试用包**　如果启动页有 **开始使用**，请走 [V4 试用指南](V4_TRIAL.md) 或 [DSH 四栏填写步骤](V4_TRIAL.md#dsh-quick-start)。这个包尚未公开发布，正式版附件里没有它。
 
 <p align="center"><strong>留住你们聊过的事，也留住她是谁。</strong></p>
 

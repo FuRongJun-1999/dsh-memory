@@ -1,12 +1,14 @@
 # 安装与校验 · 1.0.9
 
-[单人格试用指南](V4_TRIAL.md) 仅供独立候选包验证。正式版 1.0.9 仍按本页说明使用。
+> 已有 `灵枢-单人格-Windows-试用.zip`？完整解压后打开 **灵枢.exe**，点 **开始使用**，按 [V4 试用指南](V4_TRIAL.md) 连接。试用包自带运行环境，跳过本页的 Python 和 npm 配置。
 
 [返回门户](README.md) · [发布附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9) · [升级和回退](UPGRADE.md)
 
 安装完成后，用[雨天见面的图解练习](FIRST_MEMORY.md)试一次保存、重开、改期和查回旧版。
 
 ## 先确认包的用途
+
+**首次使用 Windows x64**　把 [1.0.9 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.9/lingshu-1.0.9-windows-x64.zip) 和 [校验清单](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.9/SHA256SUMS.txt) 保存到同一个新目录。核对通过后完整解压，双击 **灵枢.exe**，按[雨天见面图解](FIRST_MEMORY.md)操作。只用本机工作台时，到这里就够了。
 
 [历史测评条件与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/RELEASE_NOTES_1.0.6.md) · [已有资料先在停写副本上升级](UPGRADE.md)
 
@@ -38,11 +40,11 @@ Linux 可用 `sha256sum SHA256SUMS.txt` 比较上方摘要，再用 `sha256sum -
 
 ## 用 Python 体验个人工作台
 
-在新目录运行。不要复用旧 npm 命令或旧环境。退出练习后，临时记录不保存。
+以下示例在存放 1.0.9 wheel 的新目录中运行。使用独立的 `.venv-lingshu109` 环境。不要复用安装过试用版的环境。两者可能都显示 `1.0.9`，pip 可能跳过安装。退出练习后，临时记录不保存。
 
 ```powershell
-python -m venv .venv-lingshu106
-$Py = ".\.venv-lingshu106\Scripts\python.exe"
+python -m venv .venv-lingshu109
+$Py = ".\.venv-lingshu109\Scripts\python.exe"
 & $Py -I -m pip install --no-index --no-deps .\lingshu_memory-1.0.9-py3-none-any.whl
 & $Py -I -B -m lingshu --version
 & $Py -I -B -m lingshu studio --open
@@ -51,8 +53,8 @@ $Py = ".\.venv-lingshu106\Scripts\python.exe"
 Linux 下使用以下命令。
 
 ```bash
-python3 -m venv .venv-lingshu106
-py=.venv-lingshu106/bin/python
+python3 -m venv .venv-lingshu109
+py=.venv-lingshu109/bin/python
 "$py" -I -m pip install --no-index --no-deps ./lingshu_memory-1.0.9-py3-none-any.whl
 "$py" -I -B -m lingshu --version
 "$py" -I -B -m lingshu studio --open
@@ -75,7 +77,7 @@ py=.venv-lingshu106/bin/python
 & $Py -I -B -m lingshu.dsh_bridge check --dsh-root "本机的 DSH 安装根目录"
 ```
 
-应看到 `PASS`、`synthetic=true`、`host=isolated` 和 `activation=BLOCK`。这说明临时账户自检通过，日常连接未启用。请继续阅读[受管账户](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_MEMORY.md)、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/LOCAL_ACCESS.md)和[DSH 接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/DSH_INSTALLED.md)。使用 Codex 访问个人账本请走[工作台只读入口](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md)。
+核对输出里的四项值，`status` 为 `PASS`，`synthetic` 为 `true`，`host` 为 `isolated`，`activation` 为 `BLOCK`。这说明临时账户自检通过，日常连接未启用。请继续阅读[受管账户](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_MEMORY.md)、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/LOCAL_ACCESS.md)和[DSH 接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/DSH_INSTALLED.md)。使用 Codex 访问个人账本请走[工作台只读入口](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md)。
 
 <a id="dsh-npm"></a>
 ## DSH 插件单独试用
@@ -94,7 +96,23 @@ npm install --ignore-scripts --save-exact "@furongjun1999/dsh-memory@1.0.9"
 node ./node_modules/@furongjun1999/dsh-memory/cli.mjs --version
 ```
 
-本包随附上述同一份 Python wheel。安装时不会自动下载 Python 依赖、启用插件或迁移任何资料。先阅读包内 README，创建独立虚拟环境安装随附 wheel 的 `[codex]` 依赖，再运行 `dsh-memory check`。本轮使用 Windows x64、Python 3.12、Node 24.22.3 分别验证了两个宿主。核对程序目录和 profile 解析的包确为同一版本。出现同名包冲突时保留原环境，改用干净的独立宿主。
+本包随附上述同一份 Python wheel。安装时不会自动下载 Python 依赖、启用插件或迁移任何资料。第一次在这个项目试用时，准备 Python 3.11 或更新版本，再在同一目录执行以下命令。安装可选依赖需要可信软件源。
+
+```powershell
+python -m venv .venv-lingshu109
+$Py = (Resolve-Path -LiteralPath ".\.venv-lingshu109\Scripts\python.exe" -ErrorAction Stop).Path
+$Wheel = node ./node_modules/@furongjun1999/dsh-memory/cli.mjs wheel
+& $Py -I -m pip install "${Wheel}[codex]"
+```
+
+自检时，把下面的“本机的 DSH 安装根目录”换成装有 DSH 及其 `node_modules` 的目录，保留引号。沿用上一步的 `$Py`。若已有装好正式版 1.0.9 和 `[codex]` 依赖的独立环境，直接把 `$Py` 设为该环境的 Python 绝对路径。
+
+```powershell
+$DshRoot = (Resolve-Path -LiteralPath "本机的 DSH 安装根目录" -ErrorAction Stop).Path
+node ./node_modules/@furongjun1999/dsh-memory/cli.mjs check --python $Py --dsh-root $DshRoot
+```
+
+看到 `"status": "PASS"` 和 `"activation": "BLOCK"` 表示隔离自检成功，插件仍未启用。1.0.9 发布时使用 Windows x64、Python 3.12、Node 24.22.3 分别验证过表中的两个宿主。核对程序目录和 profile 解析的包确为同一版本。出现同名包冲突时保留原环境，改用干净的独立宿主。
 
 连接须由持有人授权并在会话内明确审批。程序默认禁用。回退时先断开新会话，单独保留新增写入，使用原版程序与原资料目录。没有从新库向旧库自动反迁的承诺。
 

@@ -22,3 +22,26 @@ The Windows bundle needs no terminal or Python installation. The V4 logical jour
 4. Verify both outputs before selecting one to continue. Keep `return/complete` for the full V4 history, private notes and pending decisions. Only a consecutive sequence of changes that preserve visibility can return to `return/previous`. Managed data still requires the original permissions. Never write to both copies.
 
 [Public installation guide](INSTALL.md) · [Upgrade guide](UPGRADE.md) · [中文试用指南](V4_TRIAL.md)
+
+<a id="dsh-quick-start"></a>
+## The four fields in DSH
+
+Use the separate **单人格试用版** preview with DSH 0.3.0-rc.5 web. The public **本机版** has a [different walkthrough](FIRST_MEMORY.md).
+
+1. Extract the full preview, open **灵枢.exe** and click **开始使用**. Leave the launcher open. In the studio, go to **连接 AI** → **按字段复制 · 本地命令**.
+2. Open **插件** → **连接器** in DSH. Enable the connector plugin if the tab is missing. Select **添加 MCP 服务器** → **本地命令**. If a server with the same name exists, check which persona it connects to before making changes.
+3. Use **复制** beside each field. Click **添加参数** twice to add the two arguments on separate rows. Paste paths without adding quotes. Leave the working directory and environment variables empty.
+
+| DSH field | Value from the studio |
+| --- | --- |
+| 名称 (name) | Defaults to `lingshu` |
+| 启动命令 (command) | The full path to `lingshu-mcp.exe` in the extracted folder |
+| 第 1 个参数 (argument 1) | `--instance` |
+| 第 2 个参数 (argument 2) | The exact memory directory shown for this persona |
+
+4. Click **保存**, check the executable path in the confirmation dialog, tick the box and click **保存并运行**. Open the server settings and select **测试连接**. Expect **7 tools**.
+5. Start a new chat about the reading group. Ask the assistant to remember that it meets in the lobby on rainy days. Review the text under **待我批准** and click **批准**. In another chat, continue the same reading group work and ask for the original rainy-day arrangement.
+
+If clipboard access is blocked, use `Ctrl+C` on the selected text. If the inbox was already open, click **待我批准** again or choose **刷新**. Check approval, work name and scope before changing permissions.
+
+The preview uses one standard MCP server. The [original plugin workflow](INSTALL.md#history) still handles history import and automatic diary entries. Connecting the preview does not import previous chats.

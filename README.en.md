@@ -1,6 +1,8 @@
 # Lingshu Memory · Official portal
 
-The [single-persona preview guide](V4_TRIAL.en.md) applies only to the separate test build. Public 1.0.9 downloads still use the instructions below.
+**First time on Windows?** [Download and verify the 1.0.9 portable ZIP](INSTALL.md#先确认包的用途), extract the whole folder and open **灵枢.exe**. Try the [first memory walkthrough](FIRST_MEMORY.md) without a plugin. Both guides are in Chinese.
+
+**Already have the separate preview?** If you see **开始使用** (Get started), follow the [V4 guide](V4_TRIAL.en.md) or the [four DSH fields](V4_TRIAL.en.md#dsh-quick-start). The public 1.0.9 downloads do not include the preview.
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.9"><img src="https://badgen.net/badge/Lingshu/v1.0.9/107767" height="20" alt="Lingshu 1.0.9" title="Lingshu 1.0.9"></a>
