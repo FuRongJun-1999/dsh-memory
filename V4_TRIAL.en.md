@@ -17,6 +17,8 @@ The public 1.0.10 release can reuse work with the same name. Give unrelated grou
 
 ![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
+**Using the public package?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The public MCP service can write contact notes but cannot create person cards. See [changes under review](#under-review).
+
 ## What the assistant can do
 
 - Select only the assistants you want to use. Both buttons connect to the current persona and share its memory and permissions. Connected assistants can read memory. An online model may receive data from your computer.
@@ -71,6 +73,11 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 [Engineering PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) covers the following changes. They are absent from the public download. The test build also displays 1.0.10. Keep it separate.
 
+- **An approval is in the wrong place.** In the same chat and task, ask the assistant to cancel its pending request and resubmit for the right task. Check the replacement and approve it once. Cancellation cannot remove a saved note. After changing tasks or chats, you can still reject the original in the workbench.
+- **Create a person card.** Ask for a card with a name, an optional note and aliases. Check **将新建人物卡**, then approve. If you edited the card, click **保存修改并批准**. Use **查看人物卡** to open that exact card, even if another person has the same name. Ordinary contact notes remain separate.
+- **Paused or missing information.** The assistant can see whether memory is paused. To resume, click **恢复记忆**. Pending items remain. A result marked `related` has no full query phrase in its title or body. Check the original before drawing conclusions.
+- **Dates.** The calculator covers the next 366 days, starting tomorrow. Try 下周五 (next Friday) or 明天 (tomorrow). To use today, select the deadline directly in **约定期限**.
+- **Before rollback**, review where each change will go. **旧版和新版都有** means both copies keep the change. **只在新版完整副本** means only the complete snapshot keeps it. **待批准** requests remain pending in that snapshot. If a request changes, review the updated list. After a quick rollback the old-format copy opens by default. Click **结束服务 → 打开新版完整副本** to check the snapshot. The launcher identifies the active copy. Continue writing in only one copy since later changes do not sync.
 - A new chat starts separate work even if the name matches. Ask explicitly to continue. If several entries match, open **工作身份 → 选择已有工作**, choose by name and time, then click **继续这项工作**. Ask again in the current chat. Existing notes stay in place and other chats’ private notes stay private.
 - The approval page refreshes automatically. Pending drafts stay hidden from assistants. Approval permits storage. When two saved notes share a title but differ in content, the assistant is asked to check both originals. Formally disputed records are withheld.
 - Lingshu blocks attempts to store this instance’s session credentials. If one may have leaked, check the name and time under **工作身份 → 会话与匹配依据**, click **停用会话** and confirm. Revocation is permanent. You can still reject pending requests from that chat. You can no longer approve them. A fresh chat receives a new credential and cannot inherit private notes from the old window.

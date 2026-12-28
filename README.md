@@ -92,6 +92,8 @@
 
 两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review) 仍在评审中。
 
+[申请位置错了，或需要新建人物卡](V4_TRIAL.md#第一次使用)时，可先按正式包的按钮说明操作。助手取消自己的待批和申请建卡仍在[试用分支](V4_TRIAL.md#under-review)验证。
+
 | 你想找什么 | 从哪里开始 | 试着问一句 |
 | --- | --- | --- |
 | 一段经历 | [日记](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/PERSON_LIFE.md) | 上次读书会，大家最后在哪儿碰的头？ |

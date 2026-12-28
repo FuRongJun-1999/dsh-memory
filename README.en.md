@@ -30,6 +30,8 @@ Each local instance serves one AI persona. Assistants connected to the same inst
 
 Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are under review.
 
+See [how to correct a pending request or create a person card](V4_TRIAL.en.md#first-use) in the public build. Assistant cancellation and person-card requests are being tested in the [draft](V4_TRIAL.en.md#under-review).
+
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 
 **New to coding with AI?** Try the [two starter skills in Chinese](STARTER_SKILLS.md). [Work rules](starter/lingshu-work-rules/SKILL.md) cover the [seven original collaboration rules](starter/lingshu-work-rules/references/work-discipline-v1.1.json), including confirmation before deletion. [Designer perspective](starter/lingshu-designer-perspective/SKILL.md) asks it to test its plan against a counterexample. The read-only exercise uses fictional appointments. These are optional instructions for your assistant, separate from the installed app.
