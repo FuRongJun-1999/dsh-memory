@@ -8,35 +8,55 @@
 
 **其他助手的通用入口**　在灵枢工作台点 **连接 AI**，展开 **其他助手与高级选项**，可查看当前实例的 MCP 接入信息。连接同一实例时，助手共用同一人格的记忆和权限。不同人格需独立实例。
 
-## 助手如何传递当前聊天的身份
+<a id="助手如何传递当前聊天的身份"></a>
 
-正式包和本轮候选都由助手保管会话值。第一次为本聊天调用 `session = identity(task="读书会")`，随后使用 `recall(conversation=session.conversation, query="雨天")`。已有本聊天的值就复用它。每次调用 `recall`、`remember`、`update_memory`、`forget`、`reflect` 都要携带这个值。不要向用户索要、写进记忆、显示给用户或借用其他聊天的值。只查权限用 `memory_status()` 即可。
+## 1.0.10 与显式兼容入口怎样识别聊天
+
+公开版 1.0.10 和缺少稳定来源的显式兼容入口由助手保管会话值。第一次为本聊天调用 `session = identity(task="读书会")`，随后使用 `recall(conversation=session.conversation, query="雨天")`。已有本聊天的值就复用它。每次调用 `recall`、`remember`、`update_memory`、`forget`、`reflect` 都要携带这个值。不要向用户索要、写进记忆、显示给用户或借用其他聊天的值。只查权限用 `memory_status()` 即可。
 
 公开的 1.0.10 可能只报 `arguments`。先核对本聊天的会话值与工具所需参数。不要扩大查阅范围或切到完全访问。
 
-## 尚未发布的会话和召回规则
+<a id="尚未发布的会话和召回规则"></a>
 
-以下是[工程 PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) 已合入源码的接口变化，尚未随上方正式包发布。工具仍为七个。普通用户只需看[日常操作与审批说明](V4_TRIAL.md#under-review)，无需填写这些参数。
+## 1.1.0 候选怎样识别当前聊天
 
-- 新聊天通过 `identity` 传入简短的 `task`。仅在用户明确要求继续时传 `resume=true`。若新工作名本身带「继续」「接着」等前缀，可传 `resume=false` 保留完整名称。同名默认分开，歧义交给工作台点选。恢复本窗口只回传本聊天取得的 `conversation`。不得从笔记中读取凭据，不要用跨工作查询绕过选择。
-- `memory_status` 的 `paused` 与 `mode` 分开。即使是 `full`，暂停时仍不能读写或取消待批。旧包没有暂停字段，不要据此判定已经恢复。
-- 申请放错位置时，在原聊天的原工作中调用 `forget(conversation=session.conversation, target=申请返回的 id, pending_only=true)`。只有 `cancelled` 表示已取消，不用人类再拒绝一次。重复取消不生效第二次，原提交重试仍返回已取消。改好后换新请求号提交。遇到 `not_pending` 先核对状态，不能自动改用普通撤回。普通 `forget` 处理已保存的原件，仍遵守当前权限。
-- 新建人物卡用 `remember(conversation=session.conversation, part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
-- `remember(conversation=session.conversation, part="contacts", title=…, content=…)` 只记录普通联系人资料。人物卡在本机 **联系人关系网** 中查看，不作为普通笔记召回。关系维护继续用工作台。旧包不支持助手建卡时请说明情况，不能偷偷换成联系人记录。
-- `recall` 的 `found` 表示找到材料。`match=literal` 表示题目或正文包含完整查询字样，忽略大小写。`match=related` 表示只相关。两者都不保证陈述准确或用户亲口确认。
+**本节仅供核对[工程草稿 #309](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309)，尚未发布。** 普通用户按[图解和四步练习](V4_TRIAL.md#under-review)操作即可。下面的字段供客户端开发者核对。
+
+### DSH 和 Codex 一键连接
+
+- 服务自动识别真实聊天，`identity({})` 可重复核对同一工作身份。`chat_code` 是对照工作台的标记。不要手填 `task`、`conversation` 或用工作名换身份。新聊天会有自己的身份。可以在一个聊天里处理多个事项，也可以让新聊天查阅其他身份的已保存成果。
+- `memory_status({})` 查权限、暂停、当前身份和提醒。`paused=true` 时停止操作。人格由持有人确认，默认人类批准和完全访问都不能让 AI 替人改人格。宿主收到新版本前可能有缓存，更新后彻底退出助手，重新打开并新建聊天。
+- `remember` 保存普通原件，`part=plan` 建任务，`part=person` 建人物卡，`part=contacts` 只记资料，`part=matter` 建事项。默认先申请。正式包 1.0.10 的助手不支持代建计划和人物卡。
+- `recall` 用 `query` 查内容，`kind=plans` 查计划和进度，`kind=people` 查卡片，`kind=history` 看版本，`kind=review` 查需核对的记录。只有确需查询其他身份的成果时才用 `cross=true`。私有原件和他人待批不跨聊天。`literal` 表示含完整字样，`related` 仅表示相关。同题不同原文需要核对，明确的争议材料不可当作定论。
+- `update_memory` 用 `operation=progress` 更新同一任务的 `plan`。`correct` 订正，`change` 登记后来发生的变化。改事项名、移动、改类、拆分和合并先看影响，返回 `preview` 时尚未保存。复核后才带上 `review` 和原参数提交。
+- `forget` 用 `operation=cancel` 取消已保存的任务，保留历史。普通原件的撤回仍检查依赖和保护要求。
+- `reflect` 可提炼经验。人格成长提案用 `kind=persona`，附完整提示词、依据、理由和影响，在 **人格** 页由持有人核对。没有额外审批工具。
+
+### 只查自己的一份申请
+
+1. 保留申请返回的 `id` 或原提交的 `request_id`。`memory_status` 传 `receipt` 或 `request_id` 二选一，检查 `receipt.status`。`pending` 等待处理，`publishing` 尚在保存，`saved` 生效，`rejected` 已拒绝，`cancelled` 已取消，`unknown` 无法核对。拿不准先查原件，不要重新申请。
+2. 只有原聊天查指定的普通待批申请时，额外传 `include_draft=true` 才能核对原稿及 `version`。`recall` 不返回待批草稿。用 `update_memory(operation="draft", target=申请号, version=刚查到的版本, changes=要改的字段)` 更新。变更对象或扩大范围需取消后重提。
+3. `forget(target=申请号, pending_only=true)` 只取消原聊天自己的普通申请。即使原件已经生效，也不会误删原件。申请在别处变动时，重新读取最新一版，不能用过期预览审批。
+
+### 计划和待办
+
+- 用 `remember(part="plan", title="检查样稿", plan={"next":"对照页码"})` 提交一条任务。通过 `recall(kind="plans", query="检查样稿")` 核对当前安排及下一步。持续更新请使用同一编号。
+- `pending` 时任务不会出现在计划日历或召回正文里。保存后可用 `recall(query="检查样稿")` 找回原件，核对编号和 `part=plan`。该原件和日历中的任务是同一份 `library/goal`。普通知识 `library/claim` 不会自动改类。图书馆关闭时计划不能新建。
+- 公开的 1.0.10 尚不接受 `part=plan`，请在 **计划日历 → 新建安排** 创建，助手不要改存为知识或日记。
+
+### 核对人物卡、保存与核实
+
+- 新建人物卡用 `remember(part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
 - `recall` 不返回待批草稿。本窗口以完整题名查询时，若仅有待批草稿，则返回 `status=pending` 和空列表。已有可读材料时可同时收到 `pending=true`，列表仅含已保存的记录。
 - `saved_by` 表示批准保存、批准前编辑、完全访问自动保存或本机记录。`use=incomplete` 表示已保存但仍待核实。已登记争议的内容不交付。同题不同文会标记 `needs_check`，请核对原话。
 
-### 本轮候选增加的对照方法
+### 其他通用 MCP 客户端
 
-- 会话值只用于本聊天的工具调用，不能存成记忆。候选会核对同一笔资料中的常见分隔、相邻字段和当前聊天提交的长片段，仍可能漏掉不同记录里的短片段或其他编码。发现可疑内容请拒绝申请，按聊天标记在「工作身份」停用原会话，再开新聊天。停用不会删除原记录。
+能传递稳定聊天来源的客户端可使用请求元数据 `lingshu/thread`，具体能力请核对服务说明及 `tools/list`。没有可靠来源时，仍由客户端按上面的显式方式保管会话值。服务无法根据程序名、标题或最近一次调用确认聊天。旧接口每次传 `task` 可能另建会话，仅在真正的新聊天首次使用，之后沿用本聊天的值。不要把会话值写进用户文本、配置示例或记忆。停用失效会话后新开聊天。
 
-- 五个工作工具的文字说明会列出必填字段。漏传时仍返回 `reason="arguments"`，另用 `missing` 列出缺少的字段，用 `hint` 说明怎样补齐。例如只传了 `query`，应从本聊天的 `identity` 结果补回 `conversation`，再按原范围查一次。
+会话值只用于本聊天的工具调用，不能存成记忆。候选会核对同一笔资料中的常见分隔、相邻字段和当前聊天提交的长片段，仍可能漏掉不同记录里的短片段或其他编码。发现可疑内容请拒绝申请，按聊天标记在「工作身份」停用原会话，再开新聊天。停用不会删除原记录。
 
-- `identity` 给出的 `chat_code` 是工作台的聊天标记，能告诉用户。不要把 `conversation` 发给用户或写入笔记，不能拿标记恢复会话。
-- 保留每次申请的返回值。在原聊天、原工作用 `memory_status(conversation=原凭据, receipt=申请的 id)`，或只把 `receipt` 换成原提交时的 `request_id`。二选一，不要同时传入。无参数调用仍只查总体状态。
-- 看返回的 `receipt.status`。待处理为 `pending`，正在保存为 `publishing`，最终结果为 `saved`、`rejected` 或 `cancelled`。只在 `can_cancel=true` 时考虑按用户要求取消，提交取消时仍会重新检查。人物卡已保存且联系人功能开启时才有 `person_id`。
-- `unknown` 表示无法核对，`paused` 表示暂停。不要因此重提申请。查回执不会返回草稿、列出其他申请或代替人作决定。
+工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/55a0cc37b7506a65042a2491df05a0e39de1b482/docs/V4_1_1.md)。
 
 ## 保留的 1.0.9 只读接入与候选箱
 

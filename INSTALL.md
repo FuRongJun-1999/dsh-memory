@@ -96,6 +96,12 @@ py=.venv-lingshu110/bin/python
 
 只要宿主能启动本机 MCP 标准输入输出进程，就可以按[个人库通用接入教程](MCP.md)准备启动参数。教程含 Claude Desktop、VS Code 和 Codex 配置示例。这条路径只需要上面的 Python 环境和可选依赖，无需 DSH、npm 或受管账户。
 
+## 已拿到 1.1.0 候选包
+
+**尚未发布。** 在独立测试环境把压缩包完整解压到空文件夹，按[图解](V4_TRIAL.md#under-review)点 **开始使用 → 连接 DSH** 或 **连接 Codex**。已经用过旧版，请先看[按版本升级与回退](V4_TRIAL.md#preview-upgrade)。普通用户到这里就可以了。
+
+候选在 DSH 0.2.2-rc.5、0.3.0-rc.5、0.4.0-rc.1、0.4.1-alpha.1 上分别验收。候选插件也按这四个精确版本匹配。公开的 1.0.10 插件只声明 0.2.2-rc.5 与 0.3.0-rc.5。遇到 [#1194](https://github.com/FuRongJun-1999/dsh-memory/issues/1194) 的版本提示时，请保留原版，等兼容包发布。不要忽略版本检查或改插件文件。
+
 ## 原生 DSH 插件的隔离自检
 
 在上面的 PowerShell 环境安装可选依赖。此步骤需要可信软件源。已安装 DSH 的用户将示例路径替换为包含所需 Node 依赖的 DSH 安装根目录。
