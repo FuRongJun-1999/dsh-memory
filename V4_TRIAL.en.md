@@ -93,4 +93,15 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 - **Which chat is this?** In the original chat, ask “Show only the Lingshu chat label. Keep the credential private.” Compare **聊天标记** under **工作身份 → 会话与匹配依据**, on the pending request or in the revocation dialog, even when the names and times match.
 - **Did that request go through?** In the same chat and task, ask “Check the last request without resending it.” The assistant can use the original receipt to check that one request. If it is still being saved, wait and check again. If the result is unknown, check pending requests and saved records before submitting anything else.
-- **Several cards share a name.** Return to **待我批准** and use the note and short code to choose **查看人物卡**. The shortcuts last for this workbench session. After a page reload, a pause or a restart, find the saved cards under **更多功能 → 联系人关系网**.
+- **Several cards share a name.** Return to **待我批准** and use the note and short code to choose **查看人物卡**. The shortcuts last for this workbench session. After a page reload, a pause or a restart, click **联系人 → 打开关系网**. The sidebar counts ordinary contact records. Even if it shows zero, you can still find your saved cards in the network.
+
+<details>
+<summary>See the chat labels, an edited request and two cards with the same name (test build only)</summary>
+
+These screenshots come from one practice session. Click to enlarge. The last chat on the first screen has the same label as the request on the second. Check the note and short code before opening a card on the third.
+
+| 1. Identify the chat | 2. Check the request | 3. Open the right card |
+| --- | --- | --- |
+| <a href="images/trial-chat-labels.png"><img src="images/trial-chat-labels.png" width="260" alt="Three chats share a name but have distinct labels"></a> | <a href="images/trial-edit-card.png"><img src="images/trial-edit-card.png" width="260" alt="A card request shows the originating chat label and an inline edit reminder"></a> | <a href="images/trial-approved-cards.png"><img src="images/trial-approved-cards.png" width="260" alt="Two approved cards named 沈青 have distinct notes and codes"></a> |
+
+</details>
