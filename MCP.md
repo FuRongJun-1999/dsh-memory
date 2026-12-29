@@ -8,20 +8,28 @@
 
 **其他助手的通用入口**　在灵枢工作台点 **连接 AI**，展开 **其他助手与高级选项**，可查看当前实例的 MCP 接入信息。连接同一实例时，助手共用同一人格的记忆和权限。不同人格需独立实例。
 
+## 助手如何传递当前聊天的身份
+
+正式包和本轮候选都由助手保管会话值。第一次为本聊天调用 `session = identity(task="读书会")`，随后使用 `recall(conversation=session.conversation, query="雨天")`。已有本聊天的值就复用它。每次调用 `recall`、`remember`、`update_memory`、`forget`、`reflect` 都要携带这个值。不要向用户索要、写进记忆、显示给用户或借用其他聊天的值。只查权限用 `memory_status()` 即可。
+
+公开的 1.0.10 可能只报 `arguments`。先核对本聊天的会话值与工具所需参数。不要扩大查阅范围或切到完全访问。
+
 ## 尚未发布的会话和召回规则
 
 以下是[工程 PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) 已合入源码的接口变化，尚未随上方正式包发布。工具仍为七个。普通用户只需看[日常操作与审批说明](V4_TRIAL.md#under-review)，无需填写这些参数。
 
 - 新聊天通过 `identity` 传入简短的 `task`。仅在用户明确要求继续时传 `resume=true`。若新工作名本身带「继续」「接着」等前缀，可传 `resume=false` 保留完整名称。同名默认分开，歧义交给工作台点选。恢复本窗口只回传本聊天取得的 `conversation`。不得从笔记中读取凭据，不要用跨工作查询绕过选择。
 - `memory_status` 的 `paused` 与 `mode` 分开。即使是 `full`，暂停时仍不能读写或取消待批。旧包没有暂停字段，不要据此判定已经恢复。
-- 申请放错位置时，在原聊天的原工作中调用 `forget(target=申请返回的 id, pending_only=true)`。只有 `cancelled` 表示已取消，不用人类再拒绝一次。重复取消不生效第二次，原提交重试仍返回已取消。改好后换新请求号提交。遇到 `not_pending` 先核对状态，不能自动改用普通撤回。普通 `forget` 处理已保存的原件，仍遵守当前权限。
-- 新建人物卡用 `remember(part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。示例省略本聊天的 `conversation` 和可选的 `request_id`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
-- `remember(part="contacts", title=…, content=…)` 只记录普通联系人资料。人物卡在本机 **联系人关系网** 中查看，不作为普通笔记召回。关系维护继续用工作台。旧包不支持助手建卡时请说明情况，不能偷偷换成联系人记录。
+- 申请放错位置时，在原聊天的原工作中调用 `forget(conversation=session.conversation, target=申请返回的 id, pending_only=true)`。只有 `cancelled` 表示已取消，不用人类再拒绝一次。重复取消不生效第二次，原提交重试仍返回已取消。改好后换新请求号提交。遇到 `not_pending` 先核对状态，不能自动改用普通撤回。普通 `forget` 处理已保存的原件，仍遵守当前权限。
+- 新建人物卡用 `remember(conversation=session.conversation, part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
+- `remember(conversation=session.conversation, part="contacts", title=…, content=…)` 只记录普通联系人资料。人物卡在本机 **联系人关系网** 中查看，不作为普通笔记召回。关系维护继续用工作台。旧包不支持助手建卡时请说明情况，不能偷偷换成联系人记录。
 - `recall` 的 `found` 表示找到材料。`match=literal` 表示题目或正文包含完整查询字样，忽略大小写。`match=related` 表示只相关。两者都不保证陈述准确或用户亲口确认。
 - `recall` 不返回待批草稿。本窗口以完整题名查询时，若仅有待批草稿，则返回 `status=pending` 和空列表。已有可读材料时可同时收到 `pending=true`，列表仅含已保存的记录。
 - `saved_by` 表示批准保存、批准前编辑、完全访问自动保存或本机记录。`use=incomplete` 表示已保存但仍待核实。已登记争议的内容不交付。同题不同文会标记 `needs_check`，请核对原话。
 
 ### 本轮候选增加的对照方法
+
+- 五个工作工具的文字说明会列出必填字段。漏传时仍返回 `reason="arguments"`，另用 `missing` 列出缺少的字段，用 `hint` 说明怎样补齐。例如只传了 `query`，应从本聊天的 `identity` 结果补回 `conversation`，再按原范围查一次。
 
 - `identity` 给出的 `chat_code` 是工作台的聊天标记，能告诉用户。不要把 `conversation` 发给用户或写入笔记，不能拿标记恢复会话。
 - 保留每次申请的返回值。在原聊天、原工作用 `memory_status(conversation=原凭据, receipt=申请的 id)`，或只把 `receipt` 换成原提交时的 `request_id`。二选一，不要同时传入。无参数调用仍只查总体状态。
