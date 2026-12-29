@@ -13,7 +13,7 @@
 想体验第一次记忆，请按[四步图解](V4_TRIAL.md#第一次使用)记一条虚构约定，再换个聊天查回。
 
 <a id="which-memory"></a>
-请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[评审中的修复](V4_TRIAL.md#under-review) 会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
+请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[尚未发布的修复](V4_TRIAL.md#under-review)会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
 
 ## 以前装过灵枢，应该打开哪一份？
 
@@ -29,6 +29,8 @@
 授权台里叫「个人库」的开关指**受管账户里归某一主体的范围**（`self:主体`）。它不会打开旧个人工作台的文件夹。开启前要核对同一主体的其他会话。普通一键接入不需要登记主体或选择模板。
 
 [从 cg / stg 找对应任务](UPGRADE.md#old-tasks) · [助手已经连接但查不到](V4_TRIAL.md#连接断开与排查) · [旧插件无法启用](#dsh-check)
+
+旧授权台要你「登记会话」时，先分清资料归谁、这次谁动手。比如小岚请助手代记自己的约定，记忆主体是小岚，实际执行人是助手。请按[字段解释和五个示例](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/eddae049abc06878fb08250aa8a004b490eb45c3/docs/LOCAL_ACCESS.md#第一次登记会话怎么填)核对。查阅、写入和复核分别授权。
 
 ## 先确认包的用途
 
@@ -64,7 +66,7 @@ Linux 可用 `sha256sum SHA256SUMS.txt` 比较上方摘要，再用 `sha256sum -
 
 ## 可选的 Python 工作台
 
-只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[评审中的版本](V4_TRIAL.md#under-review)会在格式有误时指出字段。
+只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[尚未发布的版本](V4_TRIAL.md#under-review)会在格式有误时指出字段。
 
 维护旧入口或使用命令行时，在存放 1.0.10 wheel 的新目录运行示例。使用独立的 `.venv-lingshu110` 环境。旧版 1.0.9 与早期同号试用包混装时可能保留原程序。1.0.10 使用独立版本号。
 
@@ -103,7 +105,7 @@ py=.venv-lingshu110/bin/python
 & $Py -I -B -m lingshu.dsh_bridge check --dsh-root "本机的 DSH 安装根目录"
 ```
 
-核对输出里的四项值，`status` 为 `PASS`，`synthetic` 为 `true`，`host` 为 `isolated`，`activation` 为 `BLOCK`。这说明临时账户自检通过，日常连接未启用。请继续阅读[受管账户](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/MANAGED_MEMORY.md)、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/LOCAL_ACCESS.md)和[DSH 接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/DSH_INSTALLED.md)。使用 Codex 访问个人账本请走[工作台只读入口](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/CODEX_STUDIO.md)。
+核对输出里的四项值，`status` 为 `PASS`，`synthetic` 为 `true`，`host` 为 `isolated`，`activation` 为 `BLOCK`。这说明临时账户自检通过，日常连接未启用。请继续阅读[受管账户](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/MANAGED_MEMORY.md)、[本机授权](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/eddae049abc06878fb08250aa8a004b490eb45c3/docs/LOCAL_ACCESS.md)和[DSH 接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/eddae049abc06878fb08250aa8a004b490eb45c3/docs/DSH_INSTALLED.md)。使用 Codex 访问个人账本请走[工作台只读入口](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/CODEX_STUDIO.md)。
 
 <a id="dsh-npm"></a>
 ## DSH 兼容插件
@@ -135,6 +137,7 @@ $Wheel = node ./node_modules/@furongjun1999/dsh-memory/cli.mjs wheel
 
 ```powershell
 $DshRoot = (Resolve-Path -LiteralPath "本机的 DSH 安装根目录" -ErrorAction Stop).Path
+& $Py -I -m pip check
 node ./node_modules/@furongjun1999/dsh-memory/cli.mjs check --python $Py --dsh-root $DshRoot
 ```
 
@@ -151,17 +154,17 @@ npm 压缩包 SHA-256 为 `ff6072b2d9912f29d8301ac7dccfafdabe2b32f1d6fe394b6f361
 
 | 看到什么 | 先核对什么 |
 | --- | --- |
-| 更新后出现 `core_mismatch` | 更新插件不一定会更新它实际调用的 Python 环境。先保留原环境，在独立测试项目用随包的核心和同一解释器做上面的自检。版本号相同也要核对文件及依赖，不要关闭校验。 |
+| 更新后出现 `core_mismatch` | 更新插件不一定会更新它实际调用的 Python 环境。先保留原环境，在独立测试项目用随包的核心和同一解释器做上面的自检。版本号相同也要核对文件及依赖。`pip check` 只检查 Python 依赖，仍要跑插件的 `check`。 |
 | 自检通过，个人模板启动仍失败，或只看到 `invalid_binding` | 核对签发的配置目录、绑定文件和摘要。专用启动器要在启动 DSH **之前**传入与签发目录完全一致的 `LINGSHU_DSH_PROFILE`。另开终端设置不会改变已运行进程。绑定文件不能自己证明它来自哪个宿主。 |
 | 能启动却没有连接审批卡 | 已登记、曾停用、恢复、分支、委派或已有历史的会话不能借模板重新申请。保留原窗口，另开全新的顶层聊天，第一句发普通文字，核对卡片后再决定。不要清空旧历史。 |
 | 统一工作台提示 `access` | 这个入口要求个人库所有者、受管主体、执行人和人类持有人一致。想查看 AI 主体的资料，请使用下方的独立查阅入口。 |
 
-**只查受管资料**　先到[本机授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/LOCAL_ACCESS.md)核对已有的人类查阅会话、该主体全部会话的读权和原件受众。仅查阅无需授予写入或复核权。有合格会话后，用 `lingshu managed` 打开对应账户、主体和该会话，只能看到两边都允许的原件。没有合格会话时请先停下，由持有人另行核定。不要改库主、借用 AI 的会话或把人类会话交给 AI。
+**只查受管资料**　先到[本机授权台](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/eddae049abc06878fb08250aa8a004b490eb45c3/docs/LOCAL_ACCESS.md)核对已有的人类查阅会话、该主体全部会话的读权和原件受众。仅查阅无需授予写入或复核权。有合格会话后，用 `lingshu managed` 打开对应账户、主体和该会话，只能看到两边都允许的原件。没有合格会话时请先停下，由持有人另行核定。不要改库主、借用 AI 的会话或把人类会话交给 AI。
 
 <a id="history"></a>
 ## 在 DSH 里接着上次的话题
 
-先用上面的命令在隔离环境完成安装和自检。持有人按[绑定与接续指南](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/DSH_INSTALLED.md)准备本人账户、授权、独立 profile 和绑定文件。下列选项追加在指南的 `personal` 命令后面。默认不导入。
+先用上面的命令在隔离环境完成安装和自检。持有人按[绑定与接续指南](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/eddae049abc06878fb08250aa8a004b490eb45c3/docs/DSH_INSTALLED.md)准备本人账户、授权、独立 profile 和绑定文件。下列选项追加在指南的 `personal` 命令后面。默认不导入。
 
 | 你想做什么 | 由持有人设置 |
 | --- | --- |

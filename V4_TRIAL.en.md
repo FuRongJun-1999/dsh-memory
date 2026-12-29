@@ -9,7 +9,7 @@ If you want to bring in personal test records from the public 1.0.9 release, go 
 ## First use
 
 1. Right-click the original ZIP, choose **Extract All**, and unpack it into a new folder on your desktop. Open **灵枢.exe** and click **开始使用** (Get started). The workbench opens automatically.
-2. Click **连接 DSH** or **连接 Codex** on the home page. If the button names a drive, choose the DSH you normally open, e.g. **连接 DSH（D 盘网页版）** for the web edition on drive D. Once you see **已设置** (Settings saved), quit the assistant completely and reopen it as usual. No form, clipboard, terminal or Python installation is needed.
+2. Click **连接 DSH** or **连接 Codex** on the home page. If the button names a drive, choose the DSH you normally open, e.g. **连接 DSH（D 盘网页版）** for the web edition on drive D. Once you see **已设置** (Settings saved), quit the assistant completely and reopen it as usual. In a new chat, ask the assistant to check the Lingshu tools and current permission without reading or writing memories. On first use, expect seven tools and **人类批准** (Human approval). If they are missing, see [Connections and troubleshooting](#connections-and-troubleshooting).
 3. Ask the assistant to remember that the reading group meets in the lobby on rainy days. Open **待我批准** (Pending approval), check the text and scope, then approve, edit before approval or reject.
 4. In a new chat, say “Continue the reading group work. Where do we meet when it rains?” Ask the assistant to check Lingshu. It should find the lobby after approval.
 
@@ -17,7 +17,7 @@ The public 1.0.10 release can reuse work with the same name. Give unrelated grou
 
 ![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
-**Using the public package?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The public MCP service can write contact notes but cannot create person cards. See [changes under review](#under-review).
+**Using the public package?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The public MCP service can write contact notes but cannot create person cards. See [unreleased changes](#under-review).
 
 ## What the assistant can do
 
@@ -38,6 +38,10 @@ The public 1.0.10 release can reuse work with the same name. Give unrelated grou
 - Other clients can use the formats under **连接 AI** → **其他助手与高级选项**. DSH and Codex need only the home page. Historical imports and [automatic diaries](INSTALL.md#history) stay separate. Connecting does not import old chats.
 
 The default instance lives under `Lingshu/default` in local application data. The V4 logical journal limit is 64 MiB. The old default is 32 MiB. Keep the originals, index and backups together. Extract updates into a new folder. Keep `_internal` and `lingshu-mcp.exe` with the program. If files are missing or incompatible, extract again or reopen the previous program.
+
+## Keeping your data when removing the program
+
+Disconnect each assistant you connected. Restart it and check that this connection’s seven tools have disappeared in a new chat. To remove the portable application, click **结束服务** first. Check that the memory folder, older copies and backups are outside the extracted program folder. If you are unsure, keep the entire folder. [Older, separately registered services](MCP.md#old-disconnect) have their own controls.
 
 ## Upgrade and rollback
 
@@ -71,9 +75,9 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 [Public installation guide](INSTALL.md) · [Upgrade guide](UPGRADE.md) · [中文试用指南](V4_TRIAL.md)
 
 <a id="under-review"></a>
-## Changes under review
+## Changes missing from the public download
 
-[Engineering PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) covers the following changes. They are absent from the public download. The test build also displays 1.0.10. Keep it separate.
+[Engineering PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) has [merged into the source tree](https://github.com/FuRongJun-1999/dsh-lingshu-memory/commit/eddae049abc06878fb08250aa8a004b490eb45c3). These changes are still missing from the 1.0.10 download. The test build also displays 1.0.10. Keep it separate.
 
 - **An approval is in the wrong place.** In the same chat and task, ask the assistant to cancel its pending request and resubmit for the right task. Check the replacement and approve it once. Cancellation cannot remove a saved note. After changing tasks or chats, you can still reject the original in the workbench.
 - **Create a person card.** Ask for a card with a name, an optional note and aliases. Check **将新建人物卡**, then approve. To approve your edits, click **保存修改并批准**. To restore the original fields, click **还原修改**. This affects only the selected request and leaves it pending. Use **查看人物卡** to open that exact card, even if another person has the same name. Ordinary contact notes remain separate.
@@ -84,3 +88,9 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 - The approval page refreshes automatically. Pending drafts stay hidden from assistants. Approval permits storage. When two saved notes share a title but differ in content, the assistant is asked to check both originals. Formally disputed records are withheld.
 - Lingshu blocks attempts to store this instance’s session credentials. If one may have leaked, check the name and time under **工作身份 → 会话与匹配依据**, click **停用会话** and confirm. Revocation is permanent. You can still reject pending requests from that chat. You can no longer approve them. A fresh chat receives a new credential and cannot inherit private notes from the old window.
 - Startup checks the full extracted file list. Simulated clicks and confirmations run in a separate developer test program. Rollback checks each managed connection. After quitting the assistant, use **完成断开** to retry. The upgrade record stores the original assistant folder locations and directory IDs locally. It excludes configuration contents and stays out of AI memory. Older upgrades may lack this history, so only discoverable locations can be checked.
+
+### Additional changes being tested
+
+- **Which chat is this?** In the original chat, ask “Show only the Lingshu chat label. Keep the credential private.” Compare **聊天标记** under **工作身份 → 会话与匹配依据**, on the pending request or in the revocation dialog, even when the names and times match.
+- **Did that request go through?** In the same chat and task, ask “Check the last request without resending it.” The assistant can use the original receipt to check that one request. If it is still being saved, wait and check again. If the result is unknown, check pending requests and saved records before submitting anything else.
+- **Several cards share a name.** Return to **待我批准** and use the note and short code to choose **查看人物卡**. The shortcuts last for this workbench session. After a page reload, a pause or a restart, find the saved cards under **更多功能 → 联系人关系网**.

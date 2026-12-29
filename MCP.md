@@ -8,9 +8,9 @@
 
 **其他助手的通用入口**　在灵枢工作台点 **连接 AI**，展开 **其他助手与高级选项**，可查看当前实例的 MCP 接入信息。连接同一实例时，助手共用同一人格的记忆和权限。不同人格需独立实例。
 
-## 评审中的会话和召回规则
+## 尚未发布的会话和召回规则
 
-以下是[工程 PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) 的接口变更，尚未随上方正式包发布。工具仍为七个。普通用户只需看[日常操作与审批说明](V4_TRIAL.md#under-review)，无需填写这些参数。
+以下是[工程 PR #307](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) 已合入源码的接口变化，尚未随上方正式包发布。工具仍为七个。普通用户只需看[日常操作与审批说明](V4_TRIAL.md#under-review)，无需填写这些参数。
 
 - 新聊天通过 `identity` 传入简短的 `task`。仅在用户明确要求继续时传 `resume=true`。若新工作名本身带「继续」「接着」等前缀，可传 `resume=false` 保留完整名称。同名默认分开，歧义交给工作台点选。恢复本窗口只回传本聊天取得的 `conversation`。不得从笔记中读取凭据，不要用跨工作查询绕过选择。
 - `memory_status` 的 `paused` 与 `mode` 分开。即使是 `full`，暂停时仍不能读写或取消待批。旧包没有暂停字段，不要据此判定已经恢复。
@@ -20,6 +20,13 @@
 - `recall` 的 `found` 表示找到材料。`match=literal` 表示题目或正文包含完整查询字样，忽略大小写。`match=related` 表示只相关。两者都不保证陈述准确或用户亲口确认。
 - `recall` 不返回待批草稿。本窗口以完整题名查询时，若仅有待批草稿，则返回 `status=pending` 和空列表。已有可读材料时可同时收到 `pending=true`，列表仅含已保存的记录。
 - `saved_by` 表示批准保存、批准前编辑、完全访问自动保存或本机记录。`use=incomplete` 表示已保存但仍待核实。已登记争议的内容不交付。同题不同文会标记 `needs_check`，请核对原话。
+
+### 本轮候选增加的对照方法
+
+- `identity` 给出的 `chat_code` 是工作台的聊天标记，能告诉用户。不要把 `conversation` 发给用户或写入笔记，不能拿标记恢复会话。
+- 保留每次申请的返回值。在原聊天、原工作用 `memory_status(conversation=原凭据, receipt=申请的 id)`，或只把 `receipt` 换成原提交时的 `request_id`。二选一，不要同时传入。无参数调用仍只查总体状态。
+- 看返回的 `receipt.status`。待处理为 `pending`，正在保存为 `publishing`，最终结果为 `saved`、`rejected` 或 `cancelled`。只在 `can_cancel=true` 时考虑按用户要求取消，提交取消时仍会重新检查。人物卡已保存且联系人功能开启时才有 `person_id`。
+- `unknown` 表示无法核对，`paused` 表示暂停。不要因此重提申请。查回执不会返回草稿、列出其他申请或代替人作决定。
 
 ## 保留的 1.0.9 只读接入与候选箱
 
@@ -162,4 +169,13 @@ TOML、`mcpServers` 或 VS Code JSON 任一种生成失败都应先停止接入�
 & $Py -I -X utf8 -B -m lingshu.codex_inbox review --workspace ./rain-notes --project local --owner owner --event "周末读书会" --checkpoint "<配置中的64位摘要>"
 ```
 
-候选箱是本机明文。请勿把终端审批权交给助手。只需查阅时，移除候选服务并重启会话，核对工具列表只剩查询。
+候选箱是本机明文。请勿把终端审批权交给助手。只需查阅时，停用候选服务并重开会话，核对工具列表只剩查询。
+
+<a id="old-disconnect"></a>
+## 以前单独装过旧服务，怎么停用
+
+用 1.0.10 首页连接的助手，请直接用[工作台断开](V4_TRIAL.md#连接断开与排查)。以下只适用于以前另外登记的旧服务。
+
+1. 想停止提议，停用原来登记的 `lingshu_proposals`。想停止查阅，停用 `lingshu_studio`。两项独立，全部停用时要分别核对。
+2. 重开助手，在新聊天里核对对应工具已消失。保留其他项目和人格使用的服务。停用不会撤回已交给助手的内容。
+3. 准备卸载时，只移除这次登记的服务。确认资料库、待审候选和备份都在要移除的目录之外，才可以移除专用的 Python 虚拟环境子目录。请保留上层项目目录。
