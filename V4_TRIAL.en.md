@@ -62,6 +62,8 @@ If you moved an assistant or changed how it starts, the public release may miss 
 
 The 1.0.10 program stays installed. Rollback opens the old-format copy (**旧版副本**). **带回** counts consecutive compatible changes applied there. Once a change cannot be represented, later batches also stay in the complete snapshot (**新版完整副本**). Even an approved common note written by an assistant can stay only in that snapshot. To check it, click **打开已有记忆 → 打开文件夹** and choose the complete snapshot shown in the result. Look under **待我批准** for items counted as **待处理**. Rollback leaves them pending. Keep writing on just one side. To run the original 1.0.9 program, close the workbench and open the copy you kept. The public release lacks the new connection buttons.
 
+**Before upgrading again in the public 1.0.10 release**, check both copies and keep them. The next upgrade reads the old-format copy. Changes and pending requests unique to the complete copy stay there.
+
 ### Switching between preview programs
 
 Some early previews displayed 1.0.9. If yours already has the connection buttons, skip migration. Close the app and your assistants, open 1.0.10 from the new folder and click **开始使用**. When prompted, click **更新 DSH 连接** or **更新 Codex 连接**, confirm and restart that assistant. Follow the same steps when switching back to a previous preview with these buttons.
@@ -91,6 +93,8 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 - Startup checks the full extracted file list. Simulated clicks and confirmations run in a separate developer test program. Rollback checks each managed connection. After quitting the assistant, use **完成断开** to retry. The upgrade record stores the original assistant folder locations and directory IDs locally. It excludes configuration contents and stays out of AI memory. Older upgrades may lack this history, so only discoverable locations can be checked.
 
 ### Additional changes being tested
+
+- **After writing in the complete copy**, choose **再次升级** or **继续升级**. If that copy has changed, click **打开新版完整副本** to keep using it or **仅升级旧版副本** to upgrade only the old-format copy. Use **上次的完整副本** to find the retained copy afterwards. Select **暂不选择** to cancel. The copies stay separate.
 
 - **Which chat is this?** In the original chat, ask “Show only the Lingshu chat label. Keep the credential private.” Compare **聊天标记** under **工作身份 → 会话与匹配依据**, on the pending request or in the revocation dialog, even when the names and times match.
 - **Did that request go through?** In the same chat and task, ask “Check the last request without resending it.” The assistant can use the original receipt to check that one request. If it is still being saved, wait and check again. If the result is unknown, check pending requests and saved records before submitting anything else.
