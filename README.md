@@ -4,7 +4,13 @@
 
 灵枢是面向 AI 助手的**通用 MCP 记忆服务**。记忆保存在你的电脑上，随时可以查回原话、来源和修改记录。
 
-**1.0.10 目前只实测了 DSH 和 Codex**，两者都可一键接入。使用其他助手时，请看[通用 MCP 接入](MCP.md)。
+**[群友试用 1.1.0 · Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip)**　[四步上手](V4_TRIAL.md#under-review) · [选择人格，分开记忆](V4_TRIAL.md#personas) · [升级和退回](V4_TRIAL.md#preview-upgrade) · [文件校验](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0)
+
+一个人格一份私有库，多个聊天能接续同一件事。先用虚构资料试一遍。已有日常助手时，可在 **人格管理 → 打开新聊天** 另开独立入口。接入 DSH 和 Codex 无需手填配置。1.1.0 仅在 GitHub 提供，不用安装 npm 插件。
+
+## 继续使用 1.0.10
+
+**目前只实测了 DSH 和 Codex**，两者都可一键接入。使用其他助手时，请看[通用 MCP 接入](MCP.md)。
 
 **[下载灵枢 1.0.10 · Windows x64 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)**　[四步图解](V4_TRIAL.md#第一次使用) · [核对下载](INSTALL.md#先确认包的用途) · [从 1.0.9 升级或退回](V4_TRIAL.md#升级和退回)
 
@@ -12,7 +18,7 @@
 
 以前用过旧版？[按用途找回原入口](INSTALL.md#which-memory) · [核对旧任务和待批准内容](UPGRADE.md#old-tasks)
 
-启动窗口仍显示「单人格试用版」。本次发布沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
+启动窗口仍显示「单人格试用版」。1.0.10 沿用通过人工接入复测的 pack-3，包内「先读我」保留打包时的文字。[核对发布说明](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)。
 
 <p align="center">
   <a href="https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10"><img src="https://badgen.net/badge/Lingshu/v1.0.10/107767" height="20" alt="Lingshu 1.0.10" title="Lingshu 1.0.10"></a>
@@ -90,11 +96,11 @@
 
 能查回「一楼大厅」就完成了第一次跨聊天找回。只看到助手口头答应时，请核对工具有没有实际调用、内容是否还在「待我批准」。旧版个人工作台的记录与订正请看[1.0.9 图解教程](FIRST_MEMORY.md)。
 
-两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review)已合入源码，尚未随正式包发布。
+两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review)可在 1.1.0 试用包中体验。
 
-**在试用 1.1.0？**　[候选图解](V4_TRIAL.md#under-review)展示怎样让新聊天认识同一个人格、继续上次的项目、修改待批内容和跟进待办。每个聊天自动取得一个工作身份，可同时处理多个事项。[工程草稿 #309](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309) 还在验收。上方下载仍是正式版 1.0.10。
+**1.1.0 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[查看工程改动](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309)。
 
-[申请位置错了，或需要新建人物卡](V4_TRIAL.md#第一次使用)时，可先按正式包的按钮说明操作。[助手取消自己的待批、申请建卡](V4_TRIAL.md#under-review)还不在正式下载中。
+[申请位置错了，或需要新建人物卡](V4_TRIAL.md#第一次使用)时，可先按正式包的按钮说明操作。1.1.0 试用包支持[助手修改或取消自己的待批、申请建卡](V4_TRIAL.md#under-review)。
 
 | 你想找什么 | 从哪里开始 | 试着问一句 |
 | --- | --- | --- |

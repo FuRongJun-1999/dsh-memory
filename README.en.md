@@ -2,7 +2,13 @@
 
 Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps long-term memories on your computer so you can trace each entry back to its source and review changes.
 
-So far, **DSH and Codex are the only clients tested with 1.0.10**. Both offer one-click setup. For other clients, see [local MCP access over stdio](MCP.md).
+**[Try Lingshu 1.1.0 for Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip)** · [Four steps](V4_TRIAL.en.md#under-review) · [Personas and private memories](V4_TRIAL.en.md#personas) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release files and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0)
+
+Each persona has a private library. Separate chats can continue the same project. Try fictional data first. Use **人格管理 → 打开新聊天** to start a separate assistant without changing your everyday setup. DSH and Codex have automatic setup. Get 1.1.0 from GitHub. No npm plugin is needed.
+
+## Keep using 1.0.10
+
+**DSH and Codex are the clients tested so far.** Both offer one-click setup. For other clients, see [local MCP access over stdio](MCP.md).
 
 **[Download Lingshu 1.0.10 for Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)** · [Quick start](V4_TRIAL.en.md#first-use) · [Checksums](INSTALL.md#先确认包的用途) · [Upgrade or roll back](V4_TRIAL.en.md#upgrade-and-rollback)
 
@@ -28,11 +34,11 @@ Each local instance serves one AI persona. Assistants connected to the same inst
 
 **First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask a new chat to continue the reading group work and look up the meeting place. Human approval is the default. Switching to full access leaves existing pending items for you to review.
 
-Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) have landed in the source tree. The 1.0.10 download still uses the earlier behavior.
+Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.0 trial.
 
-**Testing 1.1.0?** The [illustrated review guide](V4_TRIAL.en.md#under-review) explains how a new chat receives the same approved persona, picks up a project, revises a pending request and tracks tasks. Each chat gets one work identity and can handle several projects. [Engineering PR #309](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309) is under review. The public download above remains 1.0.10.
+**Feedback on 1.1.0**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309).
 
-See [how to correct a pending request or create a person card](V4_TRIAL.en.md#first-use) in the public build. [Assistant cancellation and person-card requests](V4_TRIAL.en.md#under-review) are available in the source tree only.
+See [how to correct a pending request or create a person card](V4_TRIAL.en.md#first-use) in the public build. [Assistant cancellation and person-card requests](V4_TRIAL.en.md#under-review) are available in the 1.1.0 trial.
 
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 

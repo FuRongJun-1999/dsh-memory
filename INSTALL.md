@@ -1,19 +1,27 @@
 # 灵枢安装与校验
 
+## 1.1.0 群友试用包
+
+[下载 Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip) · [核对校验值](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0)。在独立测试环境把压缩包完整解压到空文件夹，按[图解](V4_TRIAL.md#under-review)点 **开始使用 → 连接 DSH** 或 **连接 Codex**。已经用过旧版，请先看[按版本升级与回退](V4_TRIAL.md#preview-upgrade)。普通用户到这里就可以了。
+
+1.1.0 的一键接入在 DSH 0.2.2-rc.5、0.3.0-rc.5、0.4.0-rc.1、0.4.1-alpha.1 上分别验收。本轮不更新 npm。公开的 1.0.10 插件只声明 0.2.2-rc.5 与 0.3.0-rc.5。遇到 [#1194](https://github.com/FuRongJun-1999/dsh-memory/issues/1194) 的版本提示时，请保留原版，等兼容包发布。不要忽略版本检查或改插件文件。
+
+## 继续使用 1.0.10
+
 **[下载 Windows x64 便携包 1.0.10](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)**　确认文件名为 `lingshu-1.0.10-windows-x64.zip`。右键点击原压缩包，选 **全部提取**，解压到桌面的新文件夹，双击 **灵枢.exe**，确认窗口显示 **1.0.10**。
 
 - 初次使用点 **开始使用 → 连接 DSH** 或 **连接 Codex**。有多套 DSH 时选平时打开的那套，再重开助手。已设置但找不到灵枢工具，请看[连接与修复](V4_TRIAL.md#连接断开与排查)。[四步试记一条](V4_TRIAL.md#第一次使用)。不用安装 Python 或插件。
 - 如果提示 **Windows 限制了当前程序写入记忆**，请按[启动排查](V4_TRIAL.md#连接断开与排查)从原压缩包重新解压，保留已有记忆。
 - 想带入正式版 1.0.9 的个人测试记忆，点 **从 1.0.9 升级**，跟着[升级和退回](V4_TRIAL.md#升级和退回)操作。不要用新文件覆盖旧目录。
 
-本次发布保留实测的 pack-3。窗口的「单人格试用版」和包内「先读我」的构建时说明保持原样。早期两个同名包请勿混用。以下校验值仅适用于 1.0.10。[保留版 1.0.9 下载与校验](https://github.com/FuRongJun-1999/dsh-memory/blob/0cf47f748c68e77fcfa7d5203ab4d07999d4bdec/INSTALL.md#先确认包的用途)。
+1.0.10 沿用已核对的 pack-3。窗口的「单人格试用版」和包内「先读我」的构建时说明保持原样。早期两个同名包请勿混用。以下校验值仅适用于 1.0.10。[保留版 1.0.9 下载与校验](https://github.com/FuRongJun-1999/dsh-memory/blob/0cf47f748c68e77fcfa7d5203ab4d07999d4bdec/INSTALL.md#先确认包的用途)。
 
 [返回门户](README.md) · [发布附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10) · [升级和回退](UPGRADE.md)
 
 想体验第一次记忆，请按[四步图解](V4_TRIAL.md#第一次使用)记一条虚构约定，再换个聊天查回。
 
 <a id="which-memory"></a>
-请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[尚未发布的修复](V4_TRIAL.md#under-review)会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
+请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[1.1.0 试用版](V4_TRIAL.md#under-review)会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
 
 ## 以前装过灵枢，应该打开哪一份？
 
@@ -66,7 +74,7 @@ Linux 可用 `sha256sum SHA256SUMS.txt` 比较上方摘要，再用 `sha256sum -
 
 ## 可选的 Python 工作台
 
-只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[尚未发布的版本](V4_TRIAL.md#under-review)会在格式有误时指出字段。
+只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[1.1.0 试用版](V4_TRIAL.md#under-review)会在格式有误时指出字段。
 
 维护旧入口或使用命令行时，在存放 1.0.10 wheel 的新目录运行示例。使用独立的 `.venv-lingshu110` 环境。旧版 1.0.9 与早期同号试用包混装时可能保留原程序。1.0.10 使用独立版本号。
 
@@ -95,12 +103,6 @@ py=.venv-lingshu110/bin/python
 以下是旧个人工作台的兼容入口。需要 AI 提议保存和订正时，可单独开启[候选箱](MCP.md#proposals)，由持有人在本机逐条核对。
 
 只要宿主能启动本机 MCP 标准输入输出进程，就可以按[个人库通用接入教程](MCP.md)准备启动参数。教程含 Claude Desktop、VS Code 和 Codex 配置示例。这条路径只需要上面的 Python 环境和可选依赖，无需 DSH、npm 或受管账户。
-
-## 已拿到 1.1.0 候选包
-
-**尚未发布。** 在独立测试环境把压缩包完整解压到空文件夹，按[图解](V4_TRIAL.md#under-review)点 **开始使用 → 连接 DSH** 或 **连接 Codex**。已经用过旧版，请先看[按版本升级与回退](V4_TRIAL.md#preview-upgrade)。普通用户到这里就可以了。
-
-候选在 DSH 0.2.2-rc.5、0.3.0-rc.5、0.4.0-rc.1、0.4.1-alpha.1 上分别验收。候选插件也按这四个精确版本匹配。公开的 1.0.10 插件只声明 0.2.2-rc.5 与 0.3.0-rc.5。遇到 [#1194](https://github.com/FuRongJun-1999/dsh-memory/issues/1194) 的版本提示时，请保留原版，等兼容包发布。不要忽略版本检查或改插件文件。
 
 ## 原生 DSH 插件的隔离自检
 

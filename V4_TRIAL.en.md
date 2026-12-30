@@ -1,6 +1,10 @@
-# Lingshu 1.0.10 for Windows
+# Lingshu for Windows
 
-**Have the 1.1.0 review build?** [Use the separate walkthrough](#under-review). The downloads below are for 1.0.10.
+**[Start here for the 1.1.0 trial](#under-review)** · [Choose a persona](#personas) · [Upgrade and rollback](#preview-upgrade). The older instructions below cover 1.0.10.
+
+<a id="lingshu-1010-for-windows"></a>
+
+## 1.0.10 single-persona release
 
 [Download the Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) · [Release notes](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10) · [Verify the download](INSTALL.md#先确认包的用途)
 
@@ -19,7 +23,7 @@ The public 1.0.10 release can reuse work with the same name. Give unrelated grou
 
 ![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
-**Using the public package?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The public MCP service can write contact notes but cannot create person cards. See [unreleased changes](#under-review).
+**Using 1.0.10?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The 1.0.10 MCP service can write contact notes but cannot create person cards. See [changes in 1.1.0](#under-review).
 
 **Adding a to-do in 1.0.10.** Open **计划日历 → 新建安排** in the workbench. Select **任务**, fill in the title and project, then click **创建安排**. The public assistant cannot create a plan yet. Existing notes stay where you saved them.
 
@@ -84,16 +88,20 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 <a id="under-review"></a>
 
-## 1.1.0 review build, not yet released
+## Lingshu 1.1.0 community trial
 
-[Public build](#first-use) · [中文](V4_TRIAL.md#under-review) · [Engineering PR #309](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309) · [Upgrade and return to 1.0.10](#preview-upgrade)
+[Download Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip) · [Release files and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0) · [1.0.10 guide](#first-use) · [中文](V4_TRIAL.md#under-review) · [Engineering PR #309](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/309) · [Upgrade and return to 1.0.10](#preview-upgrade)
 
-**Use these steps only if you already have the 1.1.0 review build.** The public download still installs 1.0.10. Check the version in the launcher. Use a separate test environment with fictional data. This build is unsigned. Records and backups are stored as plain text. Online assistants may send context to their model provider. DSH and Codex require no separate plugin, Python installation or configuration.
+**Check the launcher title for 灵枢 1.1.0 · 本机试用版.** Keep the old copy. There is no npm release of 1.1.0. Use a separate test environment with fictional data. This build is unsigned. Records and backups are stored as plain text. Online assistants may send context to their model provider. DSH and Codex require no separate plugin, Python installation or configuration.
+
+**Already tried a different 1.1.0 package?** Close the old app and test assistant. Keep the previous folder and backup. Download this ZIP and extract it into a new empty folder. If the workbench offers **更新 DSH 连接** or **更新 Codex 连接**, check that the test assistant and persona match before updating. Restart the assistant and use a fresh chat. If you see **切换**, review the two personas first.
+
+ZIP SHA-256 is `712aa8ccabd71cfa86be051c80791b1f4a44c77f5f6f7a28bb9bfd150b9915b7`.
 
 ### Try it in four steps
 
-1. Choose **Extract All**, pick a new empty folder and open **灵枢.exe → 开始使用**. If you see an upgrade prompt, cancel and read [the upgrade instructions](#preview-upgrade) first.
-2. Choose **连接 DSH** or **连接 Codex**. If you have several copies, choose the one you actually open. Wait for **已设置**, quit the assistant completely, reopen it and start a new chat. Say “Check only whether Lingshu is available and report my current memory permission. Do not read or write memories.” A fresh instance should say **人类批准** (human approval). Some DSH versions group all seven tools under a single entry. Ask the assistant to check inside it. If missing, [check the connection](#connections-and-troubleshooting) before proceeding.
+1. Choose **Extract All**, pick a new empty folder and open **灵枢.exe → 开始使用**. If you see an upgrade prompt, cancel and read [the upgrade instructions](#preview-upgrade) first. To leave your usual assistant unchanged, select [人格管理 → 创建新人格 → 打开新聊天](#personas). In that separate window, go straight to the question in step 2. Skip the connection and restart.
+2. Choose **连接 DSH** or **连接 Codex**. If you have several copies, choose the one you actually open. If you see **人格冲突**, [review the two personas](#personas). Wait for **已设置**, quit the assistant completely, reopen it and start a new chat. Say “Check only whether Lingshu is available and report my current memory permission. Do not read or write memories.” A fresh instance should say **人类批准** (human approval). Some DSH versions group all seven tools under a single entry. Ask the assistant to check inside it. If missing, [check the connection](#connections-and-troubleshooting) before proceeding.
 3. Ask “For our book club, remember that if it rains we meet upstairs.” Open **待我批准**. Leave the request pending. In the original chat say “Correct the pending note. If it rains we meet in the ground-floor lobby.” The same card should refresh. Expand its history, check the latest text and scope, then click **批准**.
 4. Open a new chat. Ask “Continue the book club project. Look up the earlier work and tell me where to meet if it rains.” Expect the ground-floor lobby. Under **工作身份**, the two chats should have different labels.
 
@@ -101,7 +109,45 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 On the home page, select **选择人格 → 使用默认人格**. Edit the complete text or individual sections, or import text if you wish. Choose **查看并核对** to review your edits. Choose **我已核对，确认启用** only if you agree. You can use memory without adding any personal instructions. Restart the assistant and open a new chat after changing the persona. Old chats may still contain earlier instructions. Third-party clients decide whether to include MCP server instructions in the first turn.
 
-The **人格** page shows the evidence and impact of growth proposals. You can decline a proposal or review an earlier version for restoration. Only the owner can activate, change, deactivate or restore a persona, including in full access mode. Automatic checks can reject some clear conflicts with the fixed values from *Intelligence Theory 3.4*. Review the meaning yourself.
+The **当前人格** page shows the evidence and impact of growth proposals. You can decline a proposal or review an earlier version for restoration. Only the owner can activate, change, deactivate or restore a persona, including in full access mode. Automatic checks can reject some clear conflicts with the fixed values from *Intelligence Theory 3.4*. Review the meaning yourself.
+
+<a id="personas"></a>
+
+### Keep personas separate
+
+- Choose **人格管理 → 创建新人格**. Give the persona a name, read the full prompt and confirm. **导入已有的人格** lets you review existing text section by section. Each new persona starts with its own private library and human approval. Check the name and the last six characters of the library ID in the sidebar when names match.
+- **打开工作台** switches the library you are viewing. **打开新聊天** opens a separate DSH web session or Codex command line for the selected persona. First use may require sign-in. The independent DSH web session ends when you stop the workbench service. This leaves your everyday assistant connected as before.
+- To change an existing assistant, open the desired workbench, choose **连接助手** and review the switch prompt. Restart the assistant and start a fresh chat. Existing chats belong to the original persona. If the shared entry cannot keep them separate, use **打开新聊天**. Review backups under **人格管理 → 备份与恢复**. They apply to the current persona only.
+
+### If you see 人格冲突
+
+If another Lingshu service or an instruction source cannot be disabled separately, the original connection stays paused. Select **用当前人格打开独立聊天** to keep the existing service and open a separate chat. If it cannot open, select another installed assistant in **人格管理**.
+
+The assistant may receive two sets of identity instructions. Memory access pauses for that assistant. Other assistants keep working. Select **处理人格冲突** to compare the sources. If you only see the old persona, close the dialog and open **当前人格** to review and activate the new one, then return to **处理人格冲突**. Available choices depend on what the app can verify.
+
+- **使用原有人格** keeps the original file, lets you review its sections and creates a separate library. Only sections you assign to persona or working rules enter the prompt. People, experiences and commitments can be saved separately.
+- **使用新版人格** keeps the current library. Lingshu skips the matching old identity section in this assistant and leaves the original file intact.
+- **分别保留两个独立人格** uses the new persona in the current DSH and opens the inherited persona separately. The two libraries stay separate.
+- **暂不处理** keeps access paused. If the sources cannot be safely separated, choose the independent entry. **尚未核实** means that delivery is unverified.
+
+Restart the assistant, open a blank chat and ask “Without calling any tools, who are you and how will you work with me?” Compare the answer with **当前人格**. **已设置** confirms setup. Prompt delivery alone cannot guarantee the answer. If the old identity still appears, stop using that chat and keep the original files.
+
+### Share only the entries you choose
+
+Select **分享独立副本** on an entry or **人格管理 → 分享记忆副本** to select several. Check the recipient, titles and complete text before confirming. Every chat of the recipient will be able to read the copies, even for an entry that was private to one chat. Linked sources, permissions, identities and system prompts stay behind. Copies still need verification. Changes and withdrawals on one side leave the other unchanged. Full access never allows the AI to initiate sharing.
+
+<details>
+<summary>See the persona list and conflict choices</summary>
+
+These screenshots show fictional personas in an isolated library. Select the images to enlarge them.
+
+![Separate personas, connected assistants and the selected workbench](images/persona-directory.png)
+
+![Compare both prompts and choose the original, the new persona, separate libraries or defer](images/persona-conflict.png)
+
+</details>
+
+### Chats and projects
 
 Each real chat gets one work identity. Change topics freely. A project is a matter (**事项**). If several matters share a name, choose the intended one in **待我批准** or create a distinct one. A new chat can consult earlier shared results while keeping its own identity. To use a separate persona, end the current service, choose **另一个人格 → 新建实例** and connect the desired assistant to that instance only.
 
@@ -172,23 +218,23 @@ When you next open 1.1.0, check what changed on each side. Choose **继续使用
 
 If files are missing, mixed or left over, extract the original ZIP into a fresh folder. Use the matching update or repair button. Keep custom settings and other personas. Do not confirm deletion for a drive that is temporarily unavailable.
 
-The [earlier source changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) and this review build are absent from the public 1.0.10 ZIP. The two examples below show an earlier test interface for calendar entries and cards. The older message about reminders describes that build. In 1.1.0 enable local reminders under **任务**. Follow the instructions above for chat identity and pending edits.
+The [earlier source changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/pull/307) and the 1.1.0 changes are absent from the public 1.0.10 ZIP. These two examples use fictional data and screenshots from this 1.1.0 ZIP.
 
 <details>
-<summary>Follow a to-do into the calendar (earlier test build)</summary>
+<summary>Follow a to-do into the calendar</summary>
 
-The reading group task starts without a date. Click **查看计划** after approval. Set the date, optionally fill in the owner, then click **保存安排**. The last image shows the reopened task.
+The bookbinding task **检查样稿** has no date yet. Open **修改后批准**, add **初校** to the title and save the change. After approval, click **查看计划**. Select a date, add an owner and click **保存安排**. The final screen shows the saved task after reopening it. To get reminders, enable **开启本机提醒** under **任务**.
 
 | 1. Check the task and work name | 2. Open the approved task | 3. Set a date and save |
 | --- | --- | --- |
-| <a href="images/trial-plan-pending.png"><img src="images/trial-plan-pending.png" width="260" alt="Pending proof check for the reading group"></a> | <a href="images/trial-plan-approved.png"><img src="images/trial-plan-approved.png" width="260" alt="The button opens this approved plan"></a> | <a href="images/trial-plan-scheduled.png"><img src="images/trial-plan-scheduled.png" width="260" alt="Saved date and owner in the workbench calendar"></a> |
+| <a href="images/trial-plan-pending.png"><img src="images/trial-plan-pending.png" width="260" alt="Pending proof check for the bookbinding project"></a> | <a href="images/trial-plan-approved.png"><img src="images/trial-plan-approved.png" width="260" alt="The button opens this approved plan"></a> | <a href="images/trial-plan-scheduled.png"><img src="images/trial-plan-scheduled.png" width="260" alt="Saved date and owner in the workbench calendar"></a> |
 
 </details>
 
 <details>
-<summary>See the chat labels, an edited request and two cards with the same name (earlier test build)</summary>
+<summary>See the chat labels, an edited request and two cards with the same name</summary>
 
-These screenshots come from one practice session. Click to enlarge. The last chat on the first screen has the same label as the request on the second. Check the note and short code before opening a card on the third.
+The last chat on the first screen has the same label as the request on the second. Choose **保存修改并批准** to approve your edits, or **还原修改** to discard them. On the third screen, compare the notes and codes before opening either card named 沈青.
 
 | 1. Identify the chat | 2. Check the request | 3. Open the right card |
 | --- | --- | --- |
