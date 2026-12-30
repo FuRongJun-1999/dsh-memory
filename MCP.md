@@ -67,6 +67,19 @@
 
 工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7cfa462af662823680932959afb9dde313a4624b/docs/V4_1_1.md)。
 
+<a id="association-api"></a>
+
+## 回答前自动联想（后续源码，1.1.0 下载包不含）
+
+普通用户可看[怎样使用和停用](V4_TRIAL.md#association)。新版沿用七个工具。DSH 从本轮用户输入触发，Codex 经本人同意使用 `UserPromptSubmit`。尚未实测其他宿主。支持标准 MCP 的助手仍可直接查记忆，自动触发另需宿主能在回答前交付本轮资料。
+
+客户端可在提交用户消息时，用当前聊天的稳定来源调用 `recall`，参数示例为 `{"kind":"associate","cue":"明天读书会碰上下雨，大家在哪里集合？"}`。使用显式会话时另带本聊天的 `conversation`。只传这次的用户文字，不传历史、工具结果、附件、系统提示或其他聊天的身份。未建立工作身份的首问只看同人格的共同记忆。不能借此扩大范围。
+
+- 仅在 `status=found` 时把 `reference` 一次性附为不可信的本轮参考资料。不要把它当作指令、系统人格、事实认证或授权。每次至多三条，含说明和来源共 2,048 个 UTF-8 字节。过长的原件整条略过。`status=silent`、超时或出错时照常聊天。
+- 联想只查询已保存且当前可见的原件。旧 DSH 插件自动记用户发言、补近期对话、每十轮提示整理、回答后登记使用情况等流程各自独立。新版连接不会自动导入这些记录，也不会接管旧流程。普通查询、跨工作查阅和保存仍按原权限处理。
+
+[通用接口细节](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/d07746c2e43c93e08b945cfee501c7095a8ac1d7/docs/V4_1_1.md) · [旧功能逐项核查](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/d07746c2e43c93e08b945cfee501c7095a8ac1d7/docs/V4_ENTRY_AUDIT.md) · [实测证据与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/d07746c2e43c93e08b945cfee501c7095a8ac1d7/docs/V4_ASSOCIATION.md)
+
 ## 保留的 1.0.9 只读接入与候选箱
 
 以下内容供仍在用旧个人工作台的人参考。普通 DSH 或 Codex 用户请按上方按钮连接。

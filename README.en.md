@@ -6,6 +6,8 @@ Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps 
 
 Each persona has a private library. Separate chats can continue the same project. Try fictional data first. Use **人格管理 → 打开新聊天** to start a separate assistant without changing your everyday setup. DSH and Codex have automatic setup. Get 1.1.0 from GitHub. No npm plugin is needed.
 
+**Will the assistant remember an agreement when it comes up?** With the published 1.1.0 trial, ask it to check Lingshu. [Automatic recall before a reply](V4_TRIAL.en.md#association) is available in the updated source. The download still contains the original trial.
+
 ## Keep using 1.0.10
 
 **DSH and Codex are the clients tested so far.** Both offer one-click setup. For other clients, see [local MCP access over stdio](MCP.md).

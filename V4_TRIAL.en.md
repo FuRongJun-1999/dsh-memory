@@ -105,6 +105,28 @@ ZIP SHA-256 is `ca9a04a64947433f7c54d35bf6705933ffe6edd5e5bc5f739fb7d98c93cfa984
 3. Ask “For our book club, remember that if it rains we meet upstairs.” Open **待我批准**. Leave the request pending. In the original chat say “Correct the pending note. If it rains we meet in the ground-floor lobby.” The same card should refresh. Expand its history, check the latest text and scope, then click **批准**.
 4. Open a new chat. Ask “Continue the book club project. Look up the earlier work and tell me where to meet if it rains.” Expect the ground-floor lobby. Under **工作身份**, the two chats should have different labels.
 
+<a id="association"></a>
+
+### Automatic recall before a reply
+
+**Using the published 1.1.0 trial?** Ask the assistant to check Lingshu. The following steps apply to the updated source only. Reinstalling the trial will leave the same features in place.
+
+**Already connected to the trial?** Exit the test assistant. In the updated workbench, use **更新 DSH 连接** or **更新 Codex 连接** to update an existing connection. Confirm that both the assistant and the persona match before you proceed. If the button says **切换** (Switch), stop and compare the personas. For Codex, allow automatic recall after the update.
+
+1. In a build with this change, choose **连接 DSH**. For Codex choose **连接 Codex → 允许自动联想** (Allow automatic recall). For a separate Codex profile, choose **允许独立 Codex 自动联想** and review the request separately. Restart the assistant. No settings to type.
+2. Ask it to save a fictional agreement as a shared memory. For example, the reading group meets in the lobby when it rains. Check the scope and original text under **待我批准**, then approve. In a new chat with the same persona, ask where the reading group should meet if it rains. The assistant can receive the original note and its source before it answers.
+3. If it misses something, ask it to check Lingshu explicitly. Ask before searching across other work. Return to the original chat for private notes. Check important details against the source.
+
+The local service looks up the current message. Saving new memories is a separate action. References can reach the assistant’s cloud provider and chat history. Say “Don't use memory this time” to skip a turn, pause memory in the workbench or choose **停止自动联想** in Codex. Stopping recall cannot withdraw anything already sent.
+
+<details>
+<summary>See the buttons in the updated build (the original trial has no such buttons)</summary>
+
+<a href="images/auto-recall-1366.png"><img src="images/auto-recall-1366.png" width="568" alt="The Allow automatic recall button appears beneath the Codex connection"></a>
+<a href="images/auto-recall-390.png"><img src="images/auto-recall-390.png" width="172" alt="Use the same button on a narrow screen"></a>
+
+</details>
+
 ### One persona across chats
 
 On the home page, select **选择人格 → 使用默认人格**. Edit the complete text or individual sections, or import text if you wish. Choose **查看并核对** to review your edits. Choose **我已核对，确认启用** only if you agree. You can use memory without adding any personal instructions. Restart the assistant and open a new chat after changing the persona. Old chats may still contain earlier instructions. Third-party clients decide whether to include MCP server instructions in the first turn.
