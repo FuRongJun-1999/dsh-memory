@@ -1,5 +1,9 @@
 # 灵枢门户开工必读
 
-开始 V4 工作前先读同级工程目录 `../dsh-lingshu-memory/docs/V4_TASKS.md`、`V4_CHECKS.md` 和本仓 [贡献约定](CONTRIBUTING.md)。单独检出时从对应工程分支 feat/lingshu-single-persona 取同一版任务树。验收只记在工程任务树。门户负责 P8、P9、P10 的使用路径及 P11 文档核对。
+**2026-12-30 自动联想**　先读[开工任务与逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_ASSOCIATION.md)，在工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`。接续 C 首个空框，按新旧入口分别核实。隔离 DSH 和 Codex 串行实测，不用本地模型、GPU 或日常资料，不并行压测。本轮持有人授权两仓 PR 检查通过后合并，不发布。下方发布与草稿状态为历史记录。
+
+**2026-12-30**　先看[人格管理与隔离任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_PERSONA_TASKS.md)和[逐项证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_PERSONA_CHECKS.md)。本机在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 M0–M9 首个空框接续。本轮余下验收由开发端独立完成，原 A03 失败仍保留，按 M8.9 盲测复核。全部通过后获准发布门户 GitHub Release 并回复关闭确已解决的相关问题。保留两份草稿，不合并、不发 npm、不动日常连接。P、R 作为既有功能基线，不替代新版 DSH 实测。
+
+每次开工必须阅读同级工程 `../dsh-lingshu-memory/docs/` 下的 V4_ISSUE_TASKS.md、V4_PRODUCT_DECISIONS.md、V4_REGRESSION.md、V4_CHECKS.md 和本仓[贡献约定](CONTRIBUTING.md)。单独检出时查看[工程的 1.1.0 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_ISSUE_TASKS.md)。先核对首个未完成项、两仓基线与实测。R0–R13 统一在工程仓库验收。每项使用隔离 DSH，禁止本机模型、GPU 和并行压测。候选只更新草稿 PR，不合并或发布。
 
 核对正式发布件、候选版本和入口。未实测的功能不得写成正式版已支持。当前正式版的下载、历史说明和回退指引须保持可用。
