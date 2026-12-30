@@ -1,5 +1,7 @@
 # 灵枢门户开工必读
 
+**2026-12-30 · 两轮试用反馈**　先看[工程任务和实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/276cf9b933db283a7776d6d102289ddf17da830f/docs/V4_FEEDBACK.md)。在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 D、B 第一处未完成项开始。核对公开版、试用包、旧插件和后续源码。已发包的构建要对照发布清单，勿把合并后的源码当成用户已安装的版本。本轮通过双端实测及双仓检查后合并，不发包。
+
 **2026-12-30 自动联想**　先读[开工任务与逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_ASSOCIATION.md)，在工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`。接续 C 首个空框，按新旧入口分别核实。隔离 DSH 和 Codex 串行实测，不用本地模型、GPU 或日常资料，不并行压测。本轮持有人授权两仓 PR 检查通过后合并，不发布。下方发布与草稿状态为历史记录。
 
 **2026-12-30**　先看[人格管理与隔离任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_PERSONA_TASKS.md)和[逐项证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/5681a23fefeac7a0badb3a31d0cbf137a6b4f9d4/docs/V4_PERSONA_CHECKS.md)。本机在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 M0–M9 首个空框接续。本轮余下验收由开发端独立完成，原 A03 失败仍保留，按 M8.9 盲测复核。全部通过后获准发布门户 GitHub Release 并回复关闭确已解决的相关问题。保留两份草稿，不合并、不发 npm、不动日常连接。P、R 作为既有功能基线，不替代新版 DSH 实测。

@@ -2,6 +2,16 @@
 
 Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps long-term memories on your computer so you can trace each entry back to its source and review changes.
 
+**Which version should I use?** Keep a backup and use fictional examples for testing.
+
+| Your goal | Where to start | Build or guide |
+| --- | --- | --- |
+| Use the stable Windows release | [Get 1.0.10](V4_TRIAL.en.md#lingshu-1010-for-windows), extract all files and open **灵枢.exe** | [Build d78b6b6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/d78b6b67cfd97a9968113b3c942c0b8c7f39cdf2) |
+| Try the next version | [Try 1.1.0](V4_TRIAL.en.md#under-review). Extract all files, open **灵枢.exe** and select **进入练习** for sample data | [Build 5a43cc4](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) |
+| Continue with an older DSH plugin | Keep the existing plugin, profile and data. [Plugin guide](INSTALL.md#dsh-npm) | [Find your existing setup](INSTALL.md#which-memory) |
+
+A new extraction folder still uses the same default library. To try a chat separately, [create a persona and open a new chat](V4_TRIAL.en.md#personas). The Windows downloads predate the latest fixes. [Check the build and the fixes it includes](V4_TRIAL.en.md#feedback-build).
+
 **[Try Lingshu 1.1.0 for Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip)** · [Four steps](V4_TRIAL.en.md#under-review) · [Personas and private memories](V4_TRIAL.en.md#personas) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release files and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0)
 
 Each persona has a private library. Separate chats can continue the same project. Try fictional data first. Use **人格管理 → 打开新聊天** to start a separate assistant without changing your everyday setup. DSH and Codex have automatic setup. Get 1.1.0 from GitHub. No npm plugin is needed.
