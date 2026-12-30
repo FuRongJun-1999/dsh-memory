@@ -4,6 +4,16 @@
 
 灵枢是面向 AI 助手的**通用 MCP 记忆服务**。记忆保存在你的电脑上，随时可以查回原话、来源和修改记录。
 
+**第一次使用，选哪一份？** 已有日常资料请保留原版和备份。想帮忙试用，先用虚构例子。
+
+| 适合谁 | 怎么开始 | 对应源码或说明 |
+| --- | --- | --- |
+| 想用正式版 | [下载 1.0.10](#继续使用-1010)，全部提取后双击「灵枢.exe」 | [打包提交 d78b6b6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/d78b6b67cfd97a9968113b3c942c0b8c7f39cdf2) |
+| 帮忙测试新功能 | [试用 1.1.0](V4_TRIAL.md#under-review)，全部提取后双击「灵枢.exe」。只看示例点「进入练习」 | [打包提交 5a43cc4](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) |
+| 已用旧 DSH 插件 | 保留原插件和资料，按原入口使用。需要兼容插件时看 [npm 说明](INSTALL.md#dsh-npm) | [按用途找原入口](INSTALL.md#which-memory) |
+
+已有日常记忆时，换个解压文件夹仍会打开同一个默认库。想和助手试聊，请按[创建新人格、打开新聊天](V4_TRIAL.md#personas)操作。以上 Windows 下载均不含后续修复。[查看修复范围和怎样报版本](V4_TRIAL.md#feedback-build)
+
 **[群友试用 1.1.0 · Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.0/lingshu-1.1.0-windows-x64.zip)**　[四步上手](V4_TRIAL.md#under-review) · [选择人格，分开记忆](V4_TRIAL.md#personas) · [升级和退回](V4_TRIAL.md#preview-upgrade) · [文件校验](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.0)
 
 一个人格一份私有库，多个聊天能接续同一件事。先用虚构资料试一遍。已有日常助手时，可在 **人格管理 → 打开新聊天** 另开独立入口。接入 DSH 和 Codex 无需手填配置。1.1.0 仅在 GitHub 提供，不用安装 npm 插件。

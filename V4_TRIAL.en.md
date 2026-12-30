@@ -94,6 +94,8 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 **Check the launcher title for 灵枢 1.1.0 · 本机试用版.** Keep the old copy. There is no npm release of 1.1.0. Use a separate test environment with fictional data. This build is unsigned. Records and backups are stored as plain text. Online assistants may send context to their model provider. DSH and Codex require no separate plugin, Python installation or configuration.
 
+**Just looking around?** Open **灵枢.exe** and choose **进入练习** to explore sample data. Look for **示例空间**. You can explore the memory overview without choosing a mode. To try an assistant, return to the launcher and click **结束服务** to clear the practice session, then follow the steps below. Extracting to another folder still uses this Windows account’s default library. Select **人格管理 → 创建新人格 → 打开新聊天** to keep your everyday connection separate.
+
 **Already tried a different 1.1.0 package?** Close the old app and test assistant. Keep the previous folder and backup. Download this ZIP and extract it into a new empty folder. If the workbench offers **更新 DSH 连接** or **更新 Codex 连接**, check that the test assistant and persona match before updating. Restart the assistant and use a fresh chat. If you see **切换**, review the two personas first.
 
 ZIP SHA-256 is `ca9a04a64947433f7c54d35bf6705933ffe6edd5e5bc5f739fb7d98c93cfa984`.
@@ -104,6 +106,14 @@ ZIP SHA-256 is `ca9a04a64947433f7c54d35bf6705933ffe6edd5e5bc5f739fb7d98c93cfa984
 2. Choose **连接 DSH** or **连接 Codex**. If you have several copies, choose the one you actually open. If you see **人格冲突**, [review the two personas](#personas). Wait for **已设置**, quit the assistant completely, reopen it and start a new chat. Say “Check only whether Lingshu is available and report my current memory permission. Do not read or write memories.” A fresh instance should say **人类批准** (human approval). Some DSH versions group all seven tools under a single entry. Ask the assistant to check inside it. If missing, [check the connection](#connections-and-troubleshooting) before proceeding.
 3. Ask “For our book club, remember that if it rains we meet upstairs.” Open **待我批准**. Leave the request pending. In the original chat say “Correct the pending note. If it rains we meet in the ground-floor lobby.” The same card should refresh. Expand its history, check the latest text and scope, then click **批准**.
 4. Open a new chat. Ask “Continue the book club project. Look up the earlier work and tell me where to meet if it rains.” Expect the ground-floor lobby. Under **工作身份**, the two chats should have different labels.
+
+<a id="feedback-build"></a>
+
+### Which build am I using?
+
+The original 1.1.0 download has no build number. Its [source commit](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) identifies the code used to package it. Later Windows test builds display a 12-character code on the start screen and under **关于灵枢** at the bottom of the sidebar. On narrow screens, open the menu first. For feedback, give the version, the code if shown, the assistant and a fictional example. For older copies, give the download page instead.
+
+The [trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/276cf9b933db283a7776d6d102289ddf17da830f/docs/V4_FEEDBACK.md) are in later source code. You can check them in a newer test build by moving a note, renaming and cancelling a task, and searching for their current names. Use **事项 → 查看整理建议 → 回看当时原文** to inspect a summary after the source changes. A task keeps its progress while evidence needs review. A shared summary or cancelled task is a separate copy with a source label. Editing it leaves the sender’s version intact.
 
 <a id="association"></a>
 
