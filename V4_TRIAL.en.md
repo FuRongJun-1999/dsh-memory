@@ -96,7 +96,7 @@ To end a fresh trial without imported data, open **连接 AI**, disconnect the a
 
 **Already tried a different 1.1.0 package?** Close the old app and test assistant. Keep the previous folder and backup. Download this ZIP and extract it into a new empty folder. If the workbench offers **更新 DSH 连接** or **更新 Codex 连接**, check that the test assistant and persona match before updating. Restart the assistant and use a fresh chat. If you see **切换**, review the two personas first.
 
-ZIP SHA-256 is `712aa8ccabd71cfa86be051c80791b1f4a44c77f5f6f7a28bb9bfd150b9915b7`.
+ZIP SHA-256 is `ca9a04a64947433f7c54d35bf6705933ffe6edd5e5bc5f739fb7d98c93cfa984`.
 
 ### Try it in four steps
 
