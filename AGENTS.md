@@ -1,6 +1,6 @@
 # 灵枢门户开工必读
 
-**2026-12-30**　先看[人格管理与隔离任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/usage-followup-v4/docs/V4_PERSONA_TASKS.md)和[逐项证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/usage-followup-v4/docs/V4_PERSONA_CHECKS.md)。本机在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 M0–M9 首个空框接续。P、R 作为既有功能基线，不替代新版 DSH 实测。
+**2026-12-30**　先看[人格管理与隔离任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/usage-followup-v4/docs/V4_PERSONA_TASKS.md)和[逐项证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/usage-followup-v4/docs/V4_PERSONA_CHECKS.md)。本机在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 M0–M9 首个空框接续。本轮余下验收由开发端独立完成，原 A03 失败仍保留，按 M8.9 盲测复核。全部通过后获准发布门户 GitHub Release 并回复关闭确已解决的相关问题。保留两份草稿，不合并、不发 npm、不动日常连接。P、R 作为既有功能基线，不替代新版 DSH 实测。
 
 每次开工必须阅读同级工程 `../dsh-lingshu-memory/docs/` 下的 V4_ISSUE_TASKS.md、V4_PRODUCT_DECISIONS.md、V4_REGRESSION.md、V4_CHECKS.md 和本仓[贡献约定](CONTRIBUTING.md)。单独检出时查看[工程草稿的 1.1.0 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/usage-followup-v4/docs/V4_ISSUE_TASKS.md)。先核对首个未完成项、两仓基线与实测。R0–R13 统一在工程仓库验收。每项使用隔离 DSH，禁止本机模型、GPU 和并行压测。候选只更新草稿 PR，不合并或发布。
 
