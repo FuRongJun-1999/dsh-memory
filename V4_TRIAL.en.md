@@ -111,6 +111,8 @@ On the home page, select **选择人格 → 使用默认人格**. Edit the compl
 
 The **当前人格** page shows the evidence and impact of growth proposals. You can decline a proposal or review an earlier version for restoration. Only the owner can activate, change, deactivate or restore a persona, including in full access mode. Automatic checks can reject some clear conflicts with the fixed values from *Intelligence Theory 3.4*. Review the meaning yourself.
 
+**Still seeing tool names after disconnecting?** Check the connection under **连接 AI**, fully quit the assistant, reopen it and check a new chat. Existing chats on DSH 0.4.0-rc.1 and 0.4.1-alpha.1 can briefly list old tool names or retain their descriptions. In testing, the original connection could no longer read or write, and new chats received neither the persona nor the tools. Text already sent to a chat remains in its history.
+
 <a id="personas"></a>
 
 ### Keep personas separate
