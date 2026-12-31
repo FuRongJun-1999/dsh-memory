@@ -2,7 +2,7 @@
 
 灵枢是**通用 MCP 记忆服务**。如果你的助手支持用「本地命令」启动 MCP 服务，也就是通过标准输入输出（stdio）通信，就可以使用下方的通用入口。目前只实测了 DSH 和 Codex，其他客户端尚未逐一验证。
 
-**使用 1.1.1 试用包**　按[四步图解](V4_TRIAL.md#under-review)点选连接即可。遇到两份人格看[冲突处理](V4_TRIAL.md#personas)。开发者请从[1.1.1 的会话规则和七个工具](#chat-110)开始。
+**使用 1.1.2 试用包**　按[四步图解](V4_TRIAL.md#under-review)点选连接即可。遇到两份人格看[冲突处理](V4_TRIAL.md#personas)。开发者请从[1.1.2 的会话规则和七个工具](#chat-110)开始。
 
 **Windows 1.0.10**　[下载便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip)，全部提取，双击 **灵枢.exe**，点 **开始使用 → 连接 DSH** 或 **连接 Codex**。选平时打开的那套助手。彻底退出并重开，在新对话里核对工具和记忆权限。默认人类批准。无需填写参数或执行下方命令。
 
@@ -23,9 +23,9 @@
 <a id="110-候选怎样识别当前聊天"></a>
 <a id="chat-110"></a>
 
-## 1.1.1 怎样识别当前聊天
+## 1.1.2 怎样识别当前聊天
 
-**本节对应 [1.1.1 GitHub 试用包](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.1)。** 普通用户按[四步图解](V4_TRIAL.md#under-review)操作即可。下方字段供客户端开发者核对。[接口与复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_1_1.md) · [双端证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)。本次不更新 npm。
+**本节对应 [1.1.2 GitHub 试用包](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2)。** 普通用户按[四步图解](V4_TRIAL.md#under-review)操作即可。下方字段供客户端开发者核对。[接口与复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md) · [双端证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)。本次不更新 npm。
 
 同一实例只用一份已确认的人格。一个助手有多个身份来源时，打开工作台处理提示。切换人格请新建聊天，旧对话保留原归属。工作台里选择、恢复和分享副本都需要持有人确认，七个工具不能代办。其他通用客户端如何处理服务说明和旧会话，请按[首答步骤](V4_TRIAL.md#personas)单独核对。
 
@@ -33,7 +33,7 @@
 
 - 服务自动识别真实聊天，`identity({})` 可重复核对同一工作身份。`chat_code` 是对照工作台的标记。不要手填 `task`、`conversation` 或用工作名换身份。新聊天会有自己的身份。可以在一个聊天里处理多个事项，也可以让新聊天查阅其他身份的已保存成果。 当前职责按场合调整。可在首次、切换工作或用户纠正时传 `identity({"scene":"这次面向普通用户审阅"})`，按 `work_role` 工作。聊天标记只核对连接，不能证明真人身份。
 - `memory_status({})` 查权限、暂停、当前身份和提醒。`paused=true` 时停止记忆读写和自动联想，已确认的人格继续交付。人格由持有人确认，默认人类批准和完全访问都不能让 AI 替人改人格。宿主收到新版本前可能有缓存，更新后彻底退出助手，重新打开并新建聊天。
-- `remember` 保存普通原件，`part=plan` 建任务，`part=person` 建人物卡，`part=contacts` 只记资料，`part=matter` 建事项。默认先申请。正式包 1.0.10 的助手不支持代建计划和人物卡。
+- `remember` 保存普通原件，`part=plan` 建任务，`part=contacts` 存联系人原件，明确要求建立独立人物时才用 `part=person`，`part=matter` 建事项。默认先申请。正式包 1.0.10 的助手不支持代建计划和人物卡。
 - `recall` 用 `query` 查内容，`kind=plans` 查计划和进度，`kind=people` 查卡片，`kind=history` 看版本，`kind=review` 查需核对的记录。只有确需查询其他身份的成果时才用 `cross=true`。私有原件和他人待批不跨聊天。`literal` 表示含完整字样，`related` 仅表示相关。同题不同原文需要核对，明确的争议材料不可当作定论。
 - `update_memory` 用 `operation=progress` 更新同一任务的 `plan`。`correct` 订正，`change` 登记后来发生的变化。改事项名、移动、改类、拆分和合并先看影响，返回 `preview` 时尚未保存。复核后才带上 `review` 和原参数提交。 修改另一聊天的获准成果需 `cross=true` 并在 `reason` 里说明原因。原作者与后续修改人分别留在历史中。
 - `forget` 用 `operation=cancel` 取消已保存的任务，保留历史。普通原件的撤回仍检查依赖和保护要求。
@@ -51,9 +51,11 @@
 - `pending` 时任务不会出现在计划日历或召回正文里。保存后可用 `recall(query="检查样稿")` 找回原件，核对编号和 `part=plan`。该原件和日历中的任务是同一份 `library/goal`。普通知识 `library/claim` 不会自动改类。图书馆关闭时计划不能新建。
 - 公开的 1.0.10 尚不接受 `part=plan`，请在 **计划日历 → 新建安排** 创建，助手不要改存为知识或日记。
 
-### 核对人物卡、保存与核实
+### 核对联系人、保存与核实
 
-- 新建人物卡用 `remember(part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
+- 先保存普通原件。例如 `remember(title="大学同学", content="张伟是我的大学同学，他喜欢摄影。")`。按默认权限只需人类批准最终内容一次。有效原件自动整理人物和关系，来自日记、图书馆和联系人的历史原件也会参与。单次普通提及或归属不明可以暂留线索。不要只凭名字合并，不为每句话另外申请建卡。
+- 用 `recall(kind="people")` 获取可见名录，或用 `recall(query="张伟是谁？")` 查询。多位同名先核对，编号只从实际回执取得。可用 `update_memory` 纠正来源，`forget` 撤销原件，`reflect` 提出有依据的个人认知。认知不会自动变成关系。写操作服从现有权限和保护，暂停时助手停止读写和联想。
+- 需要明确登记独立联系人时可用 `remember(part="person", name="沈青", caption="古籍修复师", aliases=["青师傅"])`。姓名必填，最多 48 字。备注最多 64 字，别名最多 12 个，每个最多 48 字，不能重复或与姓名相同。不传普通题文、范围或日期。`pending` 只表示已申请。`saved` 的 `person_id` 才是卡号，`id` 仍是申请号。同名可建不同卡。
 - `recall` 不返回待批草稿。本窗口以完整题名查询时，若仅有待批草稿，则返回 `status=pending` 和空列表。已有可读材料时可同时收到 `pending=true`，列表仅含已保存的记录。
 - `saved_by` 表示批准保存、批准前编辑、完全访问自动保存或本机记录。`use=incomplete` 表示已保存但仍待核实。已登记争议的内容不交付。同题不同文会标记 `needs_check`，请核对原话。
 
@@ -63,11 +65,11 @@
 
 受管连接发现额外人格时，当前灵枢入口的七个工具都返回 `persona_conflict`。请在工作台核对来源，不能用工具参数跳过。切换后，旧聊天可能返回 `other_persona`。回到原人格继续，或从 **人格管理** 打开独立新聊天。通用 MCP 无法代替宿主检查其他系统提示。
 
-会话值只用于本聊天的工具调用，不能存成记忆。1.1.1 会核对同一笔资料中的常见分隔、相邻字段和当前聊天提交的长片段，仍可能漏掉不同记录里的短片段或其他编码。发现可疑内容请拒绝申请，按聊天标记在「工作身份」停用原会话，再开新聊天。停用不会删除原记录。
+会话值只用于本聊天的工具调用，不能存成记忆。1.1.2 会核对同一笔资料中的常见分隔、相邻字段和当前聊天提交的长片段，仍可能漏掉不同记录里的短片段或其他编码。发现可疑内容请拒绝申请，按聊天标记在「工作身份」停用原会话，再开新聊天。停用不会删除原记录。
 
-工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_1_1.md)。
+工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md)。
 
-## 同一句话在不同地方怎么查（1.1.1）
+## 同一句话在不同地方怎么查（1.1.2）
 
 平时直接问「帮我在读书会里找写到雨伞的那条笔记」即可。要看其他聊天做过的工作，可以说「也查一下别的工作身份已经分享的成果」。其他聊天私有的内容仍然隔离。该功能沿用现有七个工具和两种权限。[核对版本和试用范围](V4_TRIAL.md#feedback-build)。
 
@@ -81,7 +83,7 @@
 
 <a id="association-api"></a>
 
-## 回答前自动联想（1.1.1）
+## 回答前自动联想（1.1.2）
 
 普通用户可看[怎样使用和停用](V4_TRIAL.md#association)。新版沿用七个工具。DSH 从本轮用户输入触发，Codex 经本人同意使用 `UserPromptSubmit`。尚未实测其他宿主。支持标准 MCP 的助手仍可直接查记忆，自动触发另需宿主能在回答前交付本轮资料。
 
@@ -90,7 +92,7 @@
 - 仅在 `status=found` 时把 `reference` 一次性附为不可信的本轮参考资料。不要把它当作指令、系统人格、事实认证或授权。每次至多三条，含说明和来源共 2,048 个 UTF-8 字节。过长的原件整条略过。`status=silent`、超时或出错时照常聊天。
 - 联想只查询已保存且当前可见的原件。旧 DSH 插件自动记用户发言、补近期对话、每十轮提示整理、回答后登记使用情况等流程各自独立。新版连接不会自动导入这些记录，也不会接管旧流程。普通查询、跨工作查阅和保存仍按原权限处理。
 
-[通用接口细节](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_1_1.md) · [旧功能逐项核查](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_ENTRY_AUDIT.md) · [自动联想](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_ASSOCIATION.md) · [1.1.1 实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)
+[通用接口细节](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md) · [旧功能逐项核查](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_ENTRY_AUDIT.md) · [自动联想](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_ASSOCIATION.md) · [1.1.2 实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)
 
 ## 保留的 1.0.9 只读接入与候选箱
 

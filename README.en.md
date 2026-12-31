@@ -2,17 +2,19 @@
 
 Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps long-term memories on your computer so you can trace each entry back to its source and review changes.
 
-**[Download the 1.1.1 Windows x64 trial](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.1/lingshu-1.1.1-windows-x64.zip)** · [Illustrated guide](V4_TRIAL.en.md#under-review) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.1) · [中文](README.md)
+**[Download the 1.1.2 Windows x64 trial](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip)** · [Illustrated guide](V4_TRIAL.en.md#under-review) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2) · [中文](README.md)
 
 1. Choose **Extract All** into a new folder. Open **灵枢.exe** and select **开始使用**. To see sample data first, choose **进入练习**.
 2. To leave your everyday setup alone, use [人格管理 → 创建新人格 → 打开新聊天](V4_TRIAL.en.md#personas). For a blank assistant, click **连接 DSH** or **连接 Codex**, quit the assistant completely, then reopen it. Setup requires no manual settings or separate plugin.
 3. In a new chat, ask the assistant to check its Lingshu tools and access mode. The default is **人类批准** (human approval). Try a fictional agreement and approve the final draft under **待我批准**.
 
+**Contacts are organized from memory.** Save a note about a classmate, then approve it once. Open **联系人** to find that person and the source. Choose **打开关系网** to explore supported relationships. Ambiguous mentions stay separate. [See an example](V4_TRIAL.en.md#people-and-experience)
+
 DSH uses [automatic recall](V4_TRIAL.en.md#association) when connected. In Codex, select **允许自动联想** to allow it. Relevant text may reach the provider of your online assistant.
 
 Each persona has its own library. The same chat can change roles and work on several matters. For a separate trial, [create a persona and open a new chat](V4_TRIAL.en.md#personas). A different extraction folder still opens your original default library. Keep your original program and backups.
 
-This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a1771a6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a1771a6f5004af19c369396c552d0b2006933ff3) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
+This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
 
 ## Keep using 1.0.10
 
@@ -42,11 +44,11 @@ Each local instance serves one AI persona. Assistants connected to the same inst
 
 **First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask a new chat to continue the reading group work and look up the meeting place. Human approval is the default. Switching to full access leaves existing pending items for you to review.
 
-Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.1 trial.
+Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.2 trial.
 
-**Feedback on 1.1.1**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md).
+**Feedback on 1.1.2**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md).
 
-For the 1.1.1 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [ask for a person card](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
+For the 1.1.2 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [check a contact and the supporting notes](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
 
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 

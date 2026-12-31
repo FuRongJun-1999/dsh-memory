@@ -4,17 +4,17 @@
 
 <a id="under-review"></a>
 
-## Lingshu 1.1.1 community trial
+## Lingshu 1.1.2 community trial
 
-[Download Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.1/lingshu-1.1.1-windows-x64.zip) · [Release files and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.1) · [1.0.10 guide](#first-use) · [中文](V4_TRIAL.md#under-review) · [Build a1771a6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a1771a6f5004af19c369396c552d0b2006933ff3) · [Upgrade and return to 1.0.10](#preview-upgrade)
+[Download Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip) · [Release files and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2) · [1.0.10 guide](#first-use) · [中文](V4_TRIAL.md#under-review) · [Build a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [Upgrade and return to 1.0.10](#preview-upgrade)
 
-**Check for 灵枢 1.1.1 and build 4190429eda78.** Keep the old copy. There is no npm release of 1.1.1. Use a separate test environment with fictional data. This build is unsigned. Records and backups are stored as plain text. Online assistants may send context to their model provider. DSH and Codex require no separate plugin, Python installation or configuration.
+**Check for 灵枢 1.1.2 and build 9c9d49bf2cc3.** Keep the old copy. There is no npm release of 1.1.2. Use a separate test environment with fictional data. This build is unsigned. Records and backups are stored as plain text. Online assistants may send context to their model provider. DSH and Codex require no separate plugin, Python installation or configuration.
 
 **Just looking around?** Open **灵枢.exe** and choose **进入练习** to explore sample data. Look for **示例空间**. You can explore the memory overview without choosing a mode. To try an assistant, return to the launcher and click **结束服务** to clear the practice session, then follow the steps below. Extracting to another folder still uses this Windows account’s default library. Select **人格管理 → 创建新人格 → 打开新聊天** to keep your everyday connection separate.
 
-**Already running 1.1.0?** [Back up and update the connection](#preview-upgrade) first. Your original trial data stays on this computer.
+**Already running 1.1.0 or 1.1.1?** [Back up and update the connection](#preview-upgrade) first. Your original trial data stays on this computer.
 
-ZIP SHA-256 is `87ab7e4d3c9be124dfa1a03932dbe35581881adf6d99be05f034df3e87e2e6c2`.
+ZIP SHA-256 is `e8756628d117759d20484f8a35c1e6d453e00e726f482c5705bc8528c01db133`.
 
 ### Try it in four steps
 
@@ -27,15 +27,15 @@ ZIP SHA-256 is `87ab7e4d3c9be124dfa1a03932dbe35581881adf6d99be05f034df3e87e2e6c2
 
 ### Which build am I using?
 
-The original 1.1.0 download has no build number. Its [source commit](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) identifies the code used to package it. The 1.1.1 Windows trial displays a 12-character code on the start screen and under **关于灵枢** at the bottom of the sidebar. On narrow screens, open the menu first. For feedback, give the version, the code if shown, the assistant and a fictional example. For older copies, give the download page instead. [Find the build code and both connection indicators](images/1.1.1-connected.png)
+The original 1.1.0 download has no build number. Its [source commit](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) identifies the code used to package it. The 1.1.2 Windows trial displays a 12-character code on the start screen and under **关于灵枢** at the bottom of the sidebar. On narrow screens, open the menu first. For feedback, give the version, the code if shown, the assistant and a fictional example. For older copies, give the download page instead. [Find the build code and both connection indicators](images/1.1.2-connected.png)
 
-1.1.1 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)
+1.1.2 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)
 
 <a id="association"></a>
 
 ### Automatic recall before a reply
 
-**1.1.1 includes automatic recall.** With the original 1.1.0 ZIP, ask the assistant to look something up explicitly.
+**1.1.2 includes automatic recall.** With the original 1.1.0 ZIP, ask the assistant to look something up explicitly.
 
 **Already connected to the trial?** Exit the test assistant. In the updated workbench, use **更新 DSH 连接** or **更新 Codex 连接** to update an existing connection. Confirm that both the assistant and the persona match before you proceed. If the button says **切换** (Switch), stop and compare the personas. For Codex, allow automatic recall after the update.
 
@@ -50,7 +50,7 @@ If you ask to check several items individually, Lingshu can make one extra looku
 Pausing memory keeps the confirmed persona active. The assistant stops reading and writing memory and sending automatic references. You can still inspect the original records and pending requests. Resuming does not replay missed changes.
 
 <details>
-<summary>See the buttons in 1.1.1</summary>
+<summary>See the earlier layout for reference</summary>
 
 <a href="images/auto-recall-1366.png"><img src="images/auto-recall-1366.png" width="568" alt="The Allow automatic recall button appears beneath the Codex connection"></a>
 <a href="images/auto-recall-390.png"><img src="images/auto-recall-390.png" width="172" alt="Use the same button on a narrow screen"></a>
@@ -117,6 +117,8 @@ A chat keeps its ownership when the job changes. Ask it to switch from writing c
 
 ### Approval, verification and corrections
 
+**Where do I approve requests on DSH Desktop?** Choose **连接 DSH（桌面版）** in Lingshu 1.1.2, restart DSH, and check the permission mode in a new chat. Open **灵枢.exe → 开始使用 → 待我批准** for requests sent through this connection. You do not need to enable remote access. Requests from the old 0.12.1 plugin stay in its own queue. If you see a 403, [check the old queue](UPGRADE.md#old-approval) before resubmitting.
+
 - **人类批准** requires an individual decision for ordinary changes. **完全访问** applies future ordinary changes directly. Switching modes does not approve old requests.
 - Ask the original chat to check the status of a single request, revise it or cancel it. Another chat cannot inspect your drafts. If a request, its evidence or its chat status changes, the workbench clears that card’s old selection and keeps your edits. Review the latest version before approving it. If the request was cancelled or handled elsewhere, you can copy your unsent edits before leaving this page. **还原修改** only reverts the selected edit.
 - Ask the original chat to correct the content, matter or visibility of a pending note. The card refreshes in place, keeps your edits and shows changes. Approve the final version once.
@@ -134,9 +136,27 @@ For Windows reminders after closing the page, choose **开启本机提醒**. A n
 
 ### People and experience
 
-**Contacts still shows zero?** The counter only includes contact notes. Look in **人物** or **联系人 → 打开关系网** first, then check **待我批准** for **将新建人物卡**. If the assistant saved a contact note, ask it to look up the person first and request a new card only if needed. Check the name, the description and the card number to avoid duplicates. The 1.1.0 and 1.1.1 services support card requests. With 1.0.10, use the workbench to make a card.
+**Try a normal memory.** Tell your assistant “请记住，张伟是我的大学同学，他喜欢摄影” (Zhang Wei is my college classmate and likes photography). Under **待我批准**, review the source and approve the final version once. Find Zhang Wei under **联系人** and choose **查看原件** to check the evidence. Lingshu also processes existing authorized notes in this persona. You don't have to create a card.
 
-Ask for a person card with a name, description and any aliases. Review **将新建人物卡** and click **批准** or **保存修改并批准**. **查看人物卡** opens that specific card. **联系人 → 打开关系网** helps find it later, even if the ordinary contacts count is zero. Use **人物** to check card numbers, source records, relationships and experiences before combining, splitting or undoing a change. Matching names alone do not merge people. Persona-wide **自我六问** and individual project reviews remain separate.
+**Why is someone missing?** A passing mention can stay a clue. Two independent notes pointing to the same person or one clear reason, such as a long-term relationship, an important event, a commitment or an explicit request, can create a contact. Repeating the same note adds no evidence. If two names could refer to different people, use **核对归属** or wait for clearer evidence.
+
+**Find connections.** The counter shows visible people. **原始记录** lists contact notes separately. Choose **打开关系网** for the overview, **以此人为中心** to focus on one person or **共同经历** to see event participants. Use date, place, project and relationship filters. A shared event, a personal impression or a path through a third person does not establish a relationship.
+
+**Correct a mistake.** Tell the assistant what was wrong, or choose **纠正原件** in the contact details. From a graph edge, open **查看依据与纠错** first. Check the preview and distinguish a mistake from a later change. Merges, splits and corrections have a history. Undoing them cannot bring back forgotten text. An assistant's impressions remain labeled as such.
+
+**Check an answer.** Ask who attended an event, who made a promise or what supports a relationship. If names match, check the description and contact ID. Automatic recall can supply relevant excerpts when the assistant receives a new message. The original note is the source of record.
+
+Persona-wide **自我六问** and individual project reviews remain separate.
+
+**Check an opinion against its source.** [View the contact list and details](images/1.1.2-contacts.png). A comment that 张伟 and 王华 might be friends appears as the speaker’s opinion. Choose **查看原件** to see the source. These screenshots use fictional data in an isolated 1.1.2 workspace.
+
+**Try a two-step path.** Center the graph on 张伟, set the date to March 1, 2026 and select **展开一层**. 张伟 is a friend of 李明, who collaborated with 王华. There is no direct link between 张伟 and 王华.
+
+[![The graph shows a friendship and a collaboration through an intermediate contact.](images/1.1.2-connections.png)](images/1.1.2-connections.png)
+
+Change **视图** to **共同经历**, select **冬展** and type **上海** to see who handled each part of the exhibition. Click **查看依据与纠错** to check the source.
+
+[![The three participants handled the back end, front end and testing.](images/1.1.2-events.png)](images/1.1.2-events.png)
 
 <details>
 <summary>See six screenshots from setup through verification</summary>
@@ -160,11 +180,13 @@ The first two screens show a regular window and the last four show a narrow wind
 <a id="preview-upgrade"></a>
 ### Using older versions
 
-**Updating from 1.1.0**
+We test legacy compatibility with Lingshu 0.12.1 only. Releases from 1.0 onward have no pairwise upgrade and downgrade guarantee. Back up each persona, quit the old app and keep its folder. Extract into a new empty folder. Use one writer at a time. If rolling back, keep a separate complete copy of the new data and use the original backup with the old program. The earlier controls below are documented for reference.
 
-1. In the old workbench, choose **人格管理 → 备份与恢复 → 立即备份** for each persona. Quit the app and assistants. Keep the old program and extract 1.1.1 into a new folder.
+**Using a trial with persona management (including 1.1.0 and 1.1.1)**
+
+1. In the old workbench, choose **人格管理 → 备份与恢复 → 立即备份** for each persona. Quit the app and assistants. Keep the old program and extract 1.1.2 into a new folder.
 2. Open **灵枢.exe → 开始使用**. Check the current persona, records and pending list. Click **更新 DSH 连接** or **更新 Codex 连接** and confirm. Allow automatic recall in Codex if desired. Restart your assistant, check access and look up an earlier note.
-3. This update uses your existing library. Keep older programs closed. To restore a persona, disconnect its assistants first, then preview the backup in **备份与恢复**.
+3. If the persona, records or pending list look different, quit before confirming the switch and keep both copies. Keep older programs closed. To restore a persona, disconnect its assistants first, then preview the backup in **备份与恢复**.
 
 **Existing DSH plugin**. The original plugin manager is still available. This trial has no npm update. Keep your plugin and data if installation is unavailable. Use the Windows connection button instead. Older plugin data and pending requests stay separate. An authorized older chat resumes while its connection is valid. An expired connection still eligible for access needs confirmation. Revoked access stays revoked.
 
@@ -172,16 +194,16 @@ The first two screens show a regular window and the last four show a narrow wind
 
 Windows sometimes shows a shorter name for the same folder. Lingshu checks whether it is the original location. You can leave the folder name and files as they are. If the app says the location has changed, cancel, check the original folder and keep the backup.
 
-1. Close the old app and your assistants. Keep the old app and its data. Extract 1.1.1 into a new, empty folder, run **灵枢.exe** and select **开始使用**. For a separate persona, use **打开已有记忆 → 打开文件夹** and choose its original folder.
+1. Close the old app and your assistants. Keep the old app and its data. Extract 1.1.2 into a new, empty folder, run **灵枢.exe** and select **开始使用**. For a separate persona, use **打开已有记忆 → 打开文件夹** and choose its original folder.
 2. Review the location, number of revisions, chats, pending requests and access mode. Full access stays on if you had enabled it. Cancel to leave everything in place. Confirm to keep a backup beside the original folder and work on a separate copy. The original stays frozen while the new copy is active.
 3. The app switches verified connections that it previously created for this persona. Restart your assistants and check the tools and access mode in a new chat. If a connection was left unchanged, review it in **连接 AI**. Custom settings, other personas and unverified programs stay untouched.
 4. Open **工作身份** and choose a chat by its code under **按原聊天查看**. A new chat cannot take over private records or pending drafts. Under **任务**, open **排期历史** to check earlier schedules. Review relationships and experiences under **人物**.
 
 **Returning to 1.0.10**
 
-Close your assistants. In the launcher showing the local address, select **退回 1.0.10**. Check both locations, access modes, record counts and pending items. Once you confirm, the original folder returns to its pre-upgrade state. All new records, requests, persona changes and settings stay in the complete 1.1.1 copy. The app attempts to restore verified old connections you have kept. Reopen the saved 1.0.10 app and restart your assistants.
+Close your assistants. In the launcher showing the local address, select **退回 1.0.10**. Check both locations, access modes, record counts and pending items. Once you confirm, the original folder returns to its pre-upgrade state. All new records, requests, persona changes and settings stay in the complete 1.1.2 copy. The app attempts to restore verified old connections you have kept. Reopen the saved 1.0.10 app and restart your assistants.
 
-When you next open 1.1.1, check what changed on each side. Choose **继续使用新版完整副本** to continue from the complete copy or **仅升级旧版副本** to upgrade the old data again. Both copies remain available and are never merged automatically. You can also open the retained copy separately with **单独查看新版完整副本** or cancel with **暂不选择**. The separate copy is writable. Keep daily edits in one place. After an interruption, reopen the original entry and follow the prompts. Keep all folders and drives in place.
+When you next open 1.1.2, check what changed on each side. Choose **继续使用新版完整副本** to continue from the complete copy or **仅升级旧版副本** to upgrade the old data again. Both copies remain available and are never merged automatically. You can also open the retained copy separately with **单独查看新版完整副本** or cancel with **暂不选择**. The separate copy is writable. Keep daily edits in one place. After an interruption, reopen the original entry and follow the prompts. Keep all folders and drives in place.
 
 **For public 1.0.9 personal data**, [check the earlier steps](#upgrade-and-rollback). Inspect the destination of each batch before returning to the older format. After writing to both copies, choose **打开新版完整副本**, **仅升级旧版副本** or **暂不选择**. Keep both copies.
 
@@ -234,7 +256,7 @@ The public 1.0.10 release can reuse work with the same name. Give unrelated grou
 
 ![Version 1.0.10 home page with two green buttons for DSH and Codex, and Human approval selected below.](images/preview-assistants.png)
 
-**Using 1.0.10?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The 1.0.10 MCP service can write contact notes but cannot create person cards. See [changes in 1.1.1](#under-review).
+**Using 1.0.10?** Open **待我批准**. If the request is missing, click **刷新** (Refresh). Click **拒绝** (Reject) on the misplaced request, then ask the assistant to resubmit it for the right task. For a person card, open **更多功能 → 联系人关系网 → 新建人物** in the workbench. Enter the name and click **建立人物卡**. The 1.0.10 MCP service can write contact notes but cannot create person cards. See [changes in 1.1.2](#under-review).
 
 **Adding a to-do in 1.0.10.** Open **计划日历 → 新建安排** in the workbench. Select **任务**, fill in the title and project, then click **创建安排**. The public assistant cannot create a plan yet. Existing notes stay where you saved them.
 

@@ -1,6 +1,8 @@
 # 第一次用灵枢，记住一次雨天的约定
 
-**Windows 1.1.1**　[下载并全部提取](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.1/lingshu-1.1.1-windows-x64.zip)。双击 **灵枢.exe**，点 **开始使用**。要保留日常助手原样，请用[人格管理 → 创建新人格 → 打开新聊天](V4_TRIAL.md#personas)。空白助手点 **连接 DSH** 或 **连接 Codex**，彻底退出并重开助手。已在用旧版请先看[更新与退回](V4_TRIAL.md#preview-upgrade)。
+**Windows 1.1.2**　[下载并全部提取](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip)。双击 **灵枢.exe**，点 **开始使用**。要保留日常助手原样，请用[人格管理 → 创建新人格 → 打开新聊天](V4_TRIAL.md#personas)。空白助手点 **连接 DSH** 或 **连接 Codex**，彻底退出并重开助手。已在用旧版请先看[更新与退回](V4_TRIAL.md#preview-upgrade)。
+
+**体验自动整理**　请助手记住「张伟是我的大学同学，他喜欢摄影」。在 **待我批准** 核对原话，批准后打开 **联系人 → 张伟**，点 **查看原件**。[怎样区分同名与线索](V4_TRIAL.md#人物与经验)
 
 1. 在新聊天说「请在读书会事项里记下，下雨时在二楼等」。打开工作台 **待我批准**，先别批准。
 2. 在同一聊天说「请把刚才那条改成在一楼大厅等」。原卡自动更新。展开 **查看 2 版申请**，核对存放位置和原文，点一次卡片下方的批准按钮，例如 **批准保存到工作**。

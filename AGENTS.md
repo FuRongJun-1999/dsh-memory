@@ -1,6 +1,6 @@
 # 灵枢门户开工必读
 
-**1.1.2 开工必读**　先读[文档纪律及 T0–T9 任务树](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/feat/lingshu-1.1.2/docs/V4_T_TASKS.md>)与[逐项实测](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/feat/lingshu-1.1.2/docs/V4_T_CHECKS.md>)。核对两仓基线、工作树、证据，工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，从首个空项续接。修改前、更新版本前分别按有效文档核对，代码冲突作为 Bug 修复，不得迁就错误实现修改文档。历史实现不构成要求，灵枢旧版只验 0.12.1。实施、实测和回填分开，无证据或退化不勾选。隔离 DSH 和 Codex、合成资料，禁用本机模型与 GPU 推理及向量计算，压测串行。保护日常助手和私有资料。下文为历史记录，旧授权不沿用。
+**1.1.2 开工必读**　先读[文档纪律及 T0–T9 任务树](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_TASKS.md>)与[逐项实测](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md>)。核对两仓基线、工作树、证据，工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，从首个空项续接。修改前、更新版本前分别按有效文档核对，代码冲突作为 Bug 修复，不得迁就错误实现修改文档。历史实现不构成要求，灵枢旧版只验 0.12.1。实施、实测和回填分开，无证据或退化不勾选。隔离 DSH 和 Codex、合成资料，禁用本机模型与 GPU 推理及向量计算，压测串行。保护日常助手和私有资料。下文为历史记录，旧授权不沿用。
 
 **2026-12-31 · 1.1.1 开工必读**　先读[S0–S5 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_TASKS.md)及[逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)。核对两仓默认分支、工作树及实测记录，在工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，按首个未通过项续接。每项用隔离 DSH、Codex 和合成数据串行复验。禁用本地模型及 GPU 推理和向量计算，不并行压测，不触碰日常配置。实现、验证、回填分开。缺证据、失败或退化不得勾选。两仓实测和检查通过再合并，发布门户 GitHub Release v1.1.1，不发 npm。以下旧记录仅供回溯。
 
