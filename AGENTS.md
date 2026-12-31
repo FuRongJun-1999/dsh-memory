@@ -1,6 +1,6 @@
 # 灵枢门户开工必读
 
-**2026-12-31 · 1.1.1 开工必读**　先读[S0–S5 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/feat/lingshu-1.1.1/docs/V4_S_TASKS.md)及[逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/feat/lingshu-1.1.1/docs/V4_S_CHECKS.md)。核对两仓默认分支、工作树及实测记录，在工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，按首个未通过项续接。每项用隔离 DSH、Codex 和合成数据串行复验。禁用本地模型及 GPU 推理和向量计算，不并行压测，不触碰日常配置。实现、验证、回填分开。缺证据、失败或退化不得勾选。两仓实测和检查通过再合并，发布门户 GitHub Release v1.1.1，不发 npm。以下旧记录仅供回溯。
+**2026-12-31 · 1.1.1 开工必读**　先读[S0–S5 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_TASKS.md)及[逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_CHECKS.md)。核对两仓默认分支、工作树及实测记录，在工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，按首个未通过项续接。每项用隔离 DSH、Codex 和合成数据串行复验。禁用本地模型及 GPU 推理和向量计算，不并行压测，不触碰日常配置。实现、验证、回填分开。缺证据、失败或退化不得勾选。两仓实测和检查通过再合并，发布门户 GitHub Release v1.1.1，不发 npm。以下旧记录仅供回溯。
 
 **2026-12-30 · 两轮试用反馈**　先看[工程任务和实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/276cf9b933db283a7776d6d102289ddf17da830f/docs/V4_FEEDBACK.md)。在同级工程运行 `python -X utf8 -B scripts/v4_tasks.py`，从 D、B 第一处未完成项开始。核对公开版、试用包、旧插件和后续源码。已发包的构建要对照发布清单，勿把合并后的源码当成用户已安装的版本。本轮通过双端实测及双仓检查后合并，不发包。
 
