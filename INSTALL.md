@@ -6,7 +6,7 @@
 
 **1.1.2 试用入口**　Windows x64，构建号 `9c9d49bf2cc3`，对应[工程提交 a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018)。本次 GitHub Release 不更新 npm。保留 1.0.10 的用户请看下文。
 
-工作台直连验证了 Codex 0.177.4 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)
+工作台直连验证了 Codex 0.177.4 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md)
 
 本轮只对灵枢 0.12.1 做旧版兼容验收。对 1.0 起的测试小版本，请先逐个人格备份，保留原程序，按当前说明操作。
 

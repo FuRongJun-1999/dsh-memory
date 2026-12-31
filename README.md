@@ -16,7 +16,7 @@
 
 **一个人格，一份私有库。** 同一个聊天可以从开发换到审阅，也可以请助手换个角度。写错的申请在原卡更正，只批准最终版一次。想分开试用，请在[人格管理](V4_TRIAL.md#personas)创建新人格、打开新聊天。换解压目录仍会打开原默认库。
 
-已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
+已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
 
 ## 继续使用 1.0.10
 
@@ -110,7 +110,7 @@
 
 两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review)可在 1.1.2 试用包中体验。
 
-**1.1.2 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)
+**1.1.2 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md)
 
 **1.1.2** 的申请写错时，请[在原聊天更正内容和存放位置](V4_TRIAL.md#批准核实和纠错)。想查联系人、经历和关系请看[人物与经验](V4_TRIAL.md#人物与经验)。[1.0.10 的操作说明](V4_TRIAL.md#第一次使用)仍然保留。
 

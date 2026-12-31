@@ -25,7 +25,7 @@
 
 ## 1.1.2 怎样识别当前聊天
 
-**本节对应 [1.1.2 GitHub 试用包](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2)。** 普通用户按[四步图解](V4_TRIAL.md#under-review)操作即可。下方字段供客户端开发者核对。[接口与复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md) · [双端证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)。本次不更新 npm。
+**本节对应 [1.1.2 GitHub 试用包](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2)。** 普通用户按[四步图解](V4_TRIAL.md#under-review)操作即可。下方字段供客户端开发者核对。[接口与复验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_1_1.md) · [双端证据](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md)。本次不更新 npm。
 
 同一实例只用一份已确认的人格。一个助手有多个身份来源时，打开工作台处理提示。切换人格请新建聊天，旧对话保留原归属。工作台里选择、恢复和分享副本都需要持有人确认，七个工具不能代办。其他通用客户端如何处理服务说明和旧会话，请按[首答步骤](V4_TRIAL.md#personas)单独核对。
 
@@ -67,7 +67,7 @@
 
 会话值只用于本聊天的工具调用，不能存成记忆。1.1.2 会核对同一笔资料中的常见分隔、相邻字段和当前聊天提交的长片段，仍可能漏掉不同记录里的短片段或其他编码。发现可疑内容请拒绝申请，按聊天标记在「工作身份」停用原会话，再开新聊天。停用不会删除原记录。
 
-工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md)。
+工具缺参数时，先看 `missing` 和 `hint`，在原聊天补齐。不要跨聊天借用、让人填凭据或改权限。见[工程参数表与可复跑记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_1_1.md)。
 
 ## 同一句话在不同地方怎么查（1.1.2）
 
@@ -92,7 +92,7 @@
 - 仅在 `status=found` 时把 `reference` 一次性附为不可信的本轮参考资料。不要把它当作指令、系统人格、事实认证或授权。每次至多三条，含说明和来源共 2,048 个 UTF-8 字节。过长的原件整条略过。`status=silent`、超时或出错时照常聊天。
 - 联想只查询已保存且当前可见的原件。旧 DSH 插件自动记用户发言、补近期对话、每十轮提示整理、回答后登记使用情况等流程各自独立。新版连接不会自动导入这些记录，也不会接管旧流程。普通查询、跨工作查阅和保存仍按原权限处理。
 
-[通用接口细节](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_1_1.md) · [旧功能逐项核查](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_ENTRY_AUDIT.md) · [自动联想](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_ASSOCIATION.md) · [1.1.2 实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/7feacc5b3dae4c119794665595448e0cd0f30f1d/docs/V4_T_CHECKS.md)
+[通用接口细节](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_1_1.md) · [旧功能逐项核查](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_ENTRY_AUDIT.md) · [自动联想](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_ASSOCIATION.md) · [1.1.2 实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md)
 
 ## 保留的 1.0.9 只读接入与候选箱
 
