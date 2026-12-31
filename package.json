@@ -1,7 +1,7 @@
 {
   "name": "@furongjun1999/dsh-memory",
   "version": "0.12.1",
-  "description": "灵枢（Lingshu·líng shū）DeepSeek Harness 插件：完整大脑——长期记忆/知识飞轮/自我认知/递归反思接入 DSH，对话自动沉淀进 md_cg 认知图（md 文档）",
+  "description": "Lingshu DeepSeek Harness plugin: the complete brain - long-term memory / knowledge flywheel / self-cognition / recursive reflection wired into DSH; conversations settle automatically into an md_cg cognitive graph (Markdown docs)",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",

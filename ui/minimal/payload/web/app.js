@@ -360,6 +360,7 @@
     '登录已过期，请返回 DSH 登录后重试。': 'Your login has expired. Return to DSH, sign in and try again.',
     '稳定会话身份已启用。': 'Stable session identity is enabled.',
     '稳定会话身份默认关闭。请先让宿主能够运行 Python 3。': 'Stable session identity is off by default. First let the host run Python 3.',
+    '稳定会话身份默认关闭。需要时可在宿主配置中设置 MDCG_SESSION5=1，并安装 zstandard 后重启。': 'Stable session identity is off by default. To enable it, set MDCG_SESSION5=1 in the host config and install zstandard, then restart.',
     '等待超时；操作可能仍在后台进行，请检查结果，不要重复提交。': 'The wait timed out; the action may still be running in the background. Check the result before resubmitting.',
     '结果待核对': 'Result pending check',
     '继续使用当前 Markdown 记忆库，不新建或切换库。': 'Keep using the current Markdown memory library; no new library is created or switched to.',
@@ -592,10 +593,10 @@
   };
   // supported locales / default / preference validation / switch order share one source.
   const LANGS = ['zh', 'en', 'ru'];
-  const DEFAULT_LANG = 'zh';
+  const DEFAULT_LANG = 'en';
   let LANG = DEFAULT_LANG;
   try {
-    const saved = (localStorage.getItem('lingshu.lang') || '').toLowerCase();
+    const saved = (localStorage.getItem('lingshu.lang.v2') || '').toLowerCase();
     LANG = LANGS.includes(saved) ? saved : DEFAULT_LANG;
   } catch (e) { LANG = DEFAULT_LANG; }
   const t = value => LANG === 'ru' ? (RU[value] || EN[value] || value)
@@ -676,7 +677,7 @@
   }
   const setLang = next => {
     LANG = LANGS.includes(next) ? next : DEFAULT_LANG;
-    try { localStorage.setItem('lingshu.lang', LANG); } catch (e) { /* privacy mode */ }
+    try { localStorage.setItem('lingshu.lang.v2', LANG); } catch (e) { /* privacy mode */ }
     location.reload();
   };
   const nextLang = () => LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
