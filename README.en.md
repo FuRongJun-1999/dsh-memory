@@ -12,7 +12,7 @@ DSH uses [automatic recall](V4_TRIAL.en.md#association) when connected. In Codex
 
 Each persona has its own library. The same chat can change roles and work on several matters. For a separate trial, [create a persona and open a new chat](V4_TRIAL.en.md#personas). A different extraction folder still opens your original default library. Keep your original program and backups.
 
-This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a1771a6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a1771a6f5004af19c369396c552d0b2006933ff3) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
+This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a1771a6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a1771a6f5004af19c369396c552d0b2006933ff3) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
 
 ## Keep using 1.0.10
 
@@ -44,7 +44,7 @@ Each local instance serves one AI persona. Assistants connected to the same inst
 
 Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.1 trial.
 
-**Feedback on 1.1.1**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_CHECKS.md).
+**Feedback on 1.1.1**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md).
 
 For the 1.1.1 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [ask for a person card](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
 

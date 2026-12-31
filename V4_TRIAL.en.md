@@ -29,7 +29,7 @@ ZIP SHA-256 is `87ab7e4d3c9be124dfa1a03932dbe35581881adf6d99be05f034df3e87e2e6c2
 
 The original 1.1.0 download has no build number. Its [source commit](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) identifies the code used to package it. The 1.1.1 Windows trial displays a 12-character code on the start screen and under **关于灵枢** at the bottom of the sidebar. On narrow screens, open the menu first. For feedback, give the version, the code if shown, the assistant and a fictional example. For older copies, give the download page instead. [Find the build code and both connection indicators](images/1.1.1-connected.png)
 
-1.1.1 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_CHECKS.md)
+1.1.1 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)
 
 <a id="association"></a>
 

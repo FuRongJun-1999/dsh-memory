@@ -6,7 +6,7 @@
 
 **1.1.1 试用入口**　Windows x64，构建号 `4190429eda78`，对应[工程提交 a1771a6](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a1771a6f5004af19c369396c552d0b2006933ff3)。本次 GitHub Release 不更新 npm。保留 1.0.10 的用户请看下文。
 
-工作台直连验证了 Codex 0.177.4 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c103a20f6655f3c0351d53ed1a583f3c8f445714/docs/V4_S_CHECKS.md)
+工作台直连验证了 Codex 0.177.4 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/8a2f9607fe602bd984cef87eb494d7a6717e634a/docs/V4_S_CHECKS.md)
 
 旧插件用户保留原入口、配置和资料。遇到 [#1194](https://github.com/FuRongJun-1999/dsh-memory/issues/1194) 或 [#1202](https://github.com/FuRongJun-1999/dsh-memory/issues/1202) 的版本提示时，不要放宽检查，直接使用 Windows 包的 **连接 DSH**。本次插件安装、更新与退回只用本机隔离的候选包验收。发布时 npm 的 `latest` 为 0.12.1，`next` 为 1.0.10。1.0.10 仅声明支持 0.2.2-rc.5 和 0.3.0-rc.5。原插件的资料和待批不会自动转入。
 
