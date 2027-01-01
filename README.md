@@ -4,7 +4,7 @@
 
 灵枢是面向 AI 助手的**通用 MCP 记忆服务**。记忆保存在你的电脑上，随时可以查回原话、来源和修改记录。
 
-**[下载 1.1.2 试用版 · Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip)**　[四步图解](V4_TRIAL.md#under-review) · [旧版更新](V4_TRIAL.md#preview-upgrade) · [发布说明与校验值](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2) · [English](README.en.md)
+**[下载 1.1.3 试用版 · Windows x64](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu-1.1.3-windows-x64.zip)**　[四步图解](V4_TRIAL.md#under-review) · [旧版更新](V4_TRIAL.md#preview-upgrade) · [发布说明与校验值](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.3) · [English](README.en.md)
 
 1. 右键压缩包选 **全部提取**，打开新文件夹，双击 **灵枢.exe → 开始使用**。只看示例可选 **进入练习**。
 2. **已有日常助手，想保持原样？** 请用[人格管理 → 创建新人格 → 打开新聊天](V4_TRIAL.md#personas)。空白助手可直接点 **连接 DSH** 或 **连接 Codex**。看到 **已设置** 后彻底退出再重开助手。无需安装插件、Python 或填写参数。
@@ -16,7 +16,9 @@
 
 **一个人格，一份私有库。** 同一个聊天可以从开发换到审阅，也可以请助手换个角度。写错的申请在原卡更正，只批准最终版一次。想分开试用，请在[人格管理](V4_TRIAL.md#personas)创建新人格、打开新聊天。换解压目录仍会打开原默认库。
 
-已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
+**换电脑前怎么备份？**　点 **人格管理 → 备份与恢复 → 导出加密备份 → 带到另一台电脑**。把备份和恢复文件分开保存，两份缺一不可。在新电脑点 **从文件恢复**，先核验再启用。[加密导出与恢复步骤](BACKUP_PREVIEW.md)
+
+已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 030b900](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/030b9007219f8ff1f706b20d43cabf08c5ee941b) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md#release-113) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
 
 ## 继续使用 1.0.10
 
@@ -100,7 +102,7 @@
 
 ## 先记一件小事
 
-[下载 1.1.2 Windows 试用版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip) · [核对下载文件](INSTALL.md) · [跟着图解使用 DSH 或 Codex](V4_TRIAL.md#under-review)
+[下载 1.1.3 Windows 试用版](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu-1.1.3-windows-x64.zip) · [核对下载文件](INSTALL.md) · [跟着图解使用 DSH 或 Codex](V4_TRIAL.md#under-review)
 
 > 这是读书会的工作。请记住，雨天见面时在一楼大厅等。
 >
@@ -108,11 +110,13 @@
 
 能查回「一楼大厅」就完成了第一次跨聊天找回。只看到助手口头答应时，请核对工具有没有实际调用、内容是否还在「待我批准」。旧版个人工作台的记录与订正请看[1.0.9 图解教程](FIRST_MEMORY.md)。
 
-两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review)可在 1.1.2 试用包中体验。
+两件不同的工作请用容易区分的名字。正式版 1.0.10 可能把同名工作接在一起。[同名分开、点选续接与停用会话](V4_TRIAL.md#under-review)可在 1.1.3 试用包中体验。
 
-**1.1.2 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md)
+**按场次查活动**　同一活动的「第二场」和「第2场」可以相互匹配。请用原来的活动名，核对原件，尤其是改期、取消或同时提到几场的时候。
 
-**1.1.2** 的申请写错时，请[在原聊天更正内容和存放位置](V4_TRIAL.md#批准核实和纠错)。想查联系人、经历和关系请看[人物与经验](V4_TRIAL.md#人物与经验)。[1.0.10 的操作说明](V4_TRIAL.md#第一次使用)仍然保留。
+**1.1.3 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md#release-113)
+
+**1.1.3** 的申请写错时，请[在原聊天更正内容和存放位置](V4_TRIAL.md#批准核实和纠错)。想查联系人、经历和关系请看[人物与经验](V4_TRIAL.md#人物与经验)。[1.0.10 的操作说明](V4_TRIAL.md#第一次使用)仍然保留。
 
 | 你想找什么 | 从哪里开始 | 试着问一句 |
 | --- | --- | --- |
@@ -169,7 +173,7 @@
 
 | 我想…… | 下一步 |
 | --- | --- |
-| 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [1.1.2 试用版的 Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu_memory-1.1.2-py3-none-any.whl) |
+| 在自己的电脑上用 | [安装与校验](INSTALL.md) · Windows x64 便携包，或 [1.1.3 试用版的 Python 3.11+ 安装包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu_memory-1.1.3-py3-none-any.whl) |
 | 让其他助手接入 | [标准 MCP 与高级选项](V4_TRIAL.md#连接断开与排查) · [原有只读入口](MCP.md) |
 | 继续用原有经验候选箱 | [MCP 候选箱](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) · 助手先查原件、提候选，你在本机看过差异并确认后才进图书馆。使用 Python 包并单独启用 |
 | 让 Codex 续接项目 | [点「连接 Codex」](V4_TRIAL.md#under-review) · [保留 1.0.9 按事项只读接入](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/CODEX_STUDIO.md) |
@@ -178,14 +182,14 @@
 
 **记忆放在哪里？** 原文和订正保存在本机 Markdown 文件中。SQLite 管理索引、版本和回执。请通过工作台修订，直接改原件会触发完整性检查。停写后请备份整个目录。
 
-**谁能看到？** 程序未签名，记忆以明文保存在本机。能读目录及备份的人也能看到。接入在线助手后，调阅的材料可能随请求发送给模型。DSH 原生插件的历史导入默认关闭，需持有人另行授权。
+**谁能看到？** 程序未签名，记忆以明文保存在本机。能读工作库、本机备份或恢复前副本的人也能看到内容。要把备份带走，请选 **导出加密备份**。接入在线助手后，调阅的材料可能随请求发送给模型。DSH 原生插件的历史导入默认关闭，需持有人另行授权。
 
 <details>
 <summary>开发、性能与版本出处</summary>
 
 [受管索引](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MANAGED_SEARCH.md)和[独立原件](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MARKDOWN_ORIGINALS.md#同机对照)先后用 1 万和 10 万条合成记忆实测。固定索引算法后，Windows 10 万条查单号的中位耗时由 5.13 增至 5.22 毫秒，取 20 条由 3.58 增至 5.59 毫秒。大量短文件会占用更多磁盘空间，迁移前请先用一小批估算。
 
-这里是[官方门户](https://github.com/FuRongJun-1999/dsh-memory)，负责教程、下载和反馈。1.1.2 的程序源码请取[发布附件中的源码包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu_memory-1.1.2.tar.gz)或[工程构建提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018)。[1.0.10 原附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)仍可下载。GitHub 自动生成的 Source code 只包含门户文件。
+这里是[官方门户](https://github.com/FuRongJun-1999/dsh-memory)，负责教程、下载和反馈。1.1.3 的程序源码请取[发布附件中的源码包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu_memory-1.1.3.tar.gz)或[工程构建提交](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/030b9007219f8ff1f706b20d43cabf08c5ee941b)。[1.0.10 原附件](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.0.10)仍可下载。GitHub 自动生成的 Source code 只包含门户文件。
 
 [工程主线](https://github.com/FuRongJun-1999/dsh-lingshu-memory) · [开发分工](CONTRIBUTING.md) · [练习内置技能](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/EVIDENCE_SKILL.md)
 
