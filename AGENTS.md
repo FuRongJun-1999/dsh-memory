@@ -1,6 +1,6 @@
 # 灵枢门户开工必读
 
-**2027-01-01 开工必读**　先看[十项修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/issue-322-331/docs/V4_I_TASKS.md)和[双端逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/fix/issue-322-331/docs/V4_I_CHECKS.md)。核对两仓、文档与证据，工程根运行 `python -X utf8 -B scripts/v4_tasks.py`，从 I0–I5 首个未通过项续接。每项隔离 DSH、Codex 串行实测，禁止本机模型和 GPU 推理及向量计算。只提交 PR，合并和发布等持有人确认。以下授权只作历史记录。
+**2027-01-01 开工必读**　先看[十项修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/6c42c3ed4e3e4469b558c16fbae235a4e518c503/docs/V4_I_TASKS.md)和[双端逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/6c42c3ed4e3e4469b558c16fbae235a4e518c503/docs/V4_I_CHECKS.md)。核对两仓、文档与证据，工程根运行 `python -X utf8 -B scripts/v4_tasks.py`，从 I0–I5 首个未通过项续接。每项隔离 DSH、Codex 串行实测，禁止本机模型和 GPU 推理及向量计算。只提交 PR，合并和发布等持有人确认。以下授权只作历史记录。
 
 **1.1.2 开工必读**　先读[文档纪律及 T0–T9 任务树](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_TASKS.md>)与[逐项实测](<https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md>)。核对两仓基线、工作树、证据，工程仓运行 `python -X utf8 -B scripts/v4_tasks.py`，从首个空项续接。修改前、更新版本前分别按有效文档核对，代码冲突作为 Bug 修复，不得迁就错误实现修改文档。历史实现不构成要求，灵枢旧版只验 0.12.1。实施、实测和回填分开，无证据或退化不勾选。隔离 DSH 和 Codex、合成资料，禁用本机模型与 GPU 推理及向量计算，压测串行。保护日常助手和私有资料。下文为历史记录，旧授权不沿用。
 
