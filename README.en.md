@@ -14,6 +14,10 @@ DSH uses [automatic recall](V4_TRIAL.en.md#association) when connected. In Codex
 
 Each persona has its own library. The same chat can change roles and work on several matters. For a separate trial, [create a persona and open a new chat](V4_TRIAL.en.md#personas). A different extraction folder still opens your original default library. Keep your original program and backups.
 
+**Before backing up**
+
+The public 1.1.2 trial stores working data and local backups in plain text. [Encrypted export and recovery](V4_TRIAL.en.md#backup-preview) are under review and have not shipped.
+
 This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
 
 ## Keep using 1.0.10

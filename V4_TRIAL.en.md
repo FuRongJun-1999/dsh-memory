@@ -177,6 +177,22 @@ The first two screens show a regular window and the last four show a narrow wind
 
 </details>
 
+<a id="backup-preview"></a>
+
+### Backups and recovery under review
+
+**The public 1.1.2 build 9c9d49bf2cc3 stores local backups in plain text.** The controls below are being tested. Keep your original program and data. Test with fictional records first.
+
+1. Open **人格管理 → 备份与恢复**. Check the persona name. Choose **本机备份（明文）** for the existing one-click local snapshot. Restoring from that list still requires confirmation and makes a separate rollback copy.
+2. For encrypted export, choose **导出加密备份**. **这台电脑用** normally requires the original Windows account and computer. Reinstalling Windows or losing access to that account may make recovery impossible. Roaming accounts may work elsewhere.
+3. To move computers, choose **带到另一台电脑**. Keep the encrypted `.lingshu` backup and its matching `.lingshu-key` recovery file in separate places, ideally with the recovery file on a separate offline device. Anyone with both can read the data. There is no replacement for a lost recovery file. If the original library still exists, export again.
+4. On the destination, choose **从文件恢复** in the launcher or workbench. Select the files, check the displayed temporary location, then choose **在本机核验**. Review the persona text, history, pending items and destination. Use **查看副本** to compare or **移除本次副本** to cancel. You can only view or remove the temporary copy if this persona already exists on the device or the check is inconclusive.
+5. Choose **启用此人格** only after confirming the source. Open **已恢复的记忆**. A restored library starts in **人类批准** (human approval) mode. Pause status, pending items and history remain. Existing assistant connections and permissions do not transfer. Connect an assistant explicitly when ready.
+
+Local snapshots and automatic copies made before restoring also contain pending titles and text. Ordinary recall hides unapproved records. The local restore confirmation shows where the copies are kept.
+
+Only the exported archive is encrypted. Working files, old snapshots, migration copies, restored data, temporary verification files, logs, synced copies and assistant chats may contain readable data. Open **查看保存位置与明文范围** and choose **查看位置** beside an entry to see its location. If interrupted, choose **查看位置** and **重试清理** on the next launch. Keep existing backups if verification fails. See the [Chinese guide](BACKUP_PREVIEW.md) for details.
+
 <a id="preview-upgrade"></a>
 ### Using older versions
 

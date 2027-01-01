@@ -16,6 +16,8 @@
 
 **一个人格，一份私有库。** 同一个聊天可以从开发换到审阅，也可以请助手换个角度。写错的申请在原卡更正，只批准最终版一次。想分开试用，请在[人格管理](V4_TRIAL.md#personas)创建新人格、打开新聊天。换解压目录仍会打开原默认库。
 
+**备份提醒**　目前下载的 1.1.2 在本机保存明文资料和明文备份。[加密导出与从文件恢复说明](BACKUP_PREVIEW.md)仅供核对待审版本，尚未发布。
+
 已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
 
 ## 继续使用 1.0.10
