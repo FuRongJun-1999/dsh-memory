@@ -1,8 +1,8 @@
 # 备份和从文件恢复
 
-**待审版说明，尚未发布。**
+**灵枢 1.1.3 · Windows x64 · 构建号 cceb67e8a3f1**　[下载和使用指南](V4_TRIAL.md#under-review) · [English](V4_TRIAL.en.md#backup-preview)
 
-**公开下载的 1.1.2（构建号 9c9d49bf2cc3）仍用「立即备份」，保存在本机的资料和副本是明文。** 下方只适用于能看到「导出加密备份」的候选程序。请先用虚构资料试用，保留原程序和原件。
+**本机备份是明文，只有选择「导出加密备份」才会生成加密文件。** 每次只处理当前人格。建议先用虚构资料走一遍核验，再决定如何保管自己的备份。
 
 ### 先看你要做什么
 
@@ -36,4 +36,4 @@
 - **还有临时资料**　核验期间可能产生本机明文。下次启动时可点 **查看位置** 和 **重试清理**。无法确认归属的文件会保留。若已提示启用，请先重开核对，保留原备份。
 - **程序文件损坏**　**恢复完整程序** 只修复程序。要恢复记忆，请从本机列表或 **从文件恢复** 进入。不要把备份、恢复文件、真实原件或日志里的私人内容上传到反馈区。
 
-[已发布试用版说明](V4_TRIAL.md) · [English](V4_TRIAL.en.md#backup-preview) · [反馈 #1210](https://github.com/FuRongJun-1999/dsh-memory/issues/1210) · [任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/cd6b2f048b937e55ce664f3dbfc79a440f3ffc9d/docs/V4_B_TASKS.md) · [验收记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/cd6b2f048b937e55ce664f3dbfc79a440f3ffc9d/docs/V4_B_CHECKS.md)
+[换电脑前先看升级步骤](V4_TRIAL.md#preview-upgrade) · [反馈 #1210](https://github.com/FuRongJun-1999/dsh-memory/issues/1210) · [任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_TASKS.md) · [验收记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md)
