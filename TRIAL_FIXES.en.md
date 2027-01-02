@@ -1,6 +1,6 @@
 # Trial checklist for connections, saves and contacts
 
-**These changes are under review and have not been released.** The [current Windows 1.1.2 download](V4_TRIAL.en.md#under-review) is build `9c9d49bf2cc3`. We tested local build `345c0cb0914c`. Both show version 1.1.2. Check the build number on the start screen or in **关于灵枢**. If you see `9c9d49bf2cc3`, follow the existing trial guide.
+**Use this checklist only for a build that includes the ten fixes.** Open **About Lingshu** and check the build number. The [1.1.3 download](V4_TRIAL.en.md#under-review) is build `cceb67e8a3f1`. It does not include these changes. We tested the changes internally with build `7dcff04beadd`. If you have the public build, follow its guide and keep your settings.
 
 Use fictional data in a separate test environment. Lingshu is a general MCP service. This round covers DSH and Codex. For other clients, see the [MCP guide](MCP.md). [中文](TRIAL_FIXES.md)
 

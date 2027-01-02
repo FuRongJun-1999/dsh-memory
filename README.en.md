@@ -2,7 +2,7 @@
 
 Lingshu is a **general-purpose MCP memory service** for AI assistants. It keeps long-term memories on your computer so you can trace each entry back to its source and review changes.
 
-**[Download the 1.1.2 Windows x64 trial](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.2/lingshu-1.1.2-windows-x64.zip)** · [Illustrated guide](V4_TRIAL.en.md#under-review) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.2) · [中文](README.md)
+**[Download the 1.1.3 Windows x64 trial](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu-1.1.3-windows-x64.zip)** · [Illustrated guide](V4_TRIAL.en.md#under-review) · [Upgrade and rollback](V4_TRIAL.en.md#preview-upgrade) · [Release and checksums](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.3) · [中文](README.md)
 
 1. Choose **Extract All** into a new folder. Open **灵枢.exe** and select **开始使用**. To see sample data first, choose **进入练习**.
 2. To leave your everyday setup alone, use [人格管理 → 创建新人格 → 打开新聊天](V4_TRIAL.en.md#personas). For a blank assistant, click **连接 DSH** or **连接 Codex**, quit the assistant completely, then reopen it. Setup requires no manual settings or separate plugin.
@@ -14,7 +14,11 @@ DSH uses [automatic recall](V4_TRIAL.en.md#association) when connected. In Codex
 
 Each persona has its own library. The same chat can change roles and work on several matters. For a separate trial, [create a persona and open a new chat](V4_TRIAL.en.md#personas). A different extraction folder still opens your original default library. Keep your original program and backups.
 
-This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build a7a6aab](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/a7a6aab8c9998f2cdc7ab00367aaaebeb3e96018) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md) · [Find your build](V4_TRIAL.en.md#feedback-build)
+**Before backing up**
+
+Moving to a new PC? Open **人格管理 → 备份与恢复 → 导出加密备份 → 带到另一台电脑**. Store the archive and its recovery file separately. You need both. On the new PC, select **从文件恢复** and check the copy before enabling it. [Backup and recovery guide](V4_TRIAL.en.md#backup-preview)
+
+This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build 030b900](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/030b9007219f8ff1f706b20d43cabf08c5ee941b) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md#release-113) · [Find your build](V4_TRIAL.en.md#feedback-build)
 
 ## Keep using 1.0.10
 
@@ -44,11 +48,13 @@ Each local instance serves one AI persona. Assistants connected to the same inst
 
 **First memory.** Ask the assistant to remember where your reading group meets on rainy days. Check the proposed entry in **待我批准** and approve it, then ask a new chat to continue the reading group work and look up the meeting place. Human approval is the default. Switching to full access leaves existing pending items for you to review.
 
-Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.2 trial.
+Give different projects distinct names in 1.0.10. The public build can resume work by name alone. [Separate work for matching names, a work picker and session revocation](V4_TRIAL.en.md#under-review) are available in the 1.1.3 trial.
 
-**Feedback on 1.1.2**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Engineering changes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/c95140296df8b2a1701c8dcf7cdfc46bbe692c0b/docs/V4_T_CHECKS.md).
+**Finding a session.** A query for 第2场 can match 第二场 for the same event. Use the original event name and check the source, especially when several sessions, changes or cancellations are mentioned.
 
-For the 1.1.2 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [check a contact and the supporting notes](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
+**Feedback on 1.1.3**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md#release-113).
+
+For the 1.1.3 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [check a contact and the supporting notes](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
 
 **Maintaining a legacy integration?** [The original Python integration](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/b415e9476dcc2b7ae761e152a516d3f1bfbabe7e/docs/MCP_HOSTS.md) can generate separate local MCP configurations for reading and proposing library entries. The owner reviews each draft locally before it becomes searchable. Opt in with `--with-proposals`. Existing read-only connections keep their original permissions.
 
@@ -62,7 +68,7 @@ python -I -B -m lingshu --version
 python -I -B -m lingshu studio --open
 ```
 
-This unsigned application stores plaintext locally. Other people with access to the folder or backups may be able to read it. Online assistants may receive the material you share. Start with fictional examples and keep a verified backup of any earlier data.
+This unsigned application stores plaintext locally. Anyone with access to the working folder, local snapshots or rollback copies may be able to read them. For an encrypted copy, select **导出加密备份**. Online assistants may receive the material you share. Start with fictional examples and keep a verified backup of any earlier data.
 
 [0.12 source](https://github.com/FuRongJun-1999/dsh-memory/tree/legacy/0.12) and historical downloads remain available. Keep a verified backup, test on a separate copy and preserve post-cutover changes before rollback. See the [upgrade guide](UPGRADE.md).
 
