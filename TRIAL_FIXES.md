@@ -44,4 +44,4 @@
 
 要撤销人物合并或调整归属时，先点 **查看关联变更**。如果后来又撤回过一条资料，系统会阻止可能把它恢复的撤销。请先看后续变更，保留仍然有效的决定。[撤销与依据 #328](https://github.com/FuRongJun-1999/dsh-lingshu-memory/issues/328)
 
-**反馈时** 请说明助手、版本、构建号、点击步骤和虚构例子。不要上传真实记忆、助手配置、路径、账号或授权信息。[提交反馈](https://github.com/FuRongJun-1999/dsh-memory/issues/new) · [修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/6c42c3ed4e3e4469b558c16fbae235a4e518c503/docs/V4_I_TASKS.md) · [逐项核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/6c42c3ed4e3e4469b558c16fbae235a4e518c503/docs/V4_I_CHECKS.md)
+**反馈时** 请说明助手、版本、构建号、点击步骤和虚构例子。不要上传真实记忆、助手配置、路径、账号或授权信息。[提交反馈](https://github.com/FuRongJun-1999/dsh-memory/issues/new) · [修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/2b6641f6c2d42bd26d4b3bafe094d0e1ccba452a/docs/V4_I_TASKS.md) · [逐项核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/2b6641f6c2d42bd26d4b3bafe094d0e1ccba452a/docs/V4_I_CHECKS.md)
