@@ -27,6 +27,8 @@ ZIP SHA-256 is `8ec9c220420ce7c838c533e8027928e8285176cc56f8dc91420cd520c7222801
 
 ### Which build am I using?
 
+Testing an unreleased build? Follow the [checklist for the connection, save and contact fixes](TRIAL_FIXES.en.md). These fixes are not in the 1.1.3 download.
+
 The original 1.1.0 download has no build number. Its [source commit](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/5a43cc4129d1eef9097e163f19d624835d0fd776) identifies the code used to package it. The 1.1.3 Windows trial displays a 12-character code on the start screen and under **关于灵枢** at the bottom of the sidebar. On narrow screens, open the menu first. For feedback, give the version, the code if shown, the assistant and a fictional example. For older copies, give the download page instead. [Find the build code and both connection indicators on a 1.1.2 screen](images/1.1.2-connected.png)
 
 To look up 第二场, try the original event name and 第2场. Check the source if several sessions are mentioned or the event name has changed.

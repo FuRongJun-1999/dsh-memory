@@ -1,5 +1,7 @@
 # 灵枢门户开工必读
 
+**2027-01-02 开工必读**　先读[十项修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/2b6641f6c2d42bd26d4b3bafe094d0e1ccba452a/docs/V4_I_TASKS.md)和[双端逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/2b6641f6c2d42bd26d4b3bafe094d0e1ccba452a/docs/V4_I_CHECKS.md)，再核对 1.1.3 发布记录。十项修复仍是候选，已发布的 1.1.3 不含这批修复。核对两仓、工作区和已有证据，工程根运行 `python -X utf8 -B scripts/v4_tasks.py --strict`，按有效文档从首个未通过项接续。保留备份和场次检索验收。实现、实测和记录分开，每项用隔离的 DSH 与 Codex 串行实测，禁用本地模型与 GPU 计算。旧版兼容只验 0.12.1。没有证据或有回退不得勾选。合并、发布按当次授权处理，下方是历史记录。
+
 **2027-01-02　1.1.3 交付核对**　先读[任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_TASKS.md)、[分项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md)和[发布说明](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/RELEASE_NOTES_1.1.3.md)。按当前用户文档核对实际操作、版本、构建和文件校验值，遇到冲突按缺陷处理。历史兼容只验灵枢 0.12.1。两端隔离实测，禁用本机模型和 GPU，压测串行。门户只分发 GitHub Release，本轮未授权 npm。以下为历史记录，合并与发布权限不沿用。
 
 **2027-01-01 备份保护开工必读**　先读[门户 #1210 任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/cd6b2f048b937e55ce664f3dbfc79a440f3ffc9d/docs/V4_B_TASKS.md)与[逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/cd6b2f048b937e55ce664f3dbfc79a440f3ffc9d/docs/V4_B_CHECKS.md)。核对两仓基线、文档、工作树和既有证据，工程根运行 `python -X utf8 -B scripts/v4_tasks.py`，从 B0–B6 首个未通过项续接。每项独立 DSH 和 Codex 串行实测，禁止本地模型、GPU 推理及向量计算，不并行压测。文档冲突按缺陷修复，历史兼容只测 0.12.1。实施、实测、回填分开。无证据或退化不得勾选。本轮只提交 PR，合并、发布另等确认。旧版 cg 插件暂缓。以下历史授权不沿用。
