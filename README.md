@@ -20,7 +20,7 @@
 
 **断线后不用再写一遍。** 先让助手查刚才的结果。要查人物分工、同名事项或活动变更，请看[用几句话核对新版](TRIAL_FIXES.md)。暂停记忆时，已确认的人格仍然生效。只有你能只读查看资料，备份和恢复也须等到恢复记忆后再做。
 
-已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
+已有记忆请保留原程序和备份。旧插件用户先看[原有入口](INSTALL.md#which-memory)。本次发布 GitHub 试用包，npm 未更新。[工程构建 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635) · [逐项实测](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md#release-114) · [反馈时怎么看版本](V4_TRIAL.md#feedback-build)
 
 ## 继续使用 1.0.10
 
@@ -116,7 +116,7 @@
 
 **按场次查活动**　同一活动的「第二场」和「第2场」可以相互匹配。请用原来的活动名，核对原件，尤其是改期、取消或同时提到几场的时候。
 
-**1.1.4 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114)
+**1.1.4 试用反馈**　请在[门户问题区](https://github.com/FuRongJun-1999/dsh-memory/issues)写明系统、助手版本、关于灵枢里的构建号、点过哪些按钮、预期和实际发生的情况。请用虚构资料复现，别上传记忆、灵魂文件、路径、凭据或带登录链接的截图。[双端实测与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md#release-114)
 
 **1.1.4** 的申请写错时，请[在原聊天更正内容和存放位置](V4_TRIAL.md#批准核实和纠错)。想查联系人、经历和关系请看[人物与经验](V4_TRIAL.md#人物与经验)。[1.0.10 的操作说明](V4_TRIAL.md#第一次使用)仍然保留。
 

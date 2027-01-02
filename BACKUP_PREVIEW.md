@@ -46,4 +46,4 @@
 - **还有临时资料**　核验期间可能产生本机明文。下次启动时可点 **查看位置** 和 **重试清理**。无法确认归属的文件会保留。若已提示启用，请先重开核对，保留原备份。
 - **程序文件损坏**　**恢复完整程序** 只修复程序。要恢复记忆，请从本机列表或 **从文件恢复** 进入。不要把备份、恢复文件、真实原件或日志里的私人内容上传到反馈区。
 
-[换电脑前先看升级步骤](V4_TRIAL.md#preview-upgrade) · [反馈 #1210](https://github.com/FuRongJun-1999/dsh-memory/issues/1210) · [任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_TASKS.md) · [验收记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md)
+[换电脑前先看升级步骤](V4_TRIAL.md#preview-upgrade) · [反馈 #1210](https://github.com/FuRongJun-1999/dsh-memory/issues/1210) · [任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_TASKS.md) · [验收记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md)

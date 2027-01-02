@@ -45,4 +45,4 @@ After approval, open **联系人**. No manual contact setup is needed.
 
 - For a selected 0.12.1 copy that says “我的大学同学周扬喜欢摄影”, look for 周扬 under contacts. The label **转述 · 待核对** means the source is a reported statement. The new persona does not acquire the relationship. Ambiguous references stay separate.
 
-[Back up and move your library](V4_TRIAL.en.md#backup-preview) · [Engineering checks](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md)
+[Back up and move your library](V4_TRIAL.en.md#backup-preview) · [Engineering checks](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md)

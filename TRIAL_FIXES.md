@@ -56,6 +56,6 @@
 
 从 0.12.1 选取的旧资料里，如果原文明确写了「我的大学同学周扬喜欢摄影」，可以在联系人中找到周扬并核对原话。副本标明「转述 · 待核对」，不会推定他也是新人格的同学。同名且无法确定归属的材料会保留为线索。
 
-[备份、迁移与继承](BACKUP_PREVIEW.md) · [本轮逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md)
+[备份、迁移与继承](BACKUP_PREVIEW.md) · [本轮逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md)
 
-**反馈时** 请说明助手、版本、构建号、点击步骤和虚构例子。不要上传真实记忆、助手配置、路径、账号或授权信息。[提交反馈](https://github.com/FuRongJun-1999/dsh-memory/issues/new) · [修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_I_TASKS.md) · [逐项核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_I_CHECKS.md)
+**反馈时** 请说明助手、版本、构建号、点击步骤和虚构例子。不要上传真实记忆、助手配置、路径、账号或授权信息。[提交反馈](https://github.com/FuRongJun-1999/dsh-memory/issues/new) · [修复任务树](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_I_TASKS.md) · [逐项核验](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_I_CHECKS.md)

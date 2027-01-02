@@ -20,7 +20,7 @@ Open **人格管理 → 备份与恢复 → 导出加密备份**. For a spare co
 
 **Lost a connection while saving?** Ask the assistant to check the previous result first. Try the [connection, contacts and event checklist](TRIAL_FIXES.en.md). While memory is paused, only the owner can view stored material. The confirmed persona stays active. Resume memory before backing up or restoring.
 
-This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114) · [Find your build](V4_TRIAL.en.md#feedback-build)
+This trial is on GitHub only. The npm package did not change. [Older DSH plugins](INSTALL.md#which-memory) · [Build 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635) · [Acceptance evidence](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md#release-114) · [Find your build](V4_TRIAL.en.md#feedback-build)
 
 ## Keep using 1.0.10
 
@@ -54,7 +54,7 @@ Give different projects distinct names in 1.0.10. The public build can resume wo
 
 **Finding a session.** A query for 第2场 can match 第二场 for the same event. Use the original event name and check the source, especially when several sessions, changes or cancellations are mentioned.
 
-**Feedback on 1.1.4**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114).
+**Feedback on 1.1.4**　[Open an issue](https://github.com/FuRongJun-1999/dsh-memory/issues) with your operating system, assistant version, the buttons you used, and expected and actual results. Use fictional examples. Keep private memories, persona files, paths, credentials and screenshots of login links offline. [Checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md#release-114).
 
 For the 1.1.4 trial, [correct the pending card in the original chat](V4_TRIAL.en.md#approval-verification-and-corrections) or [check a contact and the supporting notes](V4_TRIAL.en.md#people-and-experience). [1.0.10 instructions](V4_TRIAL.en.md#first-use) remain available.
 
