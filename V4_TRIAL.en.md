@@ -33,7 +33,7 @@ The original 1.1.0 download has no build number. Its [source commit](https://git
 
 To look up 第二场, try the original event name and 第2场. Check the source if several sessions are mentioned or the event name has changed.
 
-1.1.4 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/ff8086dc22e0e71d732039eb4d11367fd0ce7273/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/ff8086dc22e0e71d732039eb4d11367fd0ce7273/docs/V4_J_CHECKS.md#release-114)
+1.1.4 includes the [previous trial fixes](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_FEEDBACK.md). You can check them by moving a note, renaming a task and reviewing its history. [Current checks and limitations](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114)
 
 <a id="association"></a>
 

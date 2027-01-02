@@ -6,7 +6,7 @@
 
 **1.1.4 试用入口**　Windows x64，构建号 `45c5223af03e`，对应[工程提交 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635)。本次 GitHub Release 不更新 npm。保留 1.0.10 的用户请看下文。
 
-工作台直连验证了 Codex 0.180.0 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/ff8086dc22e0e71d732039eb4d11367fd0ce7273/docs/V4_J_CHECKS.md#release-114)
+工作台直连验证了 Codex 0.180.0 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114)
 
 准备换机时，在 **人格管理 → 备份与恢复** 点 **导出加密备份**。选 **带到另一台电脑** 留一份日常副本，或者在断开助手后选 **迁移并保留原库** 让新电脑接手。将备份和配套恢复文件分开放。到新机[核验并启用](BACKUP_PREVIEW.md)。本机工作库、本机备份和恢复前副本仍是明文。
 

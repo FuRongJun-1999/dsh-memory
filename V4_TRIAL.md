@@ -46,7 +46,7 @@
 
 1.1.4 已包含这些修复。请保留已有程序、配置和完整备份，避免覆盖原目录。
 
-[对照两轮试用反馈的修复和验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/276cf9b933db283a7776d6d102289ddf17da830f/docs/V4_FEEDBACK.md) · [1.1.4 逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/ff8086dc22e0e71d732039eb4d11367fd0ce7273/docs/V4_J_CHECKS.md#release-114)
+[对照两轮试用反馈的修复和验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/276cf9b933db283a7776d6d102289ddf17da830f/docs/V4_FEEDBACK.md) · [1.1.4 逐项验收](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/802ac259d6f1b6c15833ce590ba950e2f233f605/docs/V4_J_CHECKS.md#release-114)
 
 <a id="association"></a>
 
