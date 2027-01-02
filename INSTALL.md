@@ -1,29 +1,29 @@
 # 灵枢安装与校验
 
-## 1.1.3 群友试用包
+## 1.1.4 群友试用包
 
-[下载 Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu-1.1.3-windows-x64.zip) · [核对校验值](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.3)。在独立测试环境把压缩包完整解压到空文件夹，按[图解](V4_TRIAL.md#under-review)点 **开始使用 → 连接 DSH** 或 **连接 Codex**。已经用过旧版，请先看[按版本升级与回退](V4_TRIAL.md#preview-upgrade)。普通用户到这里就可以了。
+[下载 Windows x64 ZIP](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/lingshu-1.1.4-windows-x64.zip) · [核对校验值](https://github.com/FuRongJun-1999/dsh-memory/releases/tag/v1.1.4)。在独立测试环境把压缩包完整解压到空文件夹，按[图解](V4_TRIAL.md#under-review)点 **开始使用 → 连接 DSH** 或 **连接 Codex**。已经用过旧版，请先看[按版本升级与回退](V4_TRIAL.md#preview-upgrade)。普通用户到这里就可以了。
 
-**1.1.3 试用入口**　Windows x64，构建号 `cceb67e8a3f1`，对应[工程提交 030b900](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/030b9007219f8ff1f706b20d43cabf08c5ee941b)。本次 GitHub Release 不更新 npm。保留 1.0.10 的用户请看下文。
+**1.1.4 试用入口**　Windows x64，构建号 `45c5223af03e`，对应[工程提交 93d86cd](https://github.com/FuRongJun-1999/dsh-lingshu-memory/tree/93d86cd563292b84f7e8dd989313e1658f4ff635)。本次 GitHub Release 不更新 npm。保留 1.0.10 的用户请看下文。
 
-工作台直连验证了 Codex 0.180.0 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/a54c54598ccd52796cf6cfbdaaafc9d7d0b7448a/docs/V4_B_CHECKS.md#release-113)
+工作台直连验证了 Codex 0.180.0 和八个 DSH 版本，分别为 0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2、0.4.1-alpha.1。[各入口实测记录](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md#release-114)
 
-准备换机时，在 **人格管理 → 备份与恢复** 选择 **导出加密备份 → 带到另一台电脑**。备份和恢复文件要分开保存，去新电脑[从文件恢复并核验](BACKUP_PREVIEW.md)。本机工作库、普通备份和恢复前的副本仍是明文。
+准备换机时，在 **人格管理 → 备份与恢复** 点 **导出加密备份**。选 **带到另一台电脑** 留一份日常副本，或者在断开助手后选 **迁移并保留原库** 让新电脑接手。将备份和配套恢复文件分开放。到新机[核验并启用](BACKUP_PREVIEW.md)。本机工作库、本机备份和恢复前副本仍是明文。
 
 本轮只对灵枢 0.12.1 做旧版兼容验收。对 1.0 起的测试小版本，请先逐个人格备份，保留原程序，按当前说明操作。
 
 旧插件用户保留原入口、配置和资料。遇到 [#1194](https://github.com/FuRongJun-1999/dsh-memory/issues/1194) 或 [#1202](https://github.com/FuRongJun-1999/dsh-memory/issues/1202) 的版本提示时，不要放宽检查，直接使用 Windows 包的 **连接 DSH**。本次插件安装、更新与退回只用本机隔离的候选包验收。1.0.10 仅声明支持 0.2.2-rc.5 和 0.3.0-rc.5。原插件的资料和待批不会自动转入。
 
 <details>
-<summary>维护者核对 1.1.3 文件及 SHA-256</summary>
+<summary>维护者核对 1.1.4 文件及 SHA-256</summary>
 
 | 文件 | SHA-256 |
 | --- | --- |
-| [`build.json`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/build.json) | `140d2669400cddd3f106a18cdd9bdf5528c420aa325d7028789e64cd733e7a2f` |
-| [`lingshu-1.1.3-windows-x64.zip`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu-1.1.3-windows-x64.zip) | `8ec9c220420ce7c838c533e8027928e8285176cc56f8dc91420cd520c7222801` |
-| [`lingshu_memory-1.1.3-py3-none-any.whl`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu_memory-1.1.3-py3-none-any.whl) | `9b8c1e7a9ee648684738c83140a473a4a2318af6539a8dcf40840a79862b1082` |
-| [`lingshu_memory-1.1.3.tar.gz`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/lingshu_memory-1.1.3.tar.gz) | `bdcf52b393ddc7fbf0b325f32ea56d76b69f315137ce85d4e437aab4ef3fa7d1` |
-| [`SHA256SUMS.txt`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.3/SHA256SUMS.txt) | `1dc7c354b3a9dd51c25555a95220e168dd7966fb932cfff91566299d2692c004` |
+| [`build.json`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/build.json) | `b2ab0eaa2292cbee975c5d7c1174eee16dd97780ad20209ab2325fcdffbea4a8` |
+| [`lingshu-1.1.4-windows-x64.zip`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/lingshu-1.1.4-windows-x64.zip) | `eca6f50d7868c2e6c1c75ed7139271aab69f1e103a5a1cb824f834be6f03882d` |
+| [`lingshu_memory-1.1.4-py3-none-any.whl`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/lingshu_memory-1.1.4-py3-none-any.whl) | `fc98fdcb4b2b85b12600ac3919ed3313763aff64b96d1229caaf07b8c9d0d26f` |
+| [`lingshu_memory-1.1.4.tar.gz`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/lingshu_memory-1.1.4.tar.gz) | `af76dc65e1da3eace1ed354a9e5fc68704ff713b2662a54f446e953e79d79626` |
+| [`SHA256SUMS.txt`](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.1.4/SHA256SUMS.txt) | `363192737a0ba6d0bd3bdfb6680544c04bbe40de6453b8bd3695457205035675` |
 
 以上仅供核对下载。无需手工填写。Windows 包未签名。请使用官方来源。程序缺件时请看[恢复说明](V4_TRIAL.md#check-111)。
 
@@ -44,7 +44,7 @@
 想体验第一次记忆，请按[四步图解](V4_TRIAL.md#第一次使用)记一条虚构约定，再换个聊天查回。
 
 <a id="which-memory"></a>
-请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[1.1.3 试用版](V4_TRIAL.md#under-review)会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
+请始终解压到新文件夹，保留旧程序。1.0.10 可能无法发现上一次解压留下的多余文件。[1.1.4 试用版](V4_TRIAL.md#under-review)会在启动时核对完整文件清单，并将自动确认用的开发测试程序移出交付包。文件检查不能代替来源核对。遇到报错请重新全部提取，不要逐件删改文件。
 
 ## 以前装过灵枢，应该打开哪一份？
 
@@ -52,7 +52,7 @@
 
 | 我想做什么 | 资料在哪、从哪里打开 | AI 能写吗 | 能用「记忆演化」吗 | 换了聊天怎么办 |
 | --- | --- | --- | --- | --- |
-| 现在让助手记住并查回 | [1.1.3 试用版](V4_TRIAL.md#under-review)或原有 1.0.10 本机实例。点 **开始使用 → 连接 DSH** 或 **连接 Codex** | 默认由你逐条批准，也可切换完全访问 | 能，在灵枢工作台 | 自动分配新会话，说明要接续的工作。仅限原聊天的内容不会跟过来 |
+| 现在让助手记住并查回 | [1.1.4 试用版](V4_TRIAL.md#under-review)或原有 1.0.10 本机实例。点 **开始使用 → 连接 DSH** 或 **连接 Codex** | 默认由你逐条批准，也可切换完全访问 | 能，在灵枢工作台 | 自动分配新会话，说明要接续的工作。仅限原聊天的内容不会跟过来 |
 | 继续用旧个人资料库 | 原来选的资料夹里有 `journal.json`。[打开旧工作台](UPGRADE.md) 或用 `lingshu studio`。DSH 可通过[个人 MCP](MCP.md)查一项资料 | 默认只读。单独启用候选箱后，助手可以提议，由人决定 | 完整个人工作台提供六步演化，助手只读入口没有这个按钮 | 同一连接沿用限定事项，不会自动获得其他事项 |
 | 查看受管账户 | 在本机授权台登记的账户目录。用原受管工作台打开 | 只允许被授予的操作，签发、查阅、写入、复核分别检查 | 受管工作台可查阅和复核，没有六步演化 | 新会话要单独取得资格 |
 | 保留旧的 DSH 受管插件 | [兼容插件](#dsh-npm)连接指定受管账户，资料仍在那里 | 连接审批通过后也要有相应写权 | 插件不提供六步演化 | 核对绑定、会话与审批。个人模板只接受符合条件的新会话 |
@@ -65,7 +65,7 @@
 
 ## 先确认包的用途
 
-**以下文件和命令只适用于 1.0.10。** 初次试用 1.1.3 请看[新版图解](V4_TRIAL.md#under-review)。继续使用 1.0.10 时，下载 [1.0.10 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) 即可。Windows 工作台内置标准 MCP，使用 DSH 或 Codex 不需要运行后面的命令。若要核对文件，另存一份[校验清单](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/SHA256SUMS.txt)，与原始 ZIP 放在同一目录。
+**以下文件和命令只适用于 1.0.10。** 初次试用 1.1.4 请看[新版图解](V4_TRIAL.md#under-review)。继续使用 1.0.10 时，下载 [1.0.10 便携包](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/lingshu-1.0.10-windows-x64.zip) 即可。Windows 工作台内置标准 MCP，使用 DSH 或 Codex 不需要运行后面的命令。若要核对文件，另存一份[校验清单](https://github.com/FuRongJun-1999/dsh-memory/releases/download/v1.0.10/SHA256SUMS.txt)，与原始 ZIP 放在同一目录。
 
 [历史测评条件与边界](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/69ab8b24dbebe5c321206beed3a67840a92728fe/docs/RELEASE_NOTES_1.0.6.md) · [已有资料先在停写副本上升级](UPGRADE.md)
 
@@ -97,7 +97,7 @@ Linux 可用 `sha256sum SHA256SUMS.txt` 比较上方摘要，再用 `sha256sum -
 
 ## 可选的 Python 工作台
 
-只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[1.1.3 试用版](V4_TRIAL.md#under-review)会在格式有误时指出字段。
+只用 Windows 按钮接入时，无需填写项目或持有人标识。若用旧命令遇到 `scope`，先核对 `--project` 和 `--owner`。每个标识总长 1 到 96 个字符。首位只能用英文字母或数字，后面还可用点、短横线或下划线，例如 `reading_club`。中文工作名可以照常使用。已有资料请沿用创建时的标识，也请核对选中的目录。[1.1.4 试用版](V4_TRIAL.md#under-review)会在格式有误时指出字段。
 
 维护旧入口或使用命令行时，在存放 1.0.10 wheel 的新目录运行示例。使用独立的 `.venv-lingshu110` 环境。旧版 1.0.9 与早期同号试用包混装时可能保留原程序。1.0.10 使用独立版本号。
 

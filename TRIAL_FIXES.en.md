@@ -1,6 +1,6 @@
 # Trial checklist for connections, saves and contacts
 
-**Use this checklist only for a build that includes the ten fixes.** Open **About Lingshu** and check the build number. The [1.1.3 download](V4_TRIAL.en.md#under-review) is build `cceb67e8a3f1`. It does not include these changes. We tested the changes internally with build `7dcff04beadd`. If you have the public build, follow its guide and keep your settings.
+**For the [1.1.4 trial](V4_TRIAL.en.md#under-review), build 45c5223af03e.** Choose **关于灵枢** in the launcher or workbench to check your copy.
 
 Use fictional data in a separate test environment. Lingshu is a general MCP service. This round covers DSH and Codex. For other clients, see the [MCP guide](MCP.md). [中文](TRIAL_FIXES.md)
 
@@ -36,3 +36,13 @@ After approval, open **联系人**. No manual contact setup is needed.
 - Before undoing a merge, use **查看关联变更**. Lingshu should stop an undo that would restore material removed later.
 
 [Send feedback](https://github.com/FuRongJun-1999/dsh-memory/issues/new) with the build number, assistant, steps and a fictional example. Keep private data, credentials and configuration files out of the report.
+
+## Check the source and the current plan
+
+- In a second chat, ask to continue an existing book club project or start a new one with the same name. If several match, choose the one you mean. Another chat can cite permitted records and explain why it is changing shared work. The original author, editor and versions remain available. Private material stays in its original chat.
+- Save “请记住李四和张三。李四说，张三喜欢茶。李四计划明天交付展板”. Check who made the statement, whose preference was reported and who plans to deliver the board. A quoted instruction gives no permission to act. A personal opinion does not establish a mutual relationship.
+- Save “柳台第一场航模赛取消，第二场正常进行” and “柳台第二场航模赛改到周五”. Ask when the second event takes place. Ask why the first was cancelled. The source gives no reason. Other places, similar names or different sessions are only leads. Past events remain available for review.
+
+- For a selected 0.12.1 copy that says “我的大学同学周扬喜欢摄影”, look for 周扬 under contacts. The label **转述 · 待核对** means the source is a reported statement. The new persona does not acquire the relationship. Ambiguous references stay separate.
+
+[Back up and move your library](V4_TRIAL.en.md#backup-preview) · [Engineering checks](https://github.com/FuRongJun-1999/dsh-lingshu-memory/blob/0192f1f99e288f37253c6dabb660203529a72809/docs/V4_J_CHECKS.md)
